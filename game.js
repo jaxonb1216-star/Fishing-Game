@@ -67,7 +67,7 @@ float glint=pow(max(0.,dot(ray,light)),440.);
 vec3 c=mix(vec3(.035,.24,.245)*(.32+.68*day),refl,.17+.74*pow(1.-eye.y,3.));
 
 float east=length(vec2((p.x-38.)/11.,(p.z+16.)/14.));
-float shore=min(east,length(vec2(p.x/16.,(p.z+16.)/21.)));
+float shore=min(length(vec2((p.x-38.)/15.,(p.z+43.)/6.)),min(east,length(vec2(p.x/16.,(p.z+16.)/21.))));
 if(east<1.)c=mix(c,vec3(.08,.39,.37)*day,.24);
 float shelf=smoothstep(.46,.97,shore);
 float transmission=(.15+.31*shelf)*smoothstep(.06,.53,eye.y)*(1.-.54*overcast);
@@ -106,10 +106,11 @@ function gum(x,y,z,h){
  }
 }
 // Shore mesh and walking physics share the same elliptical height field.
-const lakes=[{name:'Gumtree Bend',cx:0,rx:16,rz:21},{name:'Fernwater',cx:38,rx:11,rz:14}]
-const lakeFor=px=>lakes[px>22.5?1:0]
-const radiusAt=(px,pz)=>min(Math.hypot(px/16,(pz+16)/21),Math.hypot((px-38)/11,(pz+16)/14))
-const trail=(px,pz)=>px>18&&px<26&&Math.abs(pz+16)<1.45
+const lakes=[{name:'Gumtree Bend',cx:0,cz:-16,rx:16,rz:21},{name:'Fernwater',cx:38,cz:-16,rx:11,rz:14},{name:'Silver Reach',cx:38,cz:-43,rx:15,rz:6}]
+const lakeFor=(px,pz)=>lakes[px>16&&pz< -34?2:px>22.5?1:0]
+const radiusAt=(px,pz)=>min(Math.hypot(px/16,(pz+16)/21),Math.hypot((px-38)/11,(pz+16)/14),Math.hypot((px-38)/15,(pz+43)/6))
+const northTrail=(px,pz)=>Math.abs(px-38)<1.35&&pz< -31&&pz> -37
+const trail=(px,pz)=>northTrail(px,pz)||px>18&&px<26&&Math.abs(pz+16)<1.45
 const deckAt=(px,pz)=>Math.abs(px)<=2&&pz>=-2.64&&pz<=6.06
 const obstacles=[]
 function bankHeight(px,pz){
@@ -141,13 +142,13 @@ terrain.setAttribute('uv',new T.Float32BufferAttribute(verts.filter((_,i)=>i%3!=
 mesh(terrain,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide})).receiveShadow=true
 for(let i=0;i<105;i++){
  const a=2*PI*i/105,r=1.34+landscapeRandom()*.69,px=16*r*sin(a),pz=21*r*cos(a)-16,h=5+landscapeRandom()*10
- if((a>2.42&&a<3.05)||radiusAt(px,pz)<1.32||trail(px,pz))continue
+ if((pz>6&&Math.abs(px)<9)||(a>2.42&&a<3.05)||radiusAt(px,pz)<1.32||trail(px,pz))continue
  gum(px,bankHeight(px,pz)-.08,pz,h)
  obstacles.push([px,pz,.36+h*.028,true])
 }
 for(let i=0;i<1250;i++){
  const a=landscapeRandom()*2*PI,r=1.26+landscapeRandom()*.23,px=16*r*sin(a),pz=21*r*cos(a)-16
- if(trail(px,pz)||radiusAt(px,pz)<1.24)continue
+ if((pz>6&&Math.abs(px)<9)||trail(px,pz)||radiusAt(px,pz)<1.24)continue
  inst(rock,i%2?0x70833b:0x576935,px,bankHeight(px,pz),pz,.26+landscapeRandom()*.43,.17+landscapeRandom()*.46,.52)
 }
 for(let i=0;i<1100;i++){
@@ -184,7 +185,7 @@ for(let side of [-1,1]){
 
 for(let i=0;i<70;i++){
  const a=i*PI/35,r=1.41+landscapeRandom()*.41,px=38+11*r*sin(a),pz=-16+14*r*cos(a)
- if(radiusAt(px,pz)<1.32||Math.abs(pz+16)<2.3&&px<38)continue
+ if(trail(px,pz)||radiusAt(px,pz)<1.32||Math.abs(pz+16)<2.3&&px<38)continue
  const h=5+landscapeRandom()*8
  gum(px,bankHeight(px,pz)-.12,pz,h)
  obstacles.push([px,pz,.4+h*.024,true])
@@ -195,6 +196,21 @@ for(let i=0;i<590;i++){
  const px=38+10.65*sin(a),pz=-16+13.6*cos(a)
  inst(trunk,0x87934a,px,.22,pz,.022,.45+landscapeRandom()*.68,.022,.26*landscapeRandom())
  if(i%6===0)inst(pad,0x659648,px-.8*sin(a),.018,pz-.8*cos(a),.27,1,.24)
+}
+// Frame the northern shore while keeping an open casting lane and walking loop.
+for(let i=0;i<54;i++){
+ const a=i*PI/27,px=38+20.6*sin(a),pz=-43+9.05*cos(a)
+ if(px>56||pz> -36||radiusAt(px,pz)<1.34)continue
+ const h=4+landscapeRandom()*5
+ gum(px,bankHeight(px,pz)-.16,pz,h)
+ obstacles.push([px,pz,.51,true])
+}
+for(let i=0;i<380;i++){
+ const a=landscapeRandom()*2*PI
+ if(Math.abs(sin(a*4))<.58)continue
+ const px=38+14.6*sin(a),pz=-43+5.78*cos(a)
+ inst(trunk,0x939044,px,.12,pz,.019,.31+landscapeRandom()*.48,.019,.18)
+ if(i%5===0)inst(pad,0x63945a,px-.5*sin(a),.018,pz-.5*cos(a),.23,1,.22)
 }
 for(let [g,items] of groups){
  let obj=new T.InstancedMesh(g,new T.MeshStandardMaterial(),items.length)
@@ -286,7 +302,7 @@ shape.bezierCurveTo(-.53,.23,.09,.19,.41,.025)
 shape.lineTo(.63,.17);shape.lineTo(.58,0);shape.lineTo(.63,-.17);shape.lineTo(.41,-.025)
 shape.bezierCurveTo(.09,-.19,-.53,-.23,-.64,0)
 const silhouette=new T.ShapeGeometry(shape)
-const schools=[[-3.4,-10,0],[0,-16,2],[6,-21,1],[-7.4,-25,0],[33,-12,3],[43,-16,4],[38,-23,5]].map(([sx,sz,index])=>({
+const schools=[[-3.4,-10,0],[0,-16,2],[6,-21,1],[-7.4,-25,0],[33,-12,3],[43,-16,4],[38,-23,5],[30,-43,1],[39,-43,5],[46,-43,3]].map(([sx,sz,index])=>({
  sx,sz,index,
  shadows:Array.from({length:3},()=>surfaceMesh(silhouette,0x03282b,.62)),
  ripples:Array.from({length:3},()=>surfaceMesh(new T.RingGeometry(.93,1,64),0xd4ffed)),
@@ -321,7 +337,7 @@ const swimmers=schools.flatMap(s=>s.shadows.map((shadow,i)=>({
  school:s,shadow,i,phase:i*2.1+s.sz,position:new V(s.sx,.016,s.sz),interest:0
 })))
 function currentAt(px,pz){
- const side=lakeFor(px).cx
+ const side=lakeFor(px,pz).cx
  const rate=(.06+.04*sin(t*.12+pz*.2))*(1+rainAmount*.4)
  return new V(rate*cos(.26*pz),0,rate*sin((px-side)*.31))
 }
@@ -336,7 +352,7 @@ function appetite(f,hour){
  return activity*temperature*visibility*equipped('Bait').appeal[species]*(1+rainAmount*(species===1?.23:-.11))
 }
 function feed(dt,hour){
- const lure=state==='wait'?landingPoint(angle,dist):null
+ const lure=state==='wait'?lurePoint():null
  let best=0,leader
  for(const f of swimmers){
   const s=f.school,m=f.shadow,trait=traits[s.index]
@@ -351,14 +367,16 @@ function feed(dt,hour){
   }else if(f.i===1&&s.index!==0&&cycle<8){
    goal.copy(s.prey);speed=trait.speed*1.5;f.mode='hunt'
   }
-  if(lure&&lakeFor(s.sx)===lakeFor(x)&&f.i===0&&(!castSchool||s===castSchool)){
+  if(lure&&lakeFor(s.sx,s.sz)===lakeFor(x,z)&&(f.i===0||attract>.3&&f.i===1)&&(!castSchool||s===castSchool||attract>.12)&&p.distanceTo(lure)<(attract>.1?16:12)){
    const habitat=depthAt(lure.x,lure.z)
    const preference=trait.depth
-   const hunger=appetite(f,hour)*clamp(1.1-.16*Math.abs(preference-habitat),.75,1.1),gap=p.distanceTo(lure)
-   f.interest+=dt*hunger*(s===castSchool?2.6:1.15)/(1+gap*.16)
+   const presentation=1.18-.24*Math.abs(baitDepth(lure.x,lure.z)-min(habitat*.75,trait.depth*.55))
+   const hunger=appetite(f,hour)*presentation*clamp(1.1-.16*Math.abs(preference-habitat),.75,1.1),gap=p.distanceTo(lure)
+   const response=1+attract*(kit.selected.Bait%2?2.6:1.35)
+   f.interest+=dt*response*hunger*(s===castSchool?2.6:1.15)/(1+gap*.16)
    if(f.interest>.44+f.i*.16){
     goal.copy(lure);goal.y=.016;f.mode='chase'
-    speed=trait.speed*(.85+.48*hunger)
+    speed=trait.speed*(.85+.48*hunger+.78*attract)
     if(gap<.38&&f.interest>1.2&&hunger>best){leader=f;best=hunger}
    }
   }else f.interest=0
@@ -371,7 +389,7 @@ function feed(dt,hour){
   m.position.copy(p);m.material.opacity=.48+.24*sin(f.phase*2)
   m.visible=!(f===feeding&&['fight','net','scoop'].includes(state))
  }
- if(leader&&t-start>wait){
+ if(leader&&t-castAt>wait*(1-.52*attract)){
   feeding=leader;profile=traits[leader.school.index];hook=fish[leader.school.index]
   cm=leader.lengthCm
   kg=+(cm**3*profile.weight).toFixed(2)
@@ -423,7 +441,7 @@ function showWaterSigns(){
    m.rotation.copy(cam.rotation)
   })
  }
- const show=state==='charge'||(state==='ready'&&canFish())
+ const show=!stowed&&(state==='charge'||(state==='ready'&&canFish()))
  landing.hidden=!show
  targetRing.visible=targetDot.visible=show
 
@@ -439,8 +457,19 @@ function showWaterSigns(){
  landing.style.top=clamp((1-p.y)*50,19,86)+'%'
  rangeText.textContent=(p.y>1?'↑ ':p.y< -1?'↓ ':'')+(hot?'Fish nearby · ':'')+Math.round(castDistance())+' m · '+depthAt(end.x,end.z).toFixed(1)+' m deep'
 }
-let pendingPhoto=null;let payout=0;let catches=JSON.parse(localStorage.getItem('fh27')||'[]')
-const keys={},change=s=>{if(s==='charge')weather.open=false;state=s;start=t;reel=false}
+let stowed=false,windingIn=false,attract=0,castAt=0,fightAt=0,condition=100,lastTurn=0,wear=0
+const activeSlot=localStorage.getItem('fh27-mode')==='career'?'career':'free'
+const career=activeSlot==='career'
+const slotKey=k=>career?k+'-career':k
+const slotInfo=JSON.parse(localStorage.getItem(slotKey('fh27-trip'))||'null')
+let pendingPhoto=null;let payout=0;let catches=JSON.parse(localStorage.getItem(slotKey('fh27'))||'[]')
+const keys={},change=s=>{
+ if(s==='charge'){weather.open=false;condition=100;wear=0;attract=0}
+ if(s==='wait'){castAt=t;fx('splash')}
+ if(s==='fight'){fightAt=t;lastTurn=yaw}
+ if(s==='bite')fx('bite')
+ windingIn=false;state=s;start=t;reel=false
+}
 
 const returnFrom=new V()
 let returnDuration=1
@@ -453,6 +482,23 @@ function retrieveCast(){
  feeding=null;tension=0;follow=false
  change('retrieve')
 }
+function lurePoint(){
+ const p=landingPoint(angle,dist)
+ const wave=.13*attract*sin(t*5)
+ p.x+=cos(angle)*wave;p.z+=sin(angle)*wave
+ return p
+}
+function slowReel(){
+ windingIn=!windingIn
+ if(windingIn){attract=1;castSchool=nearby(lurePoint())}
+}
+function toggleRod(){
+ if(state!=='ready')return
+ stowed=!stowed
+ if(stowed)setDive(false)
+ notice=stowed?'Rod stowed · H to equip':'Rod equipped';until=t+2
+}
+stowBtn.onclick=toggleRod
 retrieve.onclick=retrieveCast
 document.addEventListener('pointerdown',e=>{if(!e.composedPath().includes(weather))weather.open=false})
 function reset(msg=''){
@@ -461,13 +507,14 @@ function reset(msg=''){
 }
 function press(){
  if((logbook.open||shop.open))return
- if(state==='ready'){if(diving)setDive(false);if(!canFish()){notice=movementHint();until=t+2;return}
+ if(state==='ready'){if(stowed)return;if(diving)setDive(false);if(!canFish()){notice=movementHint();until=t+2;return}
  angle=yaw;dist=castDistance();netRange=landingRange(angle);power=0;targetYaw=yaw;targetPitch=pitch;fov=cam.fov;change('charge')}
  else if(state==='bite'){change('fight');energy=1;tension=.28;reel=true}
  else if(state==='fight')reel=true
  else if(state==='net')change('scoop')
  else if(state==='caught')reset()
- else if(state==='wait'||state==='cast')retrieveCast()
+ else if(state==='wait')slowReel()
+ else if(state==='cast')retrieveCast()
 }
 function release(){
  reel=false
@@ -493,6 +540,16 @@ const catalog={
  {name:'Current 2000',price:75,speed:1.18,color:0xc7e9fb,desc:'18% faster retrieve'},
  {name:'Torrent 3000',price:185,speed:1.36,color:0xff793f,desc:'36% faster retrieve'}
  ],
+ Line:[
+ {name:'River mono',price:0,strength:1,desc:'Standard line · 4 kg rating'},
+ {name:'Clear fluorocarbon',price:45,strength:1.18,desc:'6 kg · Slower abrasion and reduced tension'},
+ {name:'Lake braid',price:95,strength:1.37,desc:'9 kg · Best for powerful runs'}
+ ],
+ Rig:[
+ {name:'Float',price:0,depth:1,desc:'Suspends bait at its usual depth'},
+ {name:'Shallow runner',price:25,depth:.42,desc:'Runs just below the surface'},
+ {name:'Bottom rig',price:55,depth:2.6,desc:'Sinks to just above the lake bed'}
+ ],
  Bait:[
  {name:'Worm',price:0,appeal:[1.35,.82,1.06,1.03,1.65,.95],desc:'A favourite of common carp'},
  {name:'Spinner',price:0,appeal:[.72,1.38,1.2,1.45,.95,1.74],desc:'Attracts trout and redfin'},
@@ -500,14 +557,15 @@ const catalog={
  {name:'Silver minnow',price:60,appeal:[.65,1.85,1.74,1.92,1.44,1.53],desc:'Strong attraction for trout and redfin'}
  ]
 }
-const kit=JSON.parse(localStorage.getItem('fh27-kit')||'null')||{owned:[],selected:{Rods:0,Reels:0,Bait:0}}
+const kit=JSON.parse(localStorage.getItem(slotKey('fh27-kit'))||'null')||{owned:[],selected:{Rods:0,Reels:0,Bait:0}}
+kit.selected.Line??=0;kit.selected.Rig??=0
 const equipped=k=>catalog[k][kit.selected[k]]
 const owned=item=>item.price===0||kit.owned.includes(item.name)
-const balance=()=>120+catches.reduce((sum,c)=>sum+(c.coins||0),0)-Object.values(catalog).flat().filter(owned).reduce((sum,item)=>sum+item.price,0)
+const balance=()=>(career?250:120)+catches.reduce((sum,c)=>sum+(c.coins||0),0)-Object.values(catalog).flat().filter(owned).reduce((sum,item)=>sum+item.price,0)
 const castDistance=()=>state==='charge'?dist:min(farWater(yaw),clamp((feet+1.625)/Math.tan(Math.max(.01,-pitch)),8,equipped('Rods').range))
 const flightTime=()=>1.1-.5*power
 function refreshKit(){
- wallet.textContent='● '+balance()
+ wallet.textContent=currency(balance())
  bait.textContent=equipped('Bait').name
  rod.children.forEach((m,i)=>{if(i)m.material.color.setHex(i%4===1?equipped('Reels').color:equipped('Rods').color)})
 }
@@ -518,11 +576,11 @@ function selectItem(category,i){
   kit.owned.push(item.name)
  }
  kit.selected[category]=i
- localStorage.setItem('fh27-kit',JSON.stringify(kit))
+ localStorage.setItem(slotKey('fh27-kit'),JSON.stringify(kit))
  refreshKit()
 }
 function openShop(category='Rods'){
- shop.classList.remove('atlas')
+ shop.classList.remove('atlas','trip')
  if(state!=='ready'||logbook.open)return
  stopStick()
 
@@ -531,8 +589,8 @@ function openShop(category='Rods'){
  function el(parent,type,text,cls=''){
   const n=document.createElement(type);n.textContent=text;n.className=cls;parent.append(n);return n
  }
- el(shop,'span','● '+balance()+' coins','balance')
- el(shop,'h2','Tackle shop')
+ el(shop,'span',currency(balance()),'balance')
+ el(shop,'h2',atStore()?'Gippsland Bait & Tackle':'Tackle shop')
  el(shop,'p',Object.keys(catalog).map(k=>equipped(k).name).join(' · '))
  const tabs=el(shop,'div','','tabs')
  for(const k of Object.keys(catalog)){
@@ -547,7 +605,7 @@ function openShop(category='Rods'){
   action.onclick=()=>{selectItem(category,i);openShop(category)}
  })
  const bottom=el(shop,'div','','bottom')
- el(bottom,'p','Earn coins by landing fish. Purchases equip immediately. All gear and bait are reusable.')
+ el(bottom,'p','Earn rewards by landing fish. All purchases equip immediately and are reusable.')
  el(bottom,'button','Done').onclick=()=>shop.close()
  if(!shop.open)shop.showModal()
 }
@@ -555,7 +613,7 @@ refreshKit()
 tackle.onclick=()=>openShop()
 bait.onclick=()=>openShop('Bait')
 
-onkeydown=e=>{if(logbook.open||shop.open||e.target===quality)return;if(e.code==='KeyM'&&!e.repeat){showMap();return}if(e.code==='KeyU'&&!e.repeat){toggleDive();return}if(e.code==='KeyF'&&!e.repeat){retrieveCast();return}if(e.code==='KeyV'&&!e.repeat){toggleView();return}if(e.code==='KeyT'){openShop();return}keys[e.code]=true;if(e.code==='KeyR')centre();if(e.code==='Space'){e.preventDefault();if(!e.repeat)press()}}
+onkeydown=e=>{if(logbook.open||shop.open||e.target===quality)return;if(e.code==='KeyE'&&!e.repeat&&atStore()){openShop();return}if(e.code==='KeyP'&&!e.repeat){openTrip();return}if(e.code==='KeyH'&&!e.repeat){toggleRod();return}if(e.code==='KeyM'&&!e.repeat){showMap();return}if(e.code==='KeyU'&&!e.repeat){toggleDive();return}if(e.code==='KeyF'&&!e.repeat){if(state==='wait'&&!windingIn)slowReel();else retrieveCast();return}if(e.code==='KeyV'&&!e.repeat){toggleView();return}if(e.code==='KeyT'){openShop();return}keys[e.code]=true;if(e.code==='KeyR')centre();if(e.code==='Space'){e.preventDefault();if(!e.repeat)press()}}
 onkeyup=e=>{const held=keys[e.code];keys[e.code]=false;if(held&&e.code==='Space')release()}
 onblur=()=>{stopStick();fishingPointer=null;pointers.clear();if(state==="charge")reset();else release();for(let k in keys)keys[k]=false}
 
@@ -571,7 +629,7 @@ function zoomBy(d){fov=clamp(fov+d,32,78)}
 function centre(){
  if(diving)setDive(false)
  follow=activeLine()
- targetYaw=follow?angle:yaw+Math.atan2(sin(Math.atan2(lakeFor(x).cx-x,z+16)-yaw),cos(Math.atan2(lakeFor(x).cx-x,z+16)-yaw));targetPitch=-.13;fov=59
+ targetYaw=follow?angle:yaw+Math.atan2(sin(Math.atan2(lakeFor(x,z).cx-x,z-lakeFor(x,z).cz)-yaw),cos(Math.atan2(lakeFor(x,z).cx-x,z-lakeFor(x,z).cz)-yaw));targetPitch=-.13;fov=59
 }
 homeCam.onclick=centre
 plusCam.onclick=()=>zoomBy(-7)
@@ -645,10 +703,12 @@ function land(){
 
  change('caught')
  record=!catches.some(c=>c.name===hook.name&&c.kg>=kg)
- payout=15+Math.round(kg*12)+(record?10:0)
+ const discovery=!catches.some(c=>c.name===hook.name)
+ const bonus=career?(catches.length===0?100:discovery?50:0):0
+ payout=15+Math.round(kg*12)+(record?10:0)+bonus
  pendingPhoto=Date.now()+'-'+Math.floor(R()*1e7)
- catches.push({photoId:pendingPhoto,coins:payout,rod:equipped("Rods").name,reel:equipped("Reels").name,name:hook.name,cm,kg,bait:bait.textContent,location:spotName(),date:new Date().toLocaleDateString()+' · '+clock.textContent})
- localStorage.setItem('fh27',JSON.stringify(catches));refreshKit()
+ catches.push({fightSeconds:Math.round(t-fightAt),rig:equipped('Rig').name,line:equipped('Line').name,rarity:rarityOf(cm,profile),photoId:pendingPhoto,coins:payout,rod:equipped("Rods").name,reel:equipped("Reels").name,name:hook.name,cm,kg,bait:bait.textContent,location:spotName(),date:new Date().toLocaleDateString()+' · '+clock.textContent})
+ localStorage.setItem(slotKey('fh27'),JSON.stringify(catches));refreshKit();saveTrip();fx('land')
 }
 let last=performance.now()
 function frame(now){
@@ -664,6 +724,12 @@ function frame(now){
  updateWeather(hr,day,dt)
  if(state==='caught')follow=false
  cameraStep(dt);movePlayer(dt)
+ if(state==='wait'&&windingIn){
+  dist-=dt*equipped('Reels').speed*1.08
+  attract=.83+.17*sin(t*4)
+  castSchool=nearby(lurePoint())
+  if(dist<=netRange-.65)retrieveCast()
+ }else attract=max(0,attract-dt*.74)
  movePrey(dt);feed(dt,hr);age=t-start
  placeCamera()
  sky.position.copy(cam.position)
@@ -671,17 +737,24 @@ function frame(now){
  bar.hidden=true;bar.style.accentColor='#ffce68'
  if(state==='charge'){power=clamp((age-.18)/1.25,0,1);msg=nearby(previewPoint())?'Fish nearby · Release to cast':'Target locked · Release to cast';label='Release';bar.hidden=false;bar.value=power}
  if(state==='cast'){msg='Casting…';label='Reel in';if(age>=flightTime())change('wait')}
- else if(state==='wait'){msg=(castSchool?'Fish nearby · ':'Watch the float · ')+Math.round(dist)+' m';label='Reel in';if(swimmers.some(f=>f.position.distanceTo(bob.position)<1.6))msg='Fish approaching · Get ready'}
+ else if(state==='wait'){msg=(castSchool?'Fish nearby · ':'Watch the float · ')+Math.round(dist)+' m';label=windingIn?'Pause':'Reel slowly';if(windingIn)msg='Slow retrieve · '+dist.toFixed(1)+' m';if(swimmers.some(f=>f.mode==='chase'&&f.position.distanceTo(bob.position)<1.6))msg='Fish following · Get ready'}
  else if(state==='bite'){msg=desktop.matches?'Bite! Left-click to strike':'Bite! Strike now';label='Strike!';if(age>3)reset('Missed it! Cast again')}
  else if(state==='fight'){
  let run=energy*(.55+.45*sin(age*profile.period))*profile.pull*clamp(.88+kg*.065,.9,1.23),d=drag.value/10
- tension=clamp(tension+dt*((reel?.35:-.65)+run*.48*equipped('Rods').flex+d*.55-.34),0,1)
+ const strength=equipped('Line').strength
+ const steer=clamp(yaw-angle,-.6,.6)
+ const nearTimber=schools.some(s=>Math.hypot(x+sin(angle)*dist-s.sx-1.72,z-cos(angle)*dist-s.sz+.95)<.95)
+ if(nearTimber&&openWater(angle+steer*dt,dist))angle+=steer*dt
+ wear=(nearTimber?6:0)+max(0,tension-.72)*9
+ condition=max(0,condition-dt*wear/strength)
+ tension=clamp(tension+dt*((reel?.35:-.65)+run*.48*equipped('Rods').flex/strength+d*.55-.34),0,1)
  energy=max(.03,energy-dt*(.035+tension*.11))
  dist+=dt*(run*2.6*(1-d)-(reel?(1.5+d*4)*equipped('Reels').speed:0))
  dist=min(dist,farWater(angle))
  msg=(tension>.75?'Ease off!':reel?'Reeling':desktop.matches?'Hold left to reel':'Hold to reel')+' · '+max(0,dist).toFixed(1)+' m · '+Math.round(tension*100)+'% tension'
+ if(nearTimber)msg='Timber! Steer away · '+Math.round(tension*100)+'% tension'
  stamina.value=energy;label='Reel';bar.hidden=false;bar.value=tension;bar.style.accentColor=tension>.75?'#ff6345':'#76e4b8'
- if(tension>=1)reset('Line snapped · Try less drag')
+ if(tension>=1||condition<=0)reset('Line snapped · Try less drag')
  else if(dist<netRange){
  dist=netRange;follow=true;change('net')
  }
@@ -696,18 +769,22 @@ function frame(now){
   msg='Reeling in · '+max(0,Math.ceil(dist*(1-age/returnDuration)))+' m';label='Returning…'
   if(age>=returnDuration)reset('Line in · Ready to cast')
  }
- retrieve.hidden=!['charge','bite','fight','net','scoop'].includes(state)
- retrieve.textContent=state==='charge'?'Cancel':'Reel in · F'
+ retrieve.hidden=!(state==='wait'&&windingIn)&&!['charge','bite','fight','net','scoop'].includes(state)
+ retrieve.textContent=state==='charge'?'Cancel':state==='wait'?'Finish · F':'Reel in · F'
  let caught=state==='caught',out=activeLine()||state==='retrieve'
  if(caught){
- msg=hook.name+' · '+cm+' cm · '+kg+' kg'+(record?' · Personal best!':'')+' · +'+payout+' coins';label='Release';bar.hidden=true
+ msg=hook.name+' · '+cm+' cm · '+kg+' kg'+(record?' · Personal best!':'')+' · '+rarityOf(cm,profile)+' · +'+currency(payout);label='Release';bar.hidden=true
  cam.updateMatrixWorld();hook.visible=true;hook.scale.setScalar(min(.53,cam.aspect*.43)*Math.tan(cam.fov*PI/360)/.566);hook.position.set(0,-.02,-1.65).applyMatrix4(cam.matrixWorld)
  hook.quaternion.copy(cam.quaternion);hook.rotateY(.2*sin(t*2))
  }
  fightInfo.hidden=state!=='fight';photo.hidden=!caught;dragBox.hidden=state!=='fight';tackle.hidden=bait.hidden=state!=='ready';book.disabled=state!=='ready'&&!caught
+ stowBtn.hidden=state!=='ready';stowBtn.textContent=stowed?'Equip rod':'Stow'
+ act.hidden=stowed;bait.hidden=stowed||state!=='ready'
+ if(stowed&&t>=until)msg='Exploring · Equip rod to fish'
+ updateTrip(dt)
  dragValue.textContent=drag.value+'/10';hint.textContent=msg;act.textContent=label
  rod.visible=!caught;bob.visible=line.visible=out;ring.visible=out&&state!=='cast'
- let lift=state==='charge'?power*.22:state==='cast'?power*.22*max(0,1-age*4):0
+ let lift=windingIn?.04*sin(5*t):state==='charge'?power*.22:state==='cast'?power*.22*max(0,1-age*4):0
  let tip=new V(.39,-.24,-.35)
  rod.children.forEach((m,i)=>{
  let a=.325+lift-tension*i*.021+.009*sin(t*2)
@@ -722,7 +799,7 @@ function frame(now){
  let u=state==='cast'?min(1,age/flightTime()):1
  let a=angle+(state==='fight'?.13*sin(age*2)*energy:0)
  if(!openWater(a,dist))a=angle
- bob.position.copy(landingPoint(a,dist))
+ bob.position.copy(state==='wait'?lurePoint():landingPoint(a,dist))
  if(state==='retrieve'){
    const v=clamp(age/returnDuration,0,1)
    bob.position.copy(returnFrom).lerp(tip,v)
@@ -733,29 +810,30 @@ function frame(now){
 
  let p=bob.position.clone().project(cam);tag.hidden=state==='retrieve'||p.z>1||Math.abs(p.x)>.98||Math.abs(p.y)>.95;tag.style.left=(p.x+1)*50+'%';tag.style.top=(1-p.y)*50-2+'%';tag.textContent=state==='bite'?'❗':'⌄'
  }
- const hanging=state==='ready'||state==='charge'
+ const hanging=!stowed&&(state==='ready'||state==='charge')
  if(hanging){
   hanger.position.copy(tip).add(new V(.045*sin(t*2.3),-.77*rod.scale.y,.035*cos(t*2)))
   hanger.scale.setScalar(rod.scale.y)
  }
- if(!caught)drawStrand(tip,hanging?hanger.position:bob.position,hanging?0:state==='fight'?.10*(1-tension):.15)
+ tip.copy(threadRod(tip))
+ if(!caught&&!stowed)drawStrand(tip,hanging?hanger.position:bob.position,hanging?0:state==='fight'?.10*(1-tension):.15)
  hanger.visible=false
  net.visible=false;if(state==='net'||state==='scoop')hook.visible=false
  if(state==='net'||state==='scoop'){tag.hidden=true;line.visible=bob.visible=false}
  if(diving&&['net','scoop','caught','retrieve'].includes(state))setDive(false)
  if(diving&&['ready','wait','bite','fight'].includes(state)){
   landing.hidden=true;tag.hidden=true
-  if(state==='ready')hint.textContent=fish[(x>22.5?3:2)].name+' · U to surface'
+  if(state==='ready')hint.textContent=fish[lakeFor(x,z)===lakes[2]?5:x>22.5?3:2].name+' · U to surface'
   renderDepth(day);return
  }
  reflection.copy(cam,false);reflection.position.y*=-1;reflection.rotation.set(-cam.rotation.x,-yaw,0,'YXZ')
- lakeBed.visible=false;rain.visible=false;reelRig.visible=false;surface.visible=false;water.visible=rod.visible=bob.visible=line.visible=ring.visible=false
+ lakeBed.visible=false;rain.visible=false;guides.visible=reelRig.visible=false;surface.visible=false;water.visible=rod.visible=bob.visible=line.visible=ring.visible=false
  if(caught)hook.visible=false
  renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=shadowDirty||t-lastShadow>shadowInterval
  if(renderer.shadowMap.needsUpdate){lastShadow=t;shadowDirty=false}
  renderer.setRenderTarget(rt);renderer.render(scene,reflection);renderer.setRenderTarget(null)
  lakeBed.visible=true;surface.visible=!caught;water.visible=true;rod.visible=!caught;hanger.visible=hanging;line.visible=out||hanging;bob.visible=out;ring.visible=out&&state!=='cast';if(caught)hook.visible=true
- drawNet();if(net.visible)rod.visible=line.visible=bob.visible=ring.visible=false;rain.visible=rainAmount>.04;reelRig.visible=rod.visible;renderer.render(scene,cam)
+ drawNet();if(net.visible)rod.visible=line.visible=bob.visible=ring.visible=false;rain.visible=rainAmount>.04;if(stowed)rod.visible=line.visible=hanger.visible=false;guides.visible=reelRig.visible=rod.visible;renderer.render(scene,cam)
  if(caught&&pendingPhoto){saveCatchPhoto(pendingPhoto);pendingPhoto=null}
 }
 requestAnimationFrame(frame)
@@ -838,13 +916,20 @@ function toggleView(){
 }
 viewBtn.onclick=toggleView
 function movementHint(){
+ if(atCamp())return 'South Camp · Open Trip to rest until dawn'
+ if(atStore())return 'Gippsland Bait & Tackle · E to browse'
  const touch=matchMedia('(any-pointer:coarse)').matches
  if(deckAt(x,z)&&cos(yaw)>.77&&t<18)return touch?'Pull the joystick back to reach the trail':'Hold S to leave the jetty · Shift to run · V for camera'
+ if(northTrail(x,z)&&radiusAt(x,z)>1.19)return 'Silver Reach north · Fernwater south'
  if(trail(x,z)&&radiusAt(x,z)>1.19)return 'Gumtree Bend west · Fernwater east'
  if(!canFish())return radiusAt(x,z)>1.19?'Move closer to the water':touch?'Tap Reset to face the lake':'Press R to face the lake'
  return touch?'Drag to look · Hold Cast to fish':'WASD walk · Shift run · V camera · Right-drag to aim'
 }
 function spotName(){
+ if(northTrail(x,z)&&radiusAt(x,z)>1.19)return 'North Track'
+ if(lakeFor(x,z)===lakes[2])return 'Silver Reach'
+ if(atStore())return 'Bait & Tackle'
+ if(atCamp())return 'South Camp'
  if(trail(x,z)&&radiusAt(x,z)>1.19)return 'Fernwater Trail'
  if(x>22.5)return z<-21?'Fernwater North':z>-11?'Fernwater South':x<38?'Fernwater West':'Fernwater East'
  if(deckAt(x,z))return 'Gumtree Jetty'
@@ -854,6 +939,7 @@ function spotName(){
 function walkable(px,pz){
  const r=radiusAt(px,pz)
  const onPier=Math.abs(px)<=1.71&&pz>=-2.35&&pz<=6
+ if(pz>9.65&&pz<12&&Math.abs(px-5)<2.04||Math.hypot(px+4.8,pz-10.1)<1.23)return false
  if((!onPier&&r<1.023)||(r>1.39&&!trail(px,pz)))return false
  return !obstacles.some(([ox,oz,radius])=>(px-ox)**2+(pz-oz)**2<radius**2)
 }
@@ -886,7 +972,7 @@ function placeCamera(){
  angler.position.set(x,feet,z);angler.rotation.y=-yaw
  for(const {sign,leg,arm} of limbs){
   leg.rotation.x=sign*swing*.68
-  arm.rotation.x=sign===1?1.6+pitch:1.05+swing*.32
+  arm.rotation.x=stowed?-sign*swing*.56:sign===1?1.6+pitch:1.05+swing*.32;arm.rotation.z=0
  }
  if(angler.visible){
   const tilt=clamp(pitch-.16,-1.12,.12)
@@ -904,8 +990,8 @@ function placeCamera(){
  cam.updateMatrixWorld()
 }
 function farWater(a){
- const {cx,rx,rz}=lakeFor(x)
- const u=sin(a)/rx,v=-cos(a)/rz,px=(x-cx)/rx,pz=(z+16)/rz
+ const {cx,cz,rx,rz}=lakeFor(x,z)
+ const u=sin(a)/rx,v=-cos(a)/rz,px=(x-cx)/rx,pz=(z-cz)/rz
  const A=u*u+v*v,B=px*u+pz*v,C=px*px+pz*pz-.96**2
  return max(0,(-B+Math.sqrt(max(0,B*B-A*C)))/A)
 }
@@ -949,8 +1035,8 @@ bail.rotation.x=-PI/2;bail.position.z=-.117
 for(let sign of [-1,1])put(box,graphite,sign*.088,0,-.085,.018,.022,.079,rotor)
 let spin=0
 function animateReel(dt){
- const winding=reel||state==='retrieve'
- spin+=dt*(winding?10*equipped('Reels').speed:0)
+ const winding=windingIn||reel||state==='retrieve'
+ spin+=dt*(winding?(windingIn?4:10)*equipped('Reels').speed:0)
  crank.rotation.x=spin;rotor.rotation.z=spin*3.1
  spool.position.z=.014*sin(spin*1.5)
  trim.color.setHex(equipped('Reels').color)
@@ -959,7 +1045,7 @@ function animateReel(dt){
  reelRig.position.multiply(rod.scale).applyQuaternion(eyes.quaternion).add(eyes.position)
  reelRig.quaternion.copy(eyes.quaternion);reelRig.rotateX(.325)
  reelRig.scale.setScalar(rod.scale.y*.83)
- if(third){
+ if(third&&!stowed){
   const hand=limbs[0].arm
   hand.rotation.x=1.44+pitch+(winding?.18*sin(spin):0)
   hand.rotation.z=-.83
@@ -1000,7 +1086,7 @@ scene.traverse(o=>{
 const grass=new T.ConeGeometry(.028,1,3),blades=new T.InstancedMesh(grass,new T.MeshStandardMaterial({color:0x93aa50}),5800)
 for(let i=0;i<blades.count;i++){
  const a=R()*2*PI,r=R()<.5?1.024+R()*.055:1.23+R()*.17
- const lake=lakes[i%3===0?1:0],px=lake.cx+lake.rx*r*sin(a),pz=lake.rz*r*cos(a)-16,h=.075+R()*.235
+ const lake=lakes[i%5===0?2:i%3===0?1:0],px=lake.cx+lake.rx*r*sin(a),pz=lake.rz*r*cos(a)+lake.cz,h=.075+R()*.235
  dummy.position.set(px,deckAt(px,pz)||trail(px,pz)?-2:bankHeight(px,pz)+h*.36,pz)
  dummy.scale.set(1,h,1);dummy.rotation.set(.42*R(),a,R()-.5);dummy.updateMatrix()
  blades.setMatrixAt(i,dummy.matrix);blades.setColorAt(i,new T.Color().setScalar(.55+R()*.79))
@@ -1062,11 +1148,15 @@ const benthic=new T.Group()
 depthScene.add(benthic)
 function depthAt(px,pz){
  const r=radiusAt(px,pz)
- const channel=Math.exp(-((px-lakeFor(px).cx-2.6*sin(pz*.35))**2)/10)
+ const channel=Math.exp(-((px-lakeFor(px,pz).cx-2.6*sin(pz*.35))**2)/10)
  return .32+clamp((1-r)*2.1,0,1)*(2.34+channel*.96+.23*sin(px*.8)*cos(pz*.7))
 }
-function baitDepth(px,pz){return min(depthAt(px,pz)*.57,[1.22,.78,1.45,.94][kit.selected.Bait])}
-const bedGeo=new T.PlaneGeometry(84,58,166,112)
+function baitDepth(px,pz){
+ const limit=depthAt(px,pz)*.82
+ const target=min(limit,[1.22,.78,1.45,.94][kit.selected.Bait]*equipped('Rig').depth)
+ return min(limit,max(.18,target*clamp((t-castAt)*1.4,.2,1)-(windingIn?.18:0)))
+}
+const bedGeo=new T.PlaneGeometry(84,78,166,152)
 const bedPos=bedGeo.attributes.position
 for(let i=0;i<bedPos.count;i++)bedPos.setZ(i,-depthAt(17+bedPos.getX(i),-16-bedPos.getY(i))+.045*sin(bedPos.getX(i)*2)+landscapeRandom()*.06)
 bedGeo.computeVertexNormals()
@@ -1135,7 +1225,7 @@ function movePrey(dt){
  }
 }
 function renderDepth(day){
- const idle=state==='ready',fight=state==='fight',focus=idle?schools[x>22.5?4:1]:castSchool
+ const idle=state==='ready',fight=state==='fight',focus=idle?schools[lakeFor(x,z)===lakes[2]?8:x>22.5?4:1]:castSchool
  const center=idle?new V(focus.sx,-1.15,focus.sz):new V(bob.position.x,-baitDepth(bob.position.x,bob.position.z),bob.position.z)
  let approaching=null,nearest=Infinity
  for(const f of swimmers){
@@ -1168,7 +1258,7 @@ function renderDepth(day){
  baits[0].children.forEach((segment,i)=>segment.position.x=.013*sin(i*.61+t*3.5))
  const orbit=idle?t*.12:chaseDirection-PI/2
  lureModel.rotation.y=kit.selected.Bait===1?t*5:orbit+.18*sin(t*4)
- if(state==='wait')hint.textContent=equipped('Bait').name+' · '+(nearest<.52?'Inspecting bait':nearest<3?'Fish approaching':'Waiting for fish')
+ if(state==='wait')hint.textContent=equipped('Bait').name+(windingIn?' · Retrieving · ':' · ')+(nearest<.52?'Inspecting bait':nearest<3?'Fish approaching':'Waiting for fish')
  else if(idle)hint.textContent=fish[focus.index].name+' · '+(swimmers.some(f=>f.school===focus&&f.mode==='hunt')?'Hunting minnows':'Patrolling')
  const reach=idle?0:min(1.5,Number.isFinite(nearest)?nearest:.38)
  center.x+=sin(chaseDirection)*reach*.36;center.z+=cos(chaseDirection)*reach*.36
@@ -1245,6 +1335,8 @@ function openJournal(index){
   el(right,'p',c.cm+' cm   /   '+c.kg+' kg'+(c.coins?'   /   +'+c.coins+' coins':''))
   if(c.bait)el(right,'p','Bait — '+c.bait)
   if(c.rod)el(right,'p',c.rod+' · '+c.reel)
+  if(c.rig)el(right,'p',c.rig+' · '+c.line)
+  if(c.rarity)el(right,'p',c.rarity+' · '+c.fightSeconds+' s fight')
   if(c.kg===best)el(right,'div','PERSONAL BEST','stamp')
   el(right,'p','Heaviest '+best+' kg · Longest '+Math.max(...entries.map(e=>e.cm))+' cm')
   el(right,'p','First caught '+entries[0].date)
@@ -1348,7 +1440,7 @@ const shallows=new T.InstancedMesh(rock,new T.MeshStandardMaterial({map:maps.ear
 const grassBed=new T.InstancedMesh(weedGeo,weedMat,1800)
 for(let i=0;i<grassBed.count;i++){
  const a=landscapeRandom()*PI*2,r=.55+.44*landscapeRandom()
- const lake=lakes[i%3===0?1:0],px=lake.cx+lake.rx*r*sin(a),pz=lake.rz*r*cos(a)-16,depth=depthAt(px,pz)
+ const lake=lakes[i%3===0?1:0],px=lake.cx+lake.rx*r*sin(a),pz=lake.rz*r*cos(a)+lake.cz,depth=depthAt(px,pz)
  const h=min(depth*.57,.14+.58*landscapeRandom())
  dummy.position.set(px,.42*h-depth,pz)
  dummy.rotation.set(.24*sin(a*3),a,.12+.28*landscapeRandom());dummy.scale.set(.65,h,.78);dummy.updateMatrix()
@@ -1398,26 +1490,26 @@ function showMap(){
  if(logbook.open||shop.open)return
  weather.open=false;stopStick()
  for(const k in keys)keys[k]=false
- const mx=v=>Math.round(183+v*7.4),mz=v=>Math.round(219+(v+16)*7.4)
- shop.classList.add('atlas')
- shop.innerHTML='<button id="closeMap" style="float:right">Back</button><small>Gippsland · Lake guide</small><h2>Gumtree & Fernwater</h2><div id="chart"></div><p class="mapNote">The gold arrow shows your position. Follow the trail from East Bank to Fernwater.</p><div id="speciesList"></div><p class="mapNote" id="fieldInfo"></p>'
+ const mx=v=>Math.round(170+v*7.4),mz=v=>Math.round(219+(v+16)*7.4)
+ shop.classList.remove('trip');shop.classList.add('atlas')
+ shop.innerHTML='<button id="closeMap" style="float:right">Back</button><small>Gippsland · Lake guide</small><h2>Gippsland waters</h2><div id="chart"></div><p class="mapNote">The gold arrow shows your position. Walk east to Fernwater, then north to Silver Reach. Camp and tackle are south of the jetty.</p><div id="speciesList"></div><p class="mapNote" id="fieldInfo"></p>'
  shop.querySelector('#closeMap').onclick=()=>shop.close()
  const chart=shop.querySelector('#chart'),list=shop.querySelector('#speciesList')
  function selectSpecies(i){
-  let drawing='<svg viewBox="0 0 620 440" aria-label="Two lakes joined by a trail, north up"><path stroke="#d2bd8c" stroke-width="6" stroke-dasharray="8 4" d="M318 219H374"/>'
+  let drawing='<svg viewBox="0 -78 620 535" aria-label="Three fishing areas joined by trails, north up"><path stroke="#d2bd8c" stroke-width="6" stroke-dasharray="8 4" d="M305 219H357 M451 99V70"/>'
   for(const l of lakes){
-   const cx=mx(l.cx)
-   drawing+='<ellipse fill="none" stroke="#c4ae7d" stroke-width="4" stroke-dasharray="8 4" cx="'+cx+'" cy="219" rx="'+l.rx*8.55+'" ry="'+l.rz*8.55+'"/>'
-   for(const scale of [1,.72,.42])drawing+='<ellipse fill="'+(scale===1?'#377c75':scale===.72?'#286564':'#174c57')+'" stroke="#84c8ac" stroke-opacity=".4" cx="'+cx+'" cy="219" rx="'+l.rx*7.4*scale+'" ry="'+l.rz*7.4*scale+'"/>'
-   drawing+='<text x="'+cx+'" y="'+(201-l.rz*8.55)+'" text-anchor="middle">'+l.name+'</text>'
+   const cx=mx(l.cx),cy=mz(l.cz)
+   drawing+='<ellipse fill="none" stroke="#c4ae7d" stroke-width="4" stroke-dasharray="8 4" cx="'+cx+'" cy="'+cy+'" rx="'+l.rx*8.55+'" ry="'+l.rz*8.55+'"/>'
+   for(const scale of [1,.72,.42])drawing+='<ellipse fill="'+(scale===1?'#377c75':scale===.72?'#286564':'#174c57')+'" stroke="#84c8ac" stroke-opacity=".4" cx="'+cx+'" cy="'+cy+'" rx="'+l.rx*7.4*scale+'" ry="'+l.rz*7.4*scale+'"/>'
+   drawing+='<text x="'+cx+'" y="'+(cy-18-l.rz*8.55)+'" text-anchor="middle">'+l.name+'</text>'
   }
-  drawing+='<rect x="170" y="319" width="26" height="62" fill="#b99062"/><text x="164" y="403">Jetty</text><text x="564" y="32">▲ N</text><text x="348" y="200" text-anchor="middle">Trail</text>'
+  drawing+='<rect x="157" y="319" width="26" height="62" fill="#b99062"/><text x="90" y="424">Camp · Tackle</text><text x="570" y="-40">▲ N</text><text x="348" y="200" text-anchor="middle">Trail</text>'
   for(const s of schools){
    const px=mx(s.sx),pz=mz(s.sz)
    drawing+='<circle cx="'+px+'" cy="'+pz+'" r="13" fill="'+(s.index===i?'#f1ae40':'#123a44')+'" stroke="#c6f7e8"/><text text-anchor="middle" x="'+px+'" y="'+(pz+5)+'">'+(s.index+1)+'</text>'
   }
   chart.innerHTML=drawing+'<path transform="translate('+mx(x)+' '+mz(z)+') rotate('+yaw*180/PI+')" d="M0 -16L10 11L0 6L-10 11Z" stroke="#1f2620" stroke-width="2" fill="#ffdc62"/></svg>'
-  const profile=traits[i],l=lakeFor(schools.find(s=>s.index===i).sx)
+  const profile=traits[i],l={name:[...new Set(schools.filter(s=>s.index===i).map(s=>lakeFor(s.sx,s.sz).name))].join(' / ')}
   const caught=catches.filter(c=>c.name===fish[i].name)
   shop.querySelector('#fieldInfo').textContent=l.name+' · '+profile.length.join('–')+' cm · Favours '+profile.depth+' m depth · '+(caught.length?'Best '+Math.max(...caught.map(c=>c.kg))+' kg':'Not caught yet')
   Array.from(list.children).forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)))
@@ -1429,7 +1521,7 @@ function showMap(){
   info.textContent=best.name+' · Peak '+String(traits[i].peak).padStart(2,'0')+':00'
   btn.append(info);btn.onclick=()=>selectSpecies(i);list.append(btn)
  })
- selectSpecies(lakeFor(x)===lakes[1]?3:2)
+ selectSpecies(lakeFor(x,z)===lakes[2]?5:lakeFor(x,z)===lakes[1]?3:2)
  shop.showModal();shop.scrollTop=0
 }
 
@@ -1451,3 +1543,131 @@ function trailMarker(px,pz,heading,label){
 }
 trailMarker(20.25,-17.1,-PI/2,'FERNWATER')
 trailMarker(23.8,-14.9,PI/2,'GUMTREE BEND')
+function currency(n){return career?'A$'+n:n+' coins'}
+function rarityOf(size,p){
+ const [lo,hi]=p.length,ratio=(size-lo)/(hi-lo)
+ return ratio>.93?'Trophy':ratio>.75?'Rare':ratio>.45?'Uncommon':'Common'
+}
+function atStore(){return Math.hypot(x-5,z-10.5)<3.6}
+function atCamp(){return Math.hypot(x+4.8,z-10.1)<3.4}
+
+const guides=new T.Group()
+scene.add(guides)
+const rodEyes=[5,7,9,11,13].map((index,i)=>({
+ index,radius:.022-i*.0034,
+ eye:mesh(new T.TorusGeometry(.022-i*.0034,.0024,6,16),0xb5bcb9,guides),
+ stem:mesh(tube,0x454b4d,guides),
+ filament:mesh(tube,new T.MeshBasicMaterial({color:0xfff4cc}),guides)
+}))
+function bridgePart(part,a,b,w){
+ part.position.copy(a).lerp(b,.5)
+ part.scale.set(w,a.distanceTo(b),w)
+ part.quaternion.setFromUnitVectors(new V(0,1,0),b.clone().sub(a).normalize())
+}
+function threadRod(tip){
+ let prev=reelRig.localToWorld(new V(-.06,.045,-.13))
+ const side=new V(1,0,0).applyQuaternion(rod.quaternion)
+ for(const g of rodEyes){
+  const seg=rod.children[g.index]
+  const dir=new V(0,1,0).applyQuaternion(seg.quaternion).multiply(rod.scale).applyQuaternion(rod.quaternion).normalize()
+  const down=dir.clone().cross(side).normalize()
+  const base=g.index===13?tip.clone():rod.localToWorld(seg.position.clone())
+  const centre=base.clone().addScaledVector(down,g.radius+.016)
+  g.eye.position.copy(centre)
+  g.eye.quaternion.setFromUnitVectors(new V(0,0,1),dir)
+  bridgePart(g.stem,base,centre.clone().addScaledVector(down,-g.radius),.003)
+  bridgePart(g.filament,prev,centre,.0016)
+  prev=centre
+ }
+ return prev
+}
+
+// South Camp and the open-air tackle counter
+{
+ const h=ground(5,10.5)
+ function timber(c,dx,y,dz,w,b,d){
+  const m=put(box,c,5+dx,h+y,10.5+dz,w,b,d)
+  m.castShadow=m.receiveShadow=true
+ }
+ for(const dx of [-1.75,1.75])for(const dz of [-.72,.72])timber(0x735038,dx,1.18,dz,.13,2.36,.13)
+ timber(0x285754,0,2.38,0,4.2,.16,2.4)
+ timber(0xd7a04d,0,2.22,-1.1,4.16,.19,.1)
+ timber(0x775437,0,.5,-.54,3.6,1,.55)
+ timber(0xceab7a,0,1,-.54,3.8,.1,.68)
+ timber(0x734e39,0,1,.76,3.6,2,.12)
+ for(let i=-4;i<=4;i++){
+  timber(i%2?0x47858a:0xe49548,i*.36,1.15,-.5,.25,.2,.21)
+  timber(0x252b2e,i*.36,1.18,.54,.025,1.82,.025)
+ }
+ const y=ground(-4.8,10.1)
+ put(new T.ConeGeometry(1.62,1.85,4),0xd68b42,-4.8,y+.87,10.1,1,1,1).rotation.y=PI/4
+ put(new T.ConeGeometry(.86,1.35,4),0x243234,-4.8,y+.61,9.65,1,1,1).rotation.y=PI/4
+ trailMarker(2.65,9.5,PI,'BAIT & TACKLE')
+ trailMarker(-6.25,9,PI,'SOUTH CAMP')
+ trailMarker(39.12,-34,0,'SILVER REACH')
+}
+
+let guideOn=slotInfo?.guideOn??true,volume=slotInfo?.volume??.32,nextSave=12,nextClick=0,audioCtx
+function enableEffects(){
+ if(!volume||!window.AudioContext)return
+ audioCtx??=new AudioContext()
+ if(audioCtx.state==='suspended')audioCtx.resume()
+}
+for(const ev of ['pointerdown','keydown'])addEventListener(ev,enableEffects,{passive:true})
+function fx(name){
+ if(!audioCtx||!volume)return
+ const duration={splash:.34,bite:.13,land:.48,click:.026}[name]
+ const count=Math.floor(duration*audioCtx.sampleRate),buf=audioCtx.createBuffer(1,count,audioCtx.sampleRate)
+ const samples=buf.getChannelData(0)
+ let noise=0
+ for(let i=0;i<count;i++){
+  noise=noise*.68+(Math.random()-.5)*.32
+  samples[i]=noise*(1-i/count)*volume*(name==='click'?.38:1.4)
+ }
+ const src=audioCtx.createBufferSource()
+ src.buffer=buf;src.connect(audioCtx.destination);src.start()
+}
+function saveTrip(){
+ localStorage.setItem(slotKey('fh27-trip'),JSON.stringify({version:1,x,z,t,yaw,pitch,third,stowed,drag:drag.value,guideOn,volume}))
+ nextSave=t+12
+}
+if(slotInfo&&walkable(slotInfo.x,slotInfo.z)){
+ ;({x,z,t,yaw,pitch,stowed}=slotInfo)
+ targetYaw=yaw;targetPitch=pitch;drag.value=slotInfo.drag
+ if(slotInfo.third)toggleView()
+}else if(career){x=-3;z=8}
+feet=ground(x,z)
+addEventListener('pagehide',saveTrip)
+function openTrip(){
+ if(state!=='ready'||logbook.open||shop.open)return
+ stopStick()
+ for(const k in keys)keys[k]=false
+ shop.classList.remove('atlas');shop.classList.add('trip')
+ shop.innerHTML='<button id="backTrip" style="float:right">Back</button><small>GIPPSLAND  /  TRIP</small><h2></h2><p></p><button id="saveNow">Save trip</button> <button id="swapTrip"></button><h3>South Camp</h3><button id="restTrip">Rest until dawn</button><p id="campInfo"></p><label><input type="checkbox" id="tipsTrip"> Fishing tips</label><label>Sound effects <input type="range" min="0" max="100" id="fxTrip"></label><p>WASD to walk · Shift to run · Right drag to look · V for camera · H to stow · M for map</p>'
+ const find=id=>shop.querySelector(id)
+ find('h2').textContent=(career?'Career':'Free Roam')+' · '+currency(balance())
+ find('p').textContent=(career?(catches.length?'New species earn A$50 extra.':'Land your first fish for an A$100 bonus.'):'Explore all three waters.')+' Each mode has its own autosave.'
+ find('#backTrip').onclick=()=>shop.close()
+ find('#saveNow').onclick=e=>{saveTrip();e.target.textContent='Saved'}
+ find('#swapTrip').textContent=career?'Switch to Free Roam':'Switch to Career'
+ find('#swapTrip').onclick=()=>{saveTrip();localStorage.setItem('fh27-mode',career?'free':'career');location.reload()}
+ find('#restTrip').disabled=!atCamp()
+ find('#campInfo').textContent=atCamp()?'Camp beside Gumtree Bend':'Walk to the orange tent south of Gumtree Bend to rest.'
+ find('#restTrip').onclick=()=>{t+=7200-t%7200;saveTrip();shop.close()}
+ find('#tipsTrip').checked=guideOn
+ find('#tipsTrip').onchange=e=>{guideOn=e.target.checked;saveTrip()}
+ find('#fxTrip').value=volume*100
+ find('#fxTrip').oninput=e=>{volume=e.target.value/100;enableEffects();fx('bite');saveTrip()}
+ shop.showModal();shop.scrollTop=0
+}
+tripBtn.onclick=openTrip
+function updateTrip(){
+ tripBtn.disabled=state!=='ready'
+ if(state==='ready'&&t>nextSave)saveTrip()
+ if((windingIn||reel)&&t>nextClick){fx('click');nextClick=t+.14}
+ const tip=state==='fight'?'Line '+Math.round(condition)+'% · '+Math.floor(t-fightAt)+'s':
+ guideOn?({ready:atCamp()?'Trip · Rest until dawn':atStore()?'Tackle · Browse the counter':stowed?'Equip your rod to fish':!catches.length?'Aim at ripples · Hold to cast, release to throw':'',
+ wait:windingIn?'Tap to pause · Watch for a strike':'Tap to retrieve slowly and attract fish',bite:'Strike now!',net:'Tap to net your fish'})[state]:''
+ tripStatus.hidden=!tip
+ if(tip&&tripStatus.textContent!==tip)tripStatus.textContent=tip
+}

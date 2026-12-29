@@ -19,10 +19,20 @@ const server=http.createServer((req,res)=>{
  const response=await page.goto(url)
  if(!response.ok())throw Error('HTTP '+response.status())
  await page.waitForFunction(()=>navigator.serviceWorker.controller&&document.querySelector('canvas')&&document.getElementById('clock').textContent.length>0,null,{timeout:20000})
- if(await page.locator('#atlas').count()!==1)throw Error('Older deployment')
+ if(await page.locator('#tripBtn').count()!==1)throw Error('Older deployment')
  await page.locator('#weather summary').click()
  await page.locator('#quality').selectOption('Medium')
  await page.locator('#weather summary').click()
+ await page.click('#stowBtn')
+ await page.click('#tripBtn')
+ await page.click('#saveNow')
+ await page.click('#swapTrip')
+ await page.waitForFunction(()=>document.querySelector('#wallet')?.textContent==='A$250')
+ await page.click('#tripBtn')
+ await page.click('#swapTrip')
+ await page.waitForFunction(()=>document.querySelector('#stowBtn')?.textContent==='Equip rod')
+ await page.click('#stowBtn')
+ console.log('PASS Career start and Free Roam save restore')
  const session=await page.context().newCDPSession(page)
  const result=await session.send('Page.getInstallabilityErrors')
  console.log('Installability',result)
@@ -36,6 +46,3 @@ const server=http.createServer((req,res)=>{
  console.log('PASS offline reload and third-person switch',url)
  }finally{await browser.close();server.close()}
 })()
-
-
-

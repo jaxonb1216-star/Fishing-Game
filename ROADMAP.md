@@ -6,14 +6,24 @@
 
 This plan combines the original 28-section design, the first-carp story and subsequent playtesting. It uses the published Fernwater build (7f632b5) as its baseline. Checked items describe playable features. Open items describe remaining work. The order below is a suggested way to group updates. The graphics pass has its own section at the end.
 
+## Silver Reach release
+
+This batch advances five milestones. The unchecked items below remain planned.
+
+- [x] **1** Trip menu with separate Career and Free Roam saves, optional tips, manual saving, automatic saving and a campsite where you can rest until morning. Free Roam uses the existing browser save.
+- [x] **2** Stow the rod, follow the line through five guides, pause or resume a slow retrieve and finish quickly. Fight time, rarity, rig and line appear in new journal entries. Timber and high tension wear the line during a fight.
+- [x] **3** A moving lure attracts a second fish from nearby schools. Silver Reach adds three schools and a north track from Fernwater.
+- [x] **4** The South Camp counter and Tackle menu sell lines and rigs. Career starts with A$250 and pays first-catch and discovery bonuses.
+- [x] **10** Stow and Trip buttons, keyboard shortcuts, contextual tips, line condition display and adjustable sound effects for casts, bites, reeling and landings.
+
 ## At a glance
 
 | Area | Playable today | Next milestone |
 |---|---|---|
-| Fishing | Aim, charge, cast, strike, fight, net, release and photograph | Floating and sinking rigs, physical snags, line condition and catch choices |
-| Ecosystem | 6 of 15 species, 21 fish in seven schools, underwater camera | Connect river, creek and estuary habitats to the other nine species |
-| World | Two lakes, jetty, signed trail, interactive map | Riverside camp, first town, winding river and discoverable waypoints |
-| Progress | Coins, gear purchases, records and catch photos | Separate Career and Free Roam saves, tutorial and achievements |
+| Fishing | Aim, charge, cast, strike, fight, net, release and photograph | Physical snags, adjustable depth and catch choices |
+| Ecosystem | 6 of 15 species, 30 fish in ten schools, underwater camera | Connect river, creek and estuary habitats to the other nine species |
+| World | Three lakes, jetty, signed trails, South Camp and tackle counter | Riverside camp, first town, winding river and discoverable waypoints |
+| Progress | Two saved modes, career bonuses, gear purchases, records and photos | Save transfer, tutorial and achievements |
 | Transport | Walk and run in first or third person | Old ute, bike, kayak, boat ramp and dealerships |
 | Life around fishing | Weather, day and night, journal | Camping, residents, events, homes, aquarium and trophy room |
 | Platforms | Installable offline web app, PC controls and touch controls | Save transfer, storage recovery and physical iPad validation |
@@ -22,7 +32,7 @@ This plan combines the original 28-section design, the first-carp story and subs
 
 **Player goal** — Start a trip, learn the basics or skip ahead, and return to the same place later.
 
-- [x] The current game opens on Gumtree Jetty. Both lakes can be fished immediately. Purchases, balance, catches, photos and graphics settings persist locally.
+- [x] Free Roam opens on Gumtree Jetty. All three lakes can be fished immediately. Purchases, balance, catches, photos and graphics settings persist locally.
 - [ ] Add a main menu with New Game, Continue, mode and save selection, settings, controls and a clear loading indicator.
 - [ ] **Career** begins at a riverside campsite with an older Australian ute, tent and camping supplies, a decent rod, spinning reel, basic line, tackle box, hooks, sinkers, floats, worms, soft plastics, other bait and lures, and a landing net.
 - [ ] **Free Roam** allows relaxed exploration and fishing without required objectives. Give it independent save slots. Preserve the existing sandbox as an importable save.
@@ -34,8 +44,8 @@ This plan combines the original 28-section design, the first-carp story and subs
 ## 2. Fishing from first nibble to landing
 
 - [x] Right-drag to aim. The water marker shows distance, depth and nearby fish. Hold left mouse or Cast to lock the marker. Power changes flight speed while the target stays fixed. Keep this playtest decision when changing casting physics.
-- [x] Animated rod and spinning reel, visible line, float, lure flight, ripples and school clues. Strike a bite, adjust drag, reel in bursts, monitor stamina and tension, avoid snapping the line, then scoop with the net. F recalls the line and gives up an active fight.
-- [ ] Add adjustable rig depth, weighted casts, floating and sinking tackle, lure retrieves, entry splashes, subtle nibbles, false takes and full float dips. Let players lift the rod, wait or reel slowly.
+- [x] Animated rod and spinning reel, visible line, float, lure flight, ripples and school clues. Strike a bite, adjust drag, reel in bursts, monitor stamina and tension, avoid snapping the line, then scoop with the net. F starts a slow retrieve, finishes a retrieve or gives up an active fight.
+- [ ] Add adjustable rig depth, weighted casts, floating and sinking tackle, lure retrieves, entry splashes, subtle nibbles, false takes and full float dips. Add rod lifts alongside slow retrieval.
 - [ ] Let fish make sharp runs, break the surface, change direction and seek snags. Let rod angle steer fish away from branches. Model line strength, abrasion, remaining condition, slack and sensitivity. Show elapsed fight time and distance alongside the compact tension and stamina indicators.
 - [ ] Keep the species uncertain until sighted or landed. Give a size estimate on surfacing, followed by a final run and net choice. Show rarity, measurements, records, location, time, gear, duration and photograph on the catch card.
 - [ ] Allow release, retention for sale or transfer to an aquarium where eligible. Give protected and observation-only fish clear rules. Use labelled fictional game rules unless regulations have been verified. Award each catch once.
@@ -78,7 +88,7 @@ The first six locations are live. The remaining habitats are proposed game place
 - [x] Tackle menu with three rods, three spinning reels and four reusable bait or lure choices. Rods change range and flexibility, reels change retrieval speed, and fish react differently to worms, spinners, sweetcorn and silver minnows.
 - [ ] Build **Gippsland Bait & Tackle** as a walk-in store. Add a shopkeeper who recognises milestones, shelf browsing, comparisons, quantities, cart total, checkout and leave. Preserve the quick shop and share one inventory with the physical store.
 - [ ] Add baitcasting reels, selectable line strengths, hooks, sinkers, floats, soft plastics, hard-body lures, spinnerbaits, simulated live bait, nets of different sizes, spare tackle boxes and a fish finder. Organise, save and upgrade compatible rigs.
-- [ ] The live game starts with **120 coins**. The original story starts with **A$250**. Use fictional Australian dollars in Career, preserve existing purchasing power and show any conversion before migrating. Decide whether consumable packs belong only in Career. Keep existing purchases reusable.
+- [ ] Decide whether consumable packs belong only in Career. Keep existing purchases usable.
 - [ ] Earn through eligible fish sales, species challenges, fishing missions, achievements and competitions. Balance prices against ordinary trips. Keep every transaction in-game with no real-money purchases.
 - [ ] Career milestones progress from first catch and species discovery to gear, tournaments, vehicles, boat ownership, a home, aquarium expansion and major fishing achievements.
 

@@ -24,7 +24,7 @@ for(let k=0;k<72;k++){
  const a=-PI/2+2*PI*(k+1)/72
  walkTo(38+12.76*sin(a),-16+16.24*cos(a))
 }
-for(const s of schools.slice(4)){
+for(const s of schools.slice(4,7)){
  tick(15)
  yaw=targetYaw=Math.atan2(s.sx-x,z-s.sz)
  pitch=targetPitch=-Math.atan2(feet+1.625,Math.hypot(s.sx-x,s.sz-z))
