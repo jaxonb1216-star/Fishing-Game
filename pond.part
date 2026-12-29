@@ -1,0 +1,39 @@
+<script>
+window.onerror=(m,u,l)=>document.title=m+' '+l
+window.requestAnimationFrame=()=>{}
+const realRender=renderer.render.bind(renderer)
+renderer.render=()=>{}
+const tick=(n=1)=>{while(n--)frame(last+50)}
+function check(ok,msg){if(!ok)throw Error(msg+' '+state+' '+x+' '+z)}
+x=backwater.cx;z=backwater.cz+backwater.rz*1.1;feet=ground(x,z);tick()
+check(walkable(x,z)&&spotName()===backwater.name,'bank')
+for(const s of schools.filter(s=>s.hidden).slice(0,2)){
+ yaw=targetYaw=Math.atan2(s.sx-x,z-s.sz)
+ pitch=targetPitch=-Math.atan2(feet+1.625,Math.hypot(s.sx-x,s.sz-z))
+ tick(3);check(canFish()&&nearby(previewPoint())===s,'target')
+ press();tick(16);release();tick(22);setDive(true)
+ for(let i=0;i<400&&state==='wait';i++)tick()
+ check(state==='bite'&&feeding.school===s,'bite')
+ renderer.render=realRender;tick();renderer.render=()=>{}
+ press()
+ for(let i=0;i<820&&state==='fight';i++){
+  if(tension>.63)release();else if(tension<.4)press()
+  tick()
+ }
+ check(state==='net','net')
+ release();press();tick(20)
+ check(state==='caught'&&catches.at(-1).water===backwater.name&&cm>=(s.index===6?68:53),'trophy')
+ renderer.render=realRender;tick();renderer.render=()=>{}
+ reset()
+}
+check(new Set(catches.map(c=>c.name)).size===2,'both species')
+openJournal(1);check(logbook.innerText.includes(backwater.name),'journal');logbook.close()
+showMap()
+function noSpoilers(){
+ check(!shop.innerText.includes(backwater.name)&&!shop.innerText.includes('catfish')&&!visited.has(backwater.name),'location leak')
+}
+noSpoilers();shop.querySelector('#mapScale').click();noSpoilers()
+check(shop.querySelectorAll('#speciesList button').length===6,'secret species')
+shop.querySelector('#westMap').click();noSpoilers()
+document.title='PASS unmarked pond, both trophy catches, release and journal'
+</script>

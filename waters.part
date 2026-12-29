@@ -18,7 +18,7 @@ stowed=true;tick()
 for(const [a,b] of tracks[0].slice(0,4))walkTo(a,b)
 const westTrack=tracks.find(route=>route[1][0]===-36)
 for(const [a,b] of westTrack)walkTo(a,b)
-check(schools.length===47&&swimmers.length===141,'population')
+check(schools.length===51&&swimmers.length===153,'population')
 for(const s of schools)check(radiusAt(s.sx,s.sz)<.96,'school on land')
 showMap();shop.querySelector('#westMap').click();check(shop.textContent.includes('Reed Creek'),'west map');shop.close()
 stowed=false

@@ -64,6 +64,7 @@ vec2 uv=screen.xy/screen.w*.5+.5;uv.y=1.-uv.y;
 float shore=min(length((p.xz-vec2(158.55,-16.))/vec2(11.55,15.)),length((p.xz+vec2(.8,17.))/vec2(16.8,22.)));
 shore=min(shore,length((p.xz-vec2(158.,-172.))/vec2(18.,7.)));
 shore=min(shore,min(length((p.xz+vec2(161.,48.))/vec2(53.,39.)),length((p.xz+vec2(345.,48.))/vec2(45.,34.))));
+shore=min(shore,length((p.xz-vec2(280.,54.))/vec2(15.,12.)));
 float creek=0.;
 if(p.x< -206.&&p.x> -308.){
  float bank=abs(p.z+48.-4.*sin((p.x+257.)*.09))/7.;
@@ -142,6 +143,7 @@ const creekZ=a=>-48+4*sin((a+257)*.09)
 const creekRadius=(a,b)=>Math.abs(b-creekZ(a))/7
 const basinRadius=(a,b,l)=>Math.sqrt(((a-l.cx)/l.rx)**2+((b-l.cz)/l.rz)**2)
 function lakeFor(a,b){
+ if(a>230&&basinRadius(a,b,backwater)<3)return backwater
  if(a< -34){
   if(a< -213&&a> -301&&creekRadius(a,b)<1.65)return stream
   return a< -257?lakes[4]:lakes[3]
@@ -150,6 +152,7 @@ function lakeFor(a,b){
 }
 function radiusAt(a,b){
  const core=min(basinRadius(a,b,lakes[0]),basinRadius(a,b,lakes[1]),basinRadius(a,b,lakes[2]))
+ if(a>230)return min(core,basinRadius(a,b,backwater))
  if(a> -24)return core
  const r=min(core,basinRadius(a,b,lakes[3]),basinRadius(a,b,lakes[4]))
  return a< -206&&a> -308?min(r,creekRadius(a,b)):r
@@ -279,6 +282,7 @@ const fish=Object.entries(models).map(([name,parts])=>{
  }
  group.name=name;group.visible=false;return group
 })
+fish.push(buildCatfish())
 const rod=new T.Group();scene.add(rod)
 for(let i=0;i<14;i++){
  let r=.022-i*.00135
@@ -351,7 +355,7 @@ shape.lineTo(.63,.17);shape.lineTo(.58,0);shape.lineTo(.63,-.17);shape.lineTo(.4
 shape.bezierCurveTo(.09,-.19,-.53,-.23,-.64,0)
 const silhouette=new T.ShapeGeometry(shape)
 const schools=populateWaters([[-3.4,-10,0],[0,-16,2],[6,-21,1],[-7.4,-25,0],[33,-12,3],[43,-16,4],[38,-23,5],[30,-43,1],[39,-43,5],[46,-43,3]]).map(([sx,sz,index])=>({
- sx,sz,index,
+ sx,sz,index,hidden:lakeFor(sx,sz)===backwater,
  shadows:Array.from({length:3},()=>surfaceMesh(silhouette,0x03282b,.62)),
  ripples:Array.from({length:3},()=>surfaceMesh(new T.RingGeometry(.968,1,64),0xd4ffed)),
  bubbles:Array.from({length:6},()=>surfaceMesh(new T.RingGeometry(.65,1,16),0xf3fff6,.84))
@@ -374,9 +378,11 @@ const traits=[
  {speed:1.86,period:3.2,pull:.9,ideal:16,depth:2.4,length:[20,54],peak:12,weight:.000012},
  {speed:2.15,period:4.1,pull:1.12,ideal:19,depth:2.1,length:[23,53],peak:18,weight:.000015},
  {speed:1.6,period:2.8,pull:1.27,ideal:21,depth:2.7,length:[30,67],peak:16,weight:.000019},
- {speed:2.34,period:4.8,pull:1.08,ideal:14,depth:3.2,length:[26,65],peak:6,weight:.000011}
+ {speed:2.34,period:4.8,pull:1.08,ideal:14,depth:3.2,length:[26,65],peak:6,weight:.000011},
+ {speed:1.45,period:2.55,pull:1.31,ideal:20,depth:2.8,length:[34,84],peak:20,weight:.000011}
 ]
-function fishLength(index){
+function fishLength(index,school){
+ if(school&&school.hidden)return index===6?68+Math.floor(R()*17):53+Math.floor(R()*11)
  const [lo,hi]=traits[index].length
  return Math.round(lo+(hi-lo)*R())
 }
@@ -554,7 +560,7 @@ stowBtn.onclick=toggleRod
 retrieve.onclick=retrieveCast
 document.addEventListener('pointerdown',e=>{if(!e.composedPath().includes(weather))weather.open=false})
 function reset(msg=''){
- if(state==='caught'&&feeding){feeding.lengthCm=fishLength(feeding.school.index);feeding.model.scale.setScalar(feeding.lengthCm/232)}
+ if(state==='caught'&&feeding){feeding.lengthCm=fishLength(feeding.school.index,feeding.school);feeding.model.scale.setScalar(feeding.lengthCm/232)}
  if(castView){
   yaw=targetYaw=castView.yaw;pitch=targetPitch=castView.pitch;castView=null
  }
@@ -627,6 +633,7 @@ const catalog={
  {name:'Copper spoon',price:72,appeal:[.47,2.1,1.83,1.4,1.22,2.02],desc:'Flashing metal lure · Retrieve through trout schools'}
  ]
 }
+catalog.Bait.forEach((item,i)=>item.appeal.push([1.68,.7,.8,1.12,.65,1.08,2.14,.53,1.55,.78][i]))
 const kit=JSON.parse(localStorage.getItem(slotKey('fh27-kit'))||'null')||{owned:[],selected:{Rods:0,Reels:0,Bait:0}}
 kit.selected.Line??=0;kit.selected.Rig??=0
 const equipped=k=>catalog[k][kit.selected[k]]
@@ -921,6 +928,7 @@ requestAnimationFrame(frame)
 const fill=new T.PointLight(0xffefda,3,3)
 fill.position.set(-.45,.57,-.85);cam.add(fill)
 for(const [i,f] of fish.entries()){
+ if(f.name==='Freshwater catfish')continue
  const mat=f.children[0].material
  mat.roughness=.34
  mat.onBeforeCompile=s=>{
@@ -1026,6 +1034,7 @@ function movementHint(){
  return touch?'Drag to look · Hold Cast to fish':'WASD walk · Shift run · V camera · Right-drag to aim'
 }
 function spotName(){
+ if(lakeFor(x,z)===backwater&&radiusAt(x,z)<1.32)return backwater.name
  if(northTrail(x,z)&&radiusAt(x,z)>1.19)return 'North Track'
  if(x< -34&&radiusAt(x,z)<1.45)return lakeFor(x,z).name
  if(lakeFor(x,z)===lakes[2]&&radiusAt(x,z)<1.45)return 'Silver Reach'
@@ -1321,7 +1330,7 @@ for(const s of schools){
  }
 }
 for(const f of swimmers){
- f.lengthCm=f.school.index===2&&f.i===0?54:fishLength(f.school.index)
+ f.lengthCm=f.school.index===2&&f.i===0?54:fishLength(f.school.index,f.school)
  f.model=fish[f.school.index].clone()
  f.model.visible=true;depthScene.add(f.model)
  f.model.scale.setScalar(f.lengthCm/232)
@@ -1376,7 +1385,7 @@ function renderDepth(day){
  for(const f of swimmers){
   const o=f.model,linked=f===feeding&&(fight||state==='bite')
   o.position.copy(f.position);const depth=depthAt(f.position.x,f.position.z)
-  o.position.y=f.mode==='cover'?.48-depth:-min(depth*.62,1.15)+.10*sin(f.phase*2)
+  o.position.y=f.school.index===6&&f.mode!=='chase'?.35-depth:f.mode==='cover'?.48-depth:-min(depth*.62,1.15)+.10*sin(f.phase*2)
   if(f===approaching)o.position.y=T.MathUtils.lerp(center.y,o.position.y,clamp(nearest*.52,0,1))
   o.rotation.y=f.shadow.rotation.z+.08*sin(8*t+f.phase)
   if(linked||(!idle&&f===approaching&&nearest<o.scale.x)){
@@ -1384,7 +1393,7 @@ function renderDepth(day){
    o.position.x+=sin(chaseDirection)*o.scale.x;o.position.z+=cos(chaseDirection)*o.scale.x
    o.rotation.y=chaseDirection-PI/2+.08*sin(t*11)
   }
-  o.children[7].rotation.y=.08*sin(t*9+f.phase)
+  o.children[7].rotation.y=(f.school.index===6?.22:.08)*sin(t*9+f.phase)
  }
  for(const s of schools)s.fry.forEach((m,i)=>{
   m.position.set(s.prey.x+.23*cos(i*4+t),-1.23+.13*sin(i*3+t),s.prey.z+.18*sin(i*3+t))
@@ -1440,7 +1449,7 @@ function saveCatchPhoto(id){
  photoStore(true,id,data).catch(()=>{notice='Photo storage unavailable';until=t+6})
 }
 function fieldSketch(name){
- const ink=['#ac762f','#567b6e','#6e803b','#51664c','#cb9d36','#9b6644'][max(0,fish.findIndex(f=>f.name===name))]
+ const ink=['#ac762f','#567b6e','#6e803b','#51664c','#cb9d36','#9b6644','#6c613d'][max(0,fish.findIndex(f=>f.name===name))]
  const pattern=Array.from({length:7},(_,i)=>'<path d="M'+(136+i*23)+' 82 q-16 32 2 50" stroke="#393b2b" opacity=".35" stroke-width="5" fill="none"/>').join('')
  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 230"><rect width="400" height="230" fill="#ede5c9"/><g stroke="#453e28" stroke-width="2" fill="'+ink+'"><path d="M136 87L198 45L254 94M144 135L202 181L211 139"/><path d="M48 115 Q120 23 296 103 L355 68 L340 115 L355 161 L298 124 Q110 205 48 115Z"/><path d="M106 86Q137 120 103 144" fill="none"/><circle cx="85" cy="106" r="7" fill="#2d3226"/></g>'+pattern+'<path d="M42 191H360" stroke="#453e28"/></svg>')
 }
@@ -1615,17 +1624,18 @@ function showMap(){
   }
   drawing+='<rect x="157" y="319" width="26" height="62" fill="#b99062"/><text x="90" y="424">↓ Camp 180 m</text><text x="570" y="-40">▲ N</text><text x="348" y="200" text-anchor="middle">Trail</text>'
   for(const s of schools){
-   if(s.sx< -34)continue
+   if(s.hidden||s.sx< -34)continue
    const px=mx(s.sx),pz=mz(s.sz)
    drawing+='<circle cx="'+px+'" cy="'+pz+'" r="13" fill="'+(s.index===i?'#f1ae40':'#123a44')+'" stroke="#c6f7e8"/><text text-anchor="middle" x="'+px+'" y="'+(pz+5)+'">'+(s.index+1)+'</text>'
   }
   chart.innerHTML=drawing+'<path transform="translate('+mx(x)+' '+mz(z)+') rotate('+yaw*180/PI+')" d="M0 -16L10 11L0 6L-10 11Z" stroke="#1f2620" stroke-width="2" fill="#ffdc62"/></svg>'
-  const profile=traits[i],l={name:[...new Set(schools.filter(s=>s.index===i).map(s=>lakeFor(s.sx,s.sz).name))].join(' / ')}
+  const profile=traits[i],l={name:[...new Set(schools.filter(s=>!s.hidden&&s.index===i).map(s=>lakeFor(s.sx,s.sz).name))].join(' / ')}
   const caught=catches.filter(c=>c.name===fish[i].name)
   shop.querySelector('#fieldInfo').textContent=l.name+' · '+profile.length.join('–')+' cm · Favours '+profile.depth+' m depth · '+(caught.length?'Best '+Math.max(...caught.map(c=>c.kg))+' kg':'Not caught yet')
   Array.from(list.children).forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)))
  }
  fish.forEach((model,i)=>{
+  if(!schools.some(s=>!s.hidden&&s.index===i))return
   const btn=document.createElement('button'),info=document.createElement('span')
   const best=catalog.Bait.reduce((best,item)=>item.appeal[i]>best.appeal[i]?item:best)
   btn.textContent=(i+1)+'  '+model.name
@@ -1653,7 +1663,7 @@ function showMap(){
   chart.innerHTML=map+'<text x="310" y="120" text-anchor="middle">Reed Creek</text></svg>'
   shop.querySelector('.mapNote').textContent='Mint dots show feeding grounds. The creek joins the two lakes. Follow the western fork on the camp trail.'
  }
- let wide=radiusAt(x,z)>1.45||x< -34
+ let wide=radiusAt(x,z)>1.45||x< -34||lakeFor(x,z)===backwater
  function drawScale(){
   toggle.textContent=wide?'Lake detail':'Reserve map'
   shop.querySelector('h2').textContent=wide?'Gippsland Reserve':'Gippsland waters'
@@ -1662,7 +1672,7 @@ function showMap(){
   list.style.display=wide?'none':''
   shop.querySelector('#fieldInfo').hidden=wide
   if(wide)chart.innerHTML=reserveMap()
-  else selectSpecies(localSchool().index)
+  else selectSpecies(lakeFor(x,z)===backwater?2:localSchool().index)
  }
  toggle.onclick=()=>{wide=!wide;drawScale()}
  drawScale()
@@ -1690,6 +1700,7 @@ trailMarker(20.25,-17.1,-PI/2,'FERNWATER')
 trailMarker(143.8,-14.4,PI/2,'GUMTREE BEND')
 function currency(n){return career?'A$'+n:n+' coins'}
 function rarityOf(size,p){
+ if(p===traits[3]&&size>=53)return 'Trophy'
  const [lo,hi]=p.length,ratio=(size-lo)/(hi-lo)
  return ratio>.93?'Trophy':ratio>.75?'Rare':ratio>.45?'Uncommon':'Common'
 }
@@ -1781,7 +1792,7 @@ const destinations=[
  ['Lake Wattle',-161,-7,0],['Blackwood Dam',-345,-12,0],['Reed Creek',-257,-40,0]
 ]
 const visited=new Set(slotInfo?.visited||[])
-for(const c of catches)if(c.water)visited.add(c.water)
+for(const c of catches)if(c.water&&c.water!==backwater.name)visited.add(c.water)
 const updateFields=createFields(),updateAnimals=createWildlife(),wildlife=reserveWildlife()
 if(slotInfo&&slotInfo.version===1){
  if(Math.hypot((slotInfo.x-38.55)/11.55,(slotInfo.z+16)/15)<1.4||Math.hypot((slotInfo.x-38)/18,(slotInfo.z+44)/7)<1.4){

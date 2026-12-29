@@ -54,7 +54,7 @@ function blockedField(a,b){
 function makeCountryside(){
  const earth=new T.MeshLambertMaterial({vertexColors:true,map:maps.earth})
  for(let bx=-720;bx<720;bx+=120)for(let bz=-720;bz<720;bz+=120){
-  const step=bx===120&&(bz===-120||bz===-240||bz===0)?180:bx<0&&bx>=-480&&bz===-120?120:60
+  const step=bx===240&&bz===0?180:bx===120&&(bz===-120||bz===-240||bz===0)?180:bx<0&&bx>=-480&&bz===-120?120:60
   const geo=new T.PlaneGeometry(120,120,step,step)
   geo.rotateX(-PI/2);geo.translate(bx+60,0,bz+60)
   const {position:p,uv}=geo.attributes,shade=[]
@@ -108,6 +108,14 @@ function makeCountryside(){
    group.push({x:a,z:b,y:ground(a,b),rad:.27+h*.017,h,spin:rand()*6})
   }
   forestGrid.set(i*100+j,group)
+ }
+ // Broken stands of gums conceal the water, with gaps between the trunks.
+ const groveSeed=fieldSeed(74,22)
+ for(let k=0;k<68;k++){
+  const angle=k*PI/34,r=1.52+groveSeed()*.65
+  const a=backwater.cx+backwater.rx*r*cos(angle),b=backwater.cz+backwater.rz*r*sin(angle)
+  if(nearTrack(a,b,3)||forestCollision(a,b)||Math.abs(sin(3*angle))<.16)continue
+  forestGrid.get(Math.floor(a/20)*100+Math.floor(b/20)).push({x:a,z:b,y:ground(a,b),rad:.44,h:6+groveSeed()*7,spin:groveSeed()*6})
  }
  westernBed()
  buildPaddocks()
@@ -335,6 +343,7 @@ function populateWaters(spots){
  }
  for(const a of [-294,-275,-257,-236,-220])spots.push([a+R()-.5,creekZ(a)+R()-.5,R()<.5?1:5])
  for(const p of spots)if(p[0]>22){p[0]+=120;if(p[1]< -34)p[1]-=128}
+ for(const [dx,dz,i] of [[-6,2,6],[6,2,3],[1,-5,6],[-7,-4,3]])spots.push([backwater.cx+dx,backwater.cz+dz,i])
  return spots
 }
 function sameWater(a,b,c,d){
@@ -346,7 +355,7 @@ function sameWater(a,b,c,d){
 }
 function localSchool(){
  const l=lakeFor(x,z)
- if(x>=-34)return schools[l===lakes[2]?8:l===lakes[1]?4:1]
+ if(x>=-34&&l!==backwater)return schools[l===lakes[2]?8:l===lakes[1]?4:1]
  return schools.reduce((best,s)=>(s.sx-x)**2+(s.sz-z)**2<(best.sx-x)**2+(best.sz-z)**2?s:best)
 }
 function westernBed(){
@@ -358,7 +367,7 @@ function westernBed(){
  const tex=maps.earth.clone();tex.repeat.set(97,44);tex.needsUpdate=true
  const bottom=mesh(geo,new T.MeshStandardMaterial({color:0x95805b,map:tex}),depthScene)
  finishBed(bottom.material);lakeBed.add(bottom.clone())
- for(const l of lakes.slice(1,3)){
+ for(const l of [...lakes.slice(1,3),backwater]){
   const g=new T.PlaneGeometry(50,48,100,96)
   g.rotateX(-PI/2);g.translate(l.cx,0,l.cz)
   const q=g.attributes.position
@@ -368,9 +377,16 @@ function westernBed(){
   const bed=mesh(g,new T.MeshStandardMaterial({map:gravel,color:0xa09066}),depthScene)
   finishBed(bed.material);lakeBed.add(bed.clone())
  }
+ const pads=fieldPool(pad,new T.MeshLambertMaterial({map:maps.leaves,side:T.DoubleSide}),100)
+ const plantSeed=fieldSeed(44,57)
+ for(let i=0;i<100;i++){
+  const a=(i%5)*1.29+.31*plantSeed(),r=.75+.2*plantSeed(),w=.11+.19*plantSeed()
+  scatter(pads,backwater.cx+backwater.rx*r*cos(a),.016+.006*plantSeed(),backwater.cz+backwater.rz*r*sin(a),w,1,w,plantSeed()*6,i%2?0x6d9235:0x486e37)
+ }
+ pads.frustumCulled=true
  const reeds=fieldPool(trunk,new T.MeshLambertMaterial(),1600)
  const rand=fieldSeed(116,84)
- for(const l of lakes.slice(3))for(let i=0;i<950;i++){
+ for(const l of [...lakes.slice(3),backwater])for(let i=0;i<(l===backwater?430:950);i++){
   const a=rand()*PI*2,r=.992-rand()*.009
   const A=l.cx+l.rx*r*cos(a),B=l.cz+l.rz*r*sin(a)
   if(Math.abs(sin(a*9))<.57||radiusAt(A,B)<.98)continue
@@ -408,7 +424,7 @@ function discoverTravel(){
  if(atCamp())location='South Camp'
  else if(atStore())location='Tackle counter'
  else if(radiusAt(x,z)<1.25||deckAt(x,z))location=lakeFor(x,z).name
- if(location&&!visited.has(location)){
+ if(location&&location!==backwater.name&&!visited.has(location)){
   visited.add(location);saveTrip()
   notice='Quick travel unlocked · '+location;until=t+2.6
  }
@@ -616,4 +632,54 @@ function finishBed(mat){
  }
  mat.needsUpdate=true
  return mat
+}
+
+// Keep the backwater separate from the public atlas and travel destinations.
+const backwater={name:'Hidden pond',cx:280,cz:54,rx:15,rz:12}
+function buildCatfish(){
+ const model=new T.Group()
+ model.name='Freshwater catfish';model.visible=false;scene.add(model)
+ const rings=[[-1,.036,.024],[-.96,.116,.073],[-.86,.185,.114],[-.68,.211,.155],[-.49,.194,.182],[-.25,.153,.175],[0,.117,.147],[.28,.077,.109],[.56,.044,.081],[.82,.025,.058],[1,.003,.004]]
+ const verts=[],tri=[],colors=[]
+ for(const [i,[a,w,h]] of rings.entries()){
+  for(let j=0;j<32;j++){
+   const angle=j*PI/16,v=sin(angle),n=verts.length/3
+   verts.push(a,w*cos(angle),h*v*(a<-.54&&v<0?.69:1))
+   const color=new T.Color(0x493f26).lerp(new T.Color(0xcdb881),clamp(.3-.75*v,0,1))
+   colors.push(color.r,color.g,color.b)
+   if(i){
+    const k=j===31?n-31:n+1
+    tri.push(n-32,k-32,n,k-32,k,n)
+   }
+  }
+ }
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(verts,3))
+ geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setIndex(tri);geo.computeVertexNormals()
+ const skin=new T.MeshStandardMaterial({vertexColors:true,roughness:.32,side:T.DoubleSide})
+ mesh(geo,skin,model).rotation.x=-PI/2
+ const fin=0x635335
+ for(const side of [-1,1]){
+  put(sphere,0xccab62,-.786,.051,side*.18,.043,.042,.021,model)
+  put(sphere,0x11130e,-.794,.054,side*.196,.026,.03,.013,model)
+  const flipper=put(sphere,fin,-.408,-.044,side*.209,.174,.021,.085,model)
+  flipper.rotation.set(.18,-side*.57,-.37)
+ }
+ const tail=new T.Group();tail.position.x=.36;model.add(tail)
+ put(sphere,fin,.28,0,0,.369,.124,.013,tail)
+ put(sphere,fin,.32,-.097,0,.46,.061,.016,model).rotation.z=.04
+ put(sphere,fin,-.322,.167,0,.097,.113,.015,model).rotation.z=.45
+ put(sphere,0x271c14,-.966,-.026,0,.038,.014,.112,model)
+ const whisker=new T.MeshStandardMaterial({color:0xafa078})
+ for(const side of [-1,1])for(let j=0;j<4;j++){
+  const k=j/3
+  const arc=new T.CatmullRomCurve3([
+   new V(-.943,-.028,side*(.04+.026*j)),
+   new V(-1.045,-.05+.07*k,side*(.07+.044*j)),
+   new V(-1.08+.15*k,-.12+.16*k,side*(.09+.085*j)),
+   new V(-1.03+.39*k,-.21+.105*k,side*(.11+.118*j))
+  ])
+  mesh(new T.TubeGeometry(arc,12,.007,5,false),whisker,model)
+ }
+ return model
 }

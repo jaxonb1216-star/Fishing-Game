@@ -6,6 +6,11 @@
 
 This plan combines the original 28-section design, the first-carp story and subsequent playtesting. It uses the published Fernwater build (7f632b5) as its baseline. Checked items describe playable features. Open items describe remaining work. The order below is a suggested way to group updates. The graphics pass has its own section at the end.
 
+## Hidden water update
+
+- [x] Added a secluded, unmarked fishing spot with four additional schools, large Australian bass and freshwater catfish. The bank can be reached on foot. Neither the map nor quick travel lists the spot, including after a catch.
+- [x] Added a custom whiskered catfish model, species-specific bait responses, record tracking and a browser test covering both catches, release, journal entries and map secrecy. The fictional catfish is an extra species outside the original collection plan.
+
 ## Lake spacing, wildlife and quick travel
 
 - [x] Separate the eastern lakes, extend Reed Creek and revise the trails. Increase walking and running speed on both desktop and touch.
@@ -37,7 +42,7 @@ This batch advances five milestones. The unchecked items below remain planned.
 | Area | Playable today | Next milestone |
 |---|---|---|
 | Fishing | Aim, charge, cast, strike, fight, net, release and photograph | Physical snags, adjustable depth and catch choices |
-| Ecosystem | 6 of 15 species, 141 fish in 47 schools, underwater camera | Connect river, creek and estuary habitats to the other nine species |
+| Ecosystem | 6 of 15 planned species plus one bonus species, 153 fish in 51 schools, underwater camera | Connect river, creek and estuary habitats to the other nine species |
 | World | Five lakes, creek, 1 km² reserve, South Camp and tackle counter | Riverside camp, first town, winding river and discoverable waypoints |
 | Progress | Two saved modes, career bonuses, gear purchases, records and photos | Save transfer, tutorial and achievements |
 | Transport | Walk and run in first or third person | Old ute, bike, kayak, boat ramp and dealerships |
