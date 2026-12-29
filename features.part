@@ -6,6 +6,9 @@ renderer.render=()=>{}
 const tick=(n=1)=>{while(n--)frame(last+50)}
 function check(value,msg){if(!value)throw Error(msg+' '+state)}
 tick()
+check(depthAt(0,-16)>depthAt(15,-16)&&water.material.transparent,'shallow water')
+for(const preset of Object.keys(presets)){applyQuality(preset);tick();check(rt.width===presets[preset][1],'graphics')}
+applyQuality('High')
 viewBtn.click();tick();check(angler.visible&&viewBtn.getAttribute('aria-checked')==='true','camera')
 viewBtn.click();tick()
 weather.open=true;t=130;tick();check(rain.visible&&windText.textContent.includes('km/h'),'rain')
@@ -51,5 +54,6 @@ photoStore(false,id).then(data=>{
  document.title='PASS weather, view, retrieval, reel, underwater bite, journal and IndexedDB'
 }).catch(e=>document.title='FAIL '+e.message)
 </script>
+
 
 

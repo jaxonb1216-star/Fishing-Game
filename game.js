@@ -46,10 +46,10 @@ c+=vec3(stars*6.*(1.-day)*(1.-overcast));
 gl_FragColor=vec4(mix(vec3(.04,.09,.18),c,day),1.);}`}))
 const rt=new T.WebGLRenderTarget(768,512),reflection=cam.clone()
 uniforms.mirror.value=rt.texture
-const water=mesh(new T.PlaneGeometry(300,300),new T.ShaderMaterial({uniforms,vertexShader:`
+const water=mesh(new T.PlaneGeometry(300,300),new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,vertexShader:`
 varying vec3 p;varying vec4 screen;
 void main(){p=(modelMatrix*vec4(position,1.)).xyz;screen=gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,fragmentShader:`
-uniform float time,day,wind,wavePhase;uniform sampler2D mirror;uniform vec3 light;varying vec3 p;varying vec4 screen;
+uniform float time,day,wind,wavePhase,overcast;uniform sampler2D mirror;uniform vec3 light;varying vec3 p;varying vec4 screen;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.54);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
 void main(){
@@ -65,8 +65,13 @@ vec3 refl=texture2D(mirror,uv+vec2(.004,.034)*n).rgb;
 vec3 ray=reflect(-eye,normalize(vec3(n*.09,1.,n*.19)));
 float glint=pow(max(0.,dot(ray,light)),440.);
 vec3 c=mix(vec3(.035,.24,.245)*(.32+.68*day),refl,.17+.74*pow(1.-eye.y,3.));
-gl_FragColor=vec4(c+day*(n*.053+vec3(1.,.76,.38)*glint*1.7),1.);}`}))
-water.rotation.x=-PI/2
+
+float shore=length(vec2(p.x/16.,(p.z+16.)/21.));
+float shelf=smoothstep(.46,.97,shore);
+float transmission=(.15+.31*shelf)*smoothstep(.06,.53,eye.y)*(1.-.54*overcast);
+c=mix(c,vec3(.08,.34,.31),shelf*.16*day);
+gl_FragColor=vec4(c+day*(n*.053+vec3(1.,.76,.38)*glint*1.7),1.-transmission*(1.-glint));}`}))
+water.rotation.x=-PI/2;water.renderOrder=-3
 let scenerySeed=8277
 function landscapeRandom(){scenerySeed=Math.imul(scenerySeed,1664525)+1013904223|0;return (scenerySeed>>>0)/4294967296}
 const groups=new Map(),dummy=new T.Object3D(),rock=new T.DodecahedronGeometry(1,1),trunk=new T.CylinderGeometry(.55,1,1,8)
@@ -310,7 +315,9 @@ function feed(dt,hour){
    goal.copy(s.prey);speed=trait.speed*1.5;f.mode='hunt'
   }
   if(lure&&f.i===0&&(!castSchool||s===castSchool)){
-   const hunger=appetite(f,hour),gap=p.distanceTo(lure)
+   const habitat=depthAt(lure.x,lure.z)
+   const preference=[1.8,3.1,2.4][s.index]
+   const hunger=appetite(f,hour)*clamp(1.1-.16*Math.abs(preference-habitat),.75,1.1),gap=p.distanceTo(lure)
    f.interest+=dt*hunger*(s===castSchool?2.6:1.15)/(1+gap*.16)
    if(f.interest>.44+f.i*.16){
     goal.copy(lure);goal.y=.016;f.mode='chase'
@@ -392,7 +399,7 @@ function showWaterSigns(){
  landing.classList.toggle('hot',hot)
  landing.style.left=clamp((p.x+1)*50,12,88)+'%'
  landing.style.top=clamp((1-p.y)*50,19,86)+'%'
- rangeText.textContent=(p.y>1?'↑ ':p.y< -1?'↓ ':'')+(hot?'Fish nearby · ':'')+Math.round(castDistance())+' m'
+ rangeText.textContent=(p.y>1?'↑ ':p.y< -1?'↓ ':'')+(hot?'Fish nearby · ':'')+Math.round(castDistance())+' m · '+depthAt(end.x,end.z).toFixed(1)+' m deep'
 }
 let pendingPhoto=null;let payout=0;let catches=JSON.parse(localStorage.getItem('fh27')||'[]')
 const keys={},change=s=>{if(s==='charge')weather.open=false;state=s;start=t;reel=false}
@@ -409,7 +416,7 @@ function retrieveCast(){
  change('retrieve')
 }
 retrieve.onclick=retrieveCast
-document.addEventListener('pointerdown',e=>{if(!weather.contains(e.target))weather.open=false})
+document.addEventListener('pointerdown',e=>{if(!e.composedPath().includes(weather))weather.open=false})
 function reset(msg=''){
  if(state==='caught'&&feeding){feeding.lengthCm=Math.round((feeding.school.index===0?35:20)+R()*34);feeding.model.scale.setScalar(feeding.lengthCm/232)}
  setDive(false);change('ready');fish.forEach(f=>f.visible=false);notice=msg;until=t+3;tension=0
@@ -509,7 +516,7 @@ refreshKit()
 tackle.onclick=()=>openShop()
 bait.onclick=()=>openShop('Bait')
 
-onkeydown=e=>{if((logbook.open||shop.open))return;if(e.code==='KeyU'&&!e.repeat){toggleDive();return}if(e.code==='KeyF'&&!e.repeat){retrieveCast();return}if(e.code==='KeyV'&&!e.repeat){toggleView();return}if(e.code==='KeyT'){openShop();return}keys[e.code]=true;if(e.code==='KeyR')centre();if(e.code==='Space'){e.preventDefault();if(!e.repeat)press()}}
+onkeydown=e=>{if(logbook.open||shop.open||e.target===quality)return;if(e.code==='KeyU'&&!e.repeat){toggleDive();return}if(e.code==='KeyF'&&!e.repeat){retrieveCast();return}if(e.code==='KeyV'&&!e.repeat){toggleView();return}if(e.code==='KeyT'){openShop();return}keys[e.code]=true;if(e.code==='KeyR')centre();if(e.code==='Space'){e.preventDefault();if(!e.repeat)press()}}
 onkeyup=e=>{const held=keys[e.code];keys[e.code]=false;if(held&&e.code==='Space')release()}
 onblur=()=>{stopStick();fishingPointer=null;pointers.clear();if(state==="charge")reset();else release();for(let k in keys)keys[k]=false}
 
@@ -534,7 +541,7 @@ minusCam.onclick=()=>zoomBy(7)
 const desktop=matchMedia('(any-pointer:fine)')
 let fishingPointer=null
 window.addEventListener('wheel',e=>{
- if((logbook.open||shop.open)||!e.deltaY)return
+ if((logbook.open||shop.open)||e.composedPath().includes(weather)||!e.deltaY)return
  e.preventDefault()
  if(state==='fight'&&!e.shiftKey){
   drag.value=clamp(Number(drag.value)-Math.sign(e.deltaY),1,10)
@@ -703,11 +710,12 @@ function frame(now){
   renderDepth(day);return
  }
  reflection.copy(cam,false);reflection.position.y*=-1;reflection.rotation.set(-cam.rotation.x,-yaw,0,'YXZ')
- rain.visible=false;reelRig.visible=false;surface.visible=false;water.visible=rod.visible=bob.visible=line.visible=ring.visible=false
+ lakeBed.visible=false;rain.visible=false;reelRig.visible=false;surface.visible=false;water.visible=rod.visible=bob.visible=line.visible=ring.visible=false
  if(caught)hook.visible=false
- renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true
+ renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=shadowDirty||t-lastShadow>shadowInterval
+ if(renderer.shadowMap.needsUpdate){lastShadow=t;shadowDirty=false}
  renderer.setRenderTarget(rt);renderer.render(scene,reflection);renderer.setRenderTarget(null)
- surface.visible=!caught;water.visible=true;rod.visible=!caught;hanger.visible=hanging;line.visible=out||hanging;bob.visible=out;ring.visible=out&&state!=='cast';if(caught)hook.visible=true
+ lakeBed.visible=true;surface.visible=!caught;water.visible=true;rod.visible=!caught;hanger.visible=hanging;line.visible=out||hanging;bob.visible=out;ring.visible=out&&state!=='cast';if(caught)hook.visible=true
  drawNet();if(net.visible)rod.visible=line.visible=bob.visible=ring.visible=false;rain.visible=rainAmount>.04;reelRig.visible=rod.visible;renderer.render(scene,cam)
  if(caught&&pendingPhoto){saveCatchPhoto(pendingPhoto);pendingPhoto=null}
 }
@@ -1006,13 +1014,22 @@ depthScene.fog=new T.FogExp2(0x286a6c,.145)
 const underwaterSun=new T.DirectionalLight(0xffefc7,2.6)
 underwaterSun.position.set(-4,9,5)
 depthScene.add(underwaterSun,new T.HemisphereLight(0xb5faff,0x60784a,1.9))
-const bedGeo=new T.PlaneGeometry(85,85,80,80)
+
+const benthic=new T.Group()
+depthScene.add(benthic)
+function depthAt(px,pz){
+ const r=radiusAt(px,pz)
+ const channel=Math.exp(-((px-2.6*sin(pz*.35))**2)/10)
+ return .32+clamp((1-r)*2.1,0,1)*(2.34+channel*.96+.23*sin(px*.8)*cos(pz*.7))
+}
+function baitDepth(px,pz){return min(depthAt(px,pz)*.57,[1.22,.78,1.45,.94][kit.selected.Bait])}
+const bedGeo=new T.PlaneGeometry(58,58,112,112)
 const bedPos=bedGeo.attributes.position
-for(let i=0;i<bedPos.count;i++)bedPos.setZ(i,.09*sin(bedPos.getX(i)*2)+R()*.12)
+for(let i=0;i<bedPos.count;i++)bedPos.setZ(i,-depthAt(bedPos.getX(i),-16-bedPos.getY(i))+.045*sin(bedPos.getX(i)*2)+landscapeRandom()*.06)
 bedGeo.computeVertexNormals()
 const sand=maps.earth.clone();sand.repeat.set(35,35);sand.needsUpdate=true
-const floorBed=mesh(bedGeo,new T.MeshStandardMaterial({map:sand,color:0x949060}),depthScene)
-floorBed.rotation.x=-PI/2;floorBed.position.set(0,-2.65,-16)
+const floorBed=mesh(bedGeo,new T.MeshStandardMaterial({map:sand,color:0x949060}),benthic)
+floorBed.rotation.x=-PI/2;floorBed.position.set(0,0,-16)
 floorBed.material.onBeforeCompile=s=>{
  s.uniforms.elapsed=uniforms.time
  s.vertexShader='varying vec3 bed;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nbed=position;')
@@ -1034,13 +1051,13 @@ for(const s of schools){
   put(weedGeo,minnowMat,.98,0,0,.9,1.6,1.1,small).rotation.z=-PI/2
   s.fry.push(small)
  }
- const log=put(trunk,new T.MeshStandardMaterial({map:maps.bark,color:0x573e28}),s.sx+1.72,-2.14,s.sz-.95,.24,3.6,.24,depthScene)
+ const log=put(trunk,new T.MeshStandardMaterial({map:maps.bark,color:0x573e28}),s.sx+1.72,.35-depthAt(s.sx+1.72,s.sz-.95),s.sz-.95,.24,3.6,.24,benthic)
  log.rotation.set(1.42,.34,0)
  for(let i=0;i<55;i++){
   const a=R()*2*PI,r=1.85+R()*2.6,px=s.sx+cos(a)*r,pz=s.sz+sin(a)*r
-  if(i%4===0)put(rock,0x5c6252,px,-2.48,pz,.23+R()*.36,.1+R()*.28,.32,depthScene)
+  if(i%4===0)put(rock,0x5c6252,px,.06-depthAt(px,pz),pz,.23+R()*.36,.1+R()*.28,.32,benthic)
   const h=.24+R()*.82
-  put(weedGeo,weedMat,px,-2.51+h*.42,pz,1,h,1,depthScene).rotation.z=(R()-.5)*.7
+  put(weedGeo,weedMat,px,-depthAt(px,pz)+h*.42,pz,1,h,1,benthic).rotation.z=(R()-.5)*.7
  }
 }
 for(const f of swimmers){
@@ -1076,7 +1093,7 @@ function movePrey(dt){
 }
 function renderDepth(day){
  const idle=state==='ready',fight=state==='fight',focus=idle?schools[1]:castSchool
- const center=idle?new V(focus.sx,-1.15,focus.sz):new V(bob.position.x,-1.17,bob.position.z)
+ const center=idle?new V(focus.sx,-1.15,focus.sz):new V(bob.position.x,-baitDepth(bob.position.x,bob.position.z),bob.position.z)
  let approaching=null,nearest=Infinity
  for(const f of swimmers){
   if(f.mode!=='chase')continue
@@ -1086,7 +1103,9 @@ function renderDepth(day){
  if(approaching&&nearest>.12)chaseDirection=Math.atan2(approaching.position.x-center.x,approaching.position.z-center.z)
  for(const f of swimmers){
   const o=f.model,linked=f===feeding&&(fight||state==='bite')
-  o.position.copy(f.position);o.position.y=f.mode==='cover'?-1.88:-1.15+.10*sin(f.phase*2)
+  o.position.copy(f.position);const depth=depthAt(f.position.x,f.position.z)
+  o.position.y=f.mode==='cover'?.48-depth:-min(depth*.62,1.15)+.10*sin(f.phase*2)
+  if(f===approaching)o.position.y=T.MathUtils.lerp(center.y,o.position.y,clamp(nearest*.52,0,1))
   o.rotation.y=f.shadow.rotation.z+.08*sin(8*t+f.phase)
   if(linked||(!idle&&f===approaching&&nearest<o.scale.x)){
    o.position.copy(center)
@@ -1101,6 +1120,7 @@ function renderDepth(day){
  })
  dust.position.x=.4*sin(t*.35)
  lureModel.visible=!idle;lureModel.position.copy(center)
+ lureModel.position.x+=.021*sin(t*.65+center.z)*windKph/12
  baits.forEach((b,i)=>b.visible=i===kit.selected.Bait)
  baits[0].children.forEach((segment,i)=>segment.position.x=.013*sin(i*.61+t*3.5))
  const orbit=idle?t*.12:chaseDirection-PI/2
@@ -1279,3 +1299,52 @@ for(let layer=0;layer<3;layer++){
   scene.add(grove)
  }
 }
+
+// Shared habitat meshes are visible from above and below the waterline.
+const shallows=new T.InstancedMesh(rock,new T.MeshStandardMaterial({map:maps.earth,roughness:.92}),1100)
+const grassBed=new T.InstancedMesh(weedGeo,weedMat,1800)
+for(let i=0;i<grassBed.count;i++){
+ const a=landscapeRandom()*PI*2,r=.55+.44*landscapeRandom()
+ const px=16*r*sin(a),pz=21*r*cos(a)-16,depth=depthAt(px,pz)
+ const h=min(depth*.57,.14+.58*landscapeRandom())
+ dummy.position.set(px,.42*h-depth,pz)
+ dummy.rotation.set(.24*sin(a*3),a,.12+.28*landscapeRandom());dummy.scale.set(.65,h,.78);dummy.updateMatrix()
+ grassBed.setMatrixAt(i,dummy.matrix)
+ if(i<shallows.count){
+  const w=.06+.32*landscapeRandom()
+  dummy.position.y=-depth+.035;dummy.scale.set(w,.46*w,w*.83);dummy.updateMatrix()
+  shallows.setMatrixAt(i,dummy.matrix)
+  shallows.setColorAt(i,new T.Color([0x797762,0x89755e,0x596559,0x707972][i%4]))
+ }
+}
+benthic.add(shallows,grassBed)
+const lakeBed=benthic.clone()
+lakeBed.traverse(o=>{if(o.isMesh)o.receiveShadow=true})
+scene.add(lakeBed)
+
+// Device-local render budgets. The water still reflects the current camera every frame.
+const presets={
+ Low:[.8,384,512,.24,.32],
+ Medium:[1,576,1024,.12,.62],
+ High:[1.5,768,2048,.05,1],
+ Ultra:[2,1152,2048,0,1]
+}
+let shadowDirty=true,lastShadow=-1,shadowInterval=0
+function applyQuality(name){
+ const [ratio,width,shadow,interval,density]=presets[name]
+ quality.value=name
+ renderer.setPixelRatio(min(devicePixelRatio,ratio))
+ rt.setSize(width,Math.round(width*2/3))
+ if(sun.shadow.mapSize.x!==shadow){
+  sun.shadow.mapSize.set(shadow,shadow)
+  sun.shadow.map?.dispose();sun.shadow.map=null
+ }
+ shadowDirty=true;shadowInterval=interval
+ blades.count=Math.round(5800*density)
+ grassBed.count=Math.round(1800*density)
+ for(const node of lakeBed.children)if(node.geometry===weedGeo&&node.isInstancedMesh)node.count=grassBed.count
+}
+quality.onchange=()=>{applyQuality(quality.value);localStorage.setItem('fh27-quality',quality.value);quality.blur()}
+const savedQuality=localStorage.getItem('fh27-quality')
+applyQuality(Object.hasOwn(presets,savedQuality)?savedQuality:matchMedia('(any-pointer:coarse)').matches?'Medium':'High')
+

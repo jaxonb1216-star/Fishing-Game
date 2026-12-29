@@ -8,16 +8,16 @@ The skybox, three mountain ridges, instanced eucalyptus canopy, baked terrain am
 
 ## 1. Living underwater ecosystem — in progress
 
-The first version shares fish identity and movement between surface and underwater views. Four schools patrol the lake. Predators chase small fish, fish shelter by logs and a redfin can approach the actual lure. Select Dive while waiting for a bite. This is still a simplified simulation with a mostly flat lake bed.
+The first version shares fish identity and movement between surface and underwater views. Four schools patrol the lake. Predators chase small fish, fish shelter by logs and a redfin can approach the actual lure. Select Dive while waiting for a bite. The surface and underwater camera share a contoured lake bed with a deeper channel, rocks and weed patches. The cast marker reports water depth and the line responds to a light simulated drift.
 
 - Implemented in the second batch — four distinct bait models, a side-on pursuit camera, feeding cues, faster minnow escapes and longer shelter periods in rain.
-- Next add depth contours, current, spawn habitats, daily feeding cycles and 12 more species. Author fish in Blender, export through fish.py and validate scale and animation in both cameras.
+- Next add local currents, spawn habitats, daily feeding cycles and 12 more species. Author fish in Blender, export through fish.py and validate scale and animation in both cameras.
 - Finish when players can track one fish from its school through a strike and landing, and different habitats reward different tackle.
 
 ## 2. Dynamic weather and environments — in progress
 
 - Implemented — temperature preferences, time of day, rain and wind effects on feeding. Next add distinct weather fronts, sheltered coves, sunset colours and weather audio.
-- Add quality presets and benchmark the lake, reflections and vegetation on a physical iPad and PC. Optimise foliage and water before expanding the map.
+- Low, Medium, High and Ultra presets adjust pixel density, reflection resolution, grass density and shadows. Benchmark the lake, reflections and vegetation on a physical iPad and PC. Optimise foliage and water before expanding the map.
 - Check that target markers and fish remain readable in fog, rain and low light.
 
 ## 3. Physical tackle shops
@@ -50,3 +50,4 @@ Run the movement, fishing, retrieval, camera, journal and save tests after every
 ## Web app milestone
 
 GitHub Pages deployment, standalone app manifest, home-screen icons and versioned offline cache. Confirm installation and storage behaviour on a physical iPad before claiming iPad validation. Save transfer between devices remains planned.
+
