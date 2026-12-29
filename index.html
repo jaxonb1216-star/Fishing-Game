@@ -1,0 +1,108 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1,user-scalable=no"><title>Fish Hunt 2027</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;background:#183940;color:white;font:15px system-ui;overflow:hidden}canvas{position:absolute;inset:0;z-index:-1}
+header,footer{position:fixed;left:4%;right:4%;display:flex;align-items:center;gap:10px}header{top:4%;text-shadow:0 2px 9px #1239}footer{bottom:5%;justify-content:center;flex-wrap:wrap}
+b{font:bold italic 25px Arial;letter-spacing:-1px}em{color:#ffe292}small{display:block;font:bold 11px system-ui;letter-spacing:2px;text-transform:uppercase}
+button,section,aside,dialog{background:#102d32e8;color:white;padding:14px 20px;border:1px solid #ffffff35;border-radius:14px;font:600 15px system-ui;backdrop-filter:blur(12px)}
+button{cursor:pointer}button:hover{filter:brightness(1.2)}button:active{transform:scale(.97)}
+#act,dialog button{background:#ffda79;color:#162e30;min-width:145px}section{position:absolute;bottom:16%;left:50%;transform:translateX(-50%);width:min(380px,94%);text-align:center}aside{margin-left:auto}progress{width:100%;accent-color:#ffcb65}dialog{max-height:72%;width:min(420px,95%);touch-action:pan-y;overflow:auto}dialog *{touch-action:pan-y}dialog::backdrop{background:#021a2299}#tag{position:absolute;transform:translate(-50%,-100%);pointer-events:none;text-shadow:0 1px 4px black;font-size:22px}
+@media(max-width:650px),(max-height:540px){button,aside,section{font-size:13px;padding:10px}b{font-size:18px}small{font-size:9px;letter-spacing:1px}section{bottom:85px}footer{bottom:12px;gap:5px}#act{min-width:105px}header{gap:5px}}
+
+body:before{content:"";position:fixed;inset:0;background:linear-gradient(#09283a60,transparent 20%,transparent 65%,#011e28a6);pointer-events:none}
+nav{position:fixed;right:4%;top:50%;transform:translateY(-50%);display:grid;justify-items:center;gap:4px;background:#09272dcc;border:1px solid #ffffff45;border-radius:24px;padding:5px}
+nav button{background:none;border:0;padding:7px;font-size:22px;min-width:40px}nav button:hover{background:#ffffff20}
+#homeCam{font-size:12px;border-top:1px solid #ffffff40;padding:11px 5px}
+#zoomLevel{font-size:12px;color:#ffe3a2;font-weight:700}
+section{background:transparent;border:0;backdrop-filter:none;text-shadow:0 1px 5px #001617;padding:8px;width:min(420px,93%);bottom:calc(5% + 60px)}
+footer button,#book,aside{border-radius:30px;box-shadow:0 5px 22px #00182026}
+#act{background:linear-gradient(#ffe397,#ffc85c);font-weight:750}
+#dragBox{background:#0a292ee6;border-radius:25px;padding:12px}
+@media(max-height:540px){section{bottom:53px}nav{right:1%;gap:0}}
+section,#tag,header>div,aside{pointer-events:none} @media(any-pointer:fine){#dragBox:before{content:"Wheel · "}canvas{cursor:crosshair}}
+
+#landing{position:fixed;pointer-events:none;transform:translate(-50%,-100%);color:#ffdc79;text-align:center;font:bold 13px system-ui;white-space:nowrap;filter:drop-shadow(0 2px 3px #03252b99)}
+#landing span{display:block;background:#08272ee8;padding:5px 11px;border-radius:20px;border:1px solid currentColor}
+#landing:after{content:"";display:block;margin:auto;width:2px;height:23px;background:currentColor}
+#landing.hot{color:#70ffcd}
+
+#fightInfo{font-size:12px;letter-spacing:1px;margin-bottom:4px}
+#stamina{accent-color:#8be2ff;width:110px;vertical-align:middle}
+dialog h3{color:#ffe196;margin-bottom:4px}dialog small{margin:5px 0 14px;letter-spacing:1px;color:#a8ddcf}
+dialog button{margin-top:18px}
+
+#shop{width:min(540px,96%);max-height:91dvh;padding:22px;background:linear-gradient(145deg,#193f41fa,#0b232afa);border-radius:22px;box-shadow:0 22px 80px #00141880}
+#shop h2{margin:0 0 7px;font-size:24px}
+#shop button{min-width:0;margin:0;padding:10px 14px;border-radius:12px;font-size:14px}
+#shop .tabs{display:flex;gap:5px;margin:18px 0 7px}
+#shop .tabs button{flex:1}
+#shop .plain{background:#ffffff0c;color:#e8f9f6}
+#shop .item{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #ffffff1f;padding:15px 0}
+#shop .item div{font-size:16px}
+#shop p{font-size:13px;font-weight:400;color:#bbd5d4;margin:4px 0}
+#shop button:disabled{background:#ffffff0d;color:#a8bdbd;cursor:default}
+#shop .item .active{color:#80ebc1;background:#62faba15}
+#shop .balance,#wallet{color:#ffdb78;font-style:normal;white-space:nowrap}
+#shop .balance{float:right;font-size:16px}
+#shop .item button{white-space:nowrap}
+#shop .bottom{margin-top:17px;display:flex;align-items:center;gap:10px;justify-content:space-between}
+#shop .bottom p{max-width:70%}
+@media(max-width:480px){footer{left:1%;right:1%}footer button{padding:10px 8px}#shop{padding:14px}#shop h2{font-size:19px}}
+
+#walkUI{position:fixed;left:3%;bottom:17%;display:grid;justify-items:center;gap:8px}
+#stick{width:126px;height:126px;border-radius:50%;background:#09293266;border:2px solid #ffffff66;display:grid;place-items:center;touch-action:none}
+#thumb{background:#fff6d9c7;width:50px;height:50px;box-shadow:0 2px 9px #001b2566;border:1px solid white;border-radius:50%;pointer-events:none}
+#walkUI button,#viewBtn{font-size:13px;padding:10px 15px;border-radius:25px}
+#runBtn[aria-pressed=true]{color:#172e30;background:#ffda79}
+#walkUI[hidden]{display:none}
+@media(pointer:fine) and (hover:hover){#walkUI{display:none}}
+@media(any-pointer:coarse){#walkUI:not([hidden]){display:grid}}
+@media(max-width:600px){#stick{width:96px;height:96px}#walkUI{bottom:26%}#viewBtn{position:fixed;right:3%;top:16%}}
+
+#spot{white-space:nowrap}
+@media(max-width:620px){header{left:2%;right:2%}#spot{font-size:8px}header button,aside{padding:9px}#viewBtn{top:13%}}
+@media(max-height:520px){#walkUI{bottom:21%}#stick{width:92px;height:92px}#thumb{width:40px;height:40px}#walkUI button{padding:6px 14px}}
+
+header{z-index:3}#weather{position:relative;margin-left:auto;font-size:14px;text-shadow:none}
+#weather summary,#book,#viewBtn,#forecast,footer button:not(#act){background:#08262de6;box-shadow:0 5px 20px #081f2926;border:1px solid #ffffff38;backdrop-filter:blur(16px)}
+#weather summary{display:flex;gap:8px;align-items:center;border-radius:30px;cursor:pointer;padding:10px 16px;font-weight:650;list-style:none}
+summary::-webkit-details-marker{display:none}summary:after{content:"⌄";color:#a3ded4}details[open] summary:after{content:"⌃"}
+#skyIcon{color:#ffda7b;font-size:19px;line-height:1}#clock{border-left:1px solid #ffffff45;padding-left:9px}
+#forecast{position:absolute;right:0;top:calc(100% + 10px);border-radius:18px;width:224px;padding:18px;pointer-events:auto}
+#forecast small{color:#9ed8d0;font-size:10px}#forecast strong{display:block;font-size:20px;margin:5px 0 12px}
+#forecast p{margin:0;padding:8px 0;border-top:1px solid #ffffff24;color:#bfd4d8;font-size:13px}
+#forecast p span{float:right;font-weight:650;color:white}
+#book,#viewBtn{padding:11px 15px;font-size:14px}
+#viewBtn:after{content:"";display:inline-block;vertical-align:middle;width:29px;height:17px;margin-left:9px;border-radius:20px;background:radial-gradient(circle at 9px center,white 5px,transparent 6px),#587276}
+#viewBtn[aria-checked=true]:after{background:radial-gradient(circle at 20px center,#042722 5px,transparent 6px),#75f3ca}
+#retrieve{color:#ffdd89}#hint{font-size:14px;line-height:1.4}
+@media(max-width:760px){#weather summary,#book,#viewBtn{font-size:12px;padding:9px 10px}#viewBtn{position:fixed;right:3%;top:82px}#forecast{right:-54px}#clock{display:none}#weather summary{gap:4px}#retrieve{font-size:12px}#dragBox{padding:7px}#drag{width:58px!important}}
+@media(max-width:520px){#dragBox{position:fixed;bottom:65px;left:50%;transform:translateX(-50%)}body:has(#dragBox:not([hidden])) section{bottom:107px}}
+
+#diveBtn{font-size:12px;border-top:1px solid #ffffff44;padding:11px 5px}
+#diveBtn[aria-pressed=true]{background:#75f3ca;color:#092932}
+#weather{z-index:5}
+@media(max-height:580px){nav{top:52%;gap:0}nav button,#diveBtn,#homeCam{padding:6px 4px}}
+
+#logbook{position:fixed;width:min(890px,95vw);padding:10px;border:0;border-radius:13px;color:#333528;background:#614330;box-shadow:0 20px 60px #031b28b0;max-height:94dvh;font:16px Georgia,serif}
+#logbook::backdrop{background:#071d24a1;backdrop-filter:blur(4px)}
+#logbook .spread{display:grid;grid-template-columns:1fr 1fr;box-shadow:0 0 0 2px #ac835b}
+#logbook article{min-width:0;padding:26px 28px;background:linear-gradient(95deg,#fff8df00 84%,#62492e22),#f7efd6;border-radius:6px}
+#logbook article+article{background:linear-gradient(90deg,#6b52313d,transparent 9%),repeating-linear-gradient(transparent 0 28px,#7a938931 28px 29px),#faf3df}
+#logbook h2{font:italic bold 31px Georgia;margin:9px 0 18px;color:#184939}
+#logbook small{font:700 10px system-ui;letter-spacing:1.6px;color:#825833;margin:0 0 8px}
+#logbook figure{padding:10px 10px 16px;margin:12px 0 21px;background:#fffdf5;position:relative;box-shadow:1px 4px 9px #49362038;transform:rotate(-2deg)}
+#logbook figure:before{content:"";position:absolute;top:-9px;left:31%;width:38%;height:21px;background:#d7be7d94;transform:rotate(4deg)}
+#logbook img{width:100%;height:auto;aspect-ratio:1.72;object-fit:cover;display:block;background:#e8dfc2}
+#logbook figcaption{margin-top:8px;font:italic 16px Georgia;text-align:center}
+#logbook p{font:italic 17px/29px Georgia;margin:0 0 5px}
+#logbook .stamp{display:inline-block;border:2px solid #a74d31;border-radius:5px;padding:5px 10px;font:bold 11px system-ui;letter-spacing:2px;color:#a74d31;transform:rotate(-5deg);margin:12px 0}
+#logbook .pager{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:16px}
+#logbook button{background:#204f42;color:#fff9e1;min-width:0;padding:9px 14px;font-size:13px;margin:0;border-radius:8px}
+#logbook button:disabled{opacity:.44}
+#logbook .closeBook{position:absolute;top:16px;right:16px;border-radius:50%;padding:6px 11px;z-index:1}
+@media(max-width:680px){#logbook .spread{display:block}#logbook article{padding:18px}#logbook figure{max-width:320px;margin:auto}#logbook h2{font-size:24px}}
+</style>
+<header><div><b>FISH HUNT <em>2027</em></b><small id="spot">Gippsland · Gumtree Bend</small></div><details id="weather"><summary><span id="skyIcon"></span><span id="temp"></span><span id="clock"></span></summary><div id="forecast"><small>Lake conditions</small><strong id="conditions"></strong><p>Wind <span id="windText"></span></p><p>Gusts <span id="gust"></span></p><p>Water <span id="waterTemp"></span></p><p>Visibility <span id="visibilityText"></span></p></div></details><button id="viewBtn" role="switch" aria-checked="false" title="Switch camera (V)">Third person</button><button id="book">Journal</button></header>
+<div id="walkUI"><button id="runBtn" aria-pressed="false">Run</button><div id="stick" aria-label="Movement joystick"><div id="thumb"></div></div></div><nav aria-label="Camera"><button id="plusCam" title="Zoom in (+)">+</button><span id="zoomLevel"></span><button id="minusCam" title="Zoom out (-)">−</button><button id="homeCam" title="Centre camera or track float (R)">Reset</button><button id="diveBtn" aria-pressed="false" title="Underwater camera (U)">Dive</button></nav><div id="landing" hidden><span id="rangeText"></span></div><div id="tag"></div><section><div id="fightInfo" hidden>Fish stamina <progress id="stamina" max="1"></progress></div><div id="hint"></div><progress id="bar" max="1"></progress></section>
+<footer><button id="tackle">Tackle <em id="wallet"></em></button><button id="bait">Worm</button><button id="act">Hold to cast</button><label id="dragBox">Drag <span id="dragValue"></span> <input id="drag" type="range" min="1" max="10" value="5" style="width:85px"></label><button id="retrieve" hidden title="Reel in and reset (F)">Reel in · F</button><button id="photo" hidden>Photo</button></footer>
+<dialog id="shop"></dialog><dialog id="logbook"></dialog><script src="three.js"></script><script src="fish.js"></script><script src="game.js"></script>

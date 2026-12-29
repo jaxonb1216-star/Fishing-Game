@@ -1,0 +1,72 @@
+<script>
+window.onerror=(m,u,l)=>document.title=m+' '+l
+const raf=window.requestAnimationFrame
+window.requestAnimationFrame=()=>{}
+const original=renderer.render.bind(renderer)
+renderer.render=()=>{}
+const tick=(n=1)=>{for(let i=0;i<n;i++)frame(last+50)}
+function check(ok,msg){if(!ok)throw Error(msg+' '+x.toFixed(2)+' '+z.toFixed(2))}
+function key(code,down=true){window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code}))}
+tick()
+key('KeyW');tick(35);key('KeyW',false)
+check(z< -2&&z>=-2.35,'pier collision')
+key('KeyS');tick(10)
+const walked=z
+key('ShiftLeft');tick(10)
+check(z-walked>2.5,'running')
+tick(21);key('KeyS',false);key('ShiftLeft',false)
+check(z>7&&z<9,'pier exit')
+feet+=2;tick(2);check(vertical<0,'gravity');tick(20);check(Math.abs(feet-ground(x,z))<.001,'floor')
+key('KeyV');tick();check(angler.visible,'third person')
+const spots=new Set()
+key('KeyW');key('ShiftLeft')
+for(let k=1;k<=128;k++){
+ const a=k*PI/64,tx=18.56*sin(a),tz=24.36*cos(a)-16
+ let tries=0
+ while(Math.hypot(tx-x,tz-z)>.18&&tries++<15){
+  yaw=targetYaw=Math.atan2(tx-x,z-tz)
+  tick()
+  check(walkable(x,z),'collision')
+ }
+ check(tries<15,'blocked lap')
+ spots.add(spotName())
+ if(k%32===0&&k!==128){
+  key('KeyW',false);key('ShiftLeft',false)
+  yaw=targetYaw=Math.atan2(-x,z+16)
+  tick(5);check(canFish(),'bank cast')
+  const origin=new V(x,0,z),expected=previewPoint()
+  press();key('KeyW');tick(20);release();tick(24)
+  check(state==='wait'&&Math.hypot(expected.x-bob.position.x,expected.z-bob.position.z)<.01,'bank splash')
+  check(origin.distanceTo(new V(x,0,z))<.001,'cast moved')
+  key('KeyW',false)
+  for(let j=0;j<550&&state==='wait';j++)tick()
+  check(state==='bite','feeding')
+  press()
+  for(let j=0;j<650&&state==='fight';j++){
+   if(tension>.65)release();else if(tension<.34)press()
+   tick()
+  }
+  check(state==='net','bank net')
+  release();press();tick(18)
+  check(state==='caught'&&catches.at(-1).location===spotName(),'bank landing')
+  
+  reset();key('KeyW');key('ShiftLeft')
+ }
+}
+key('KeyW',false);key('ShiftLeft',false)
+check(spots.size>=4,'locations')
+yaw=targetYaw=0
+walkUI.style.display='grid'
+const r=stick.getBoundingClientRect()
+function touch(el,type,id,cx,cy){el.dispatchEvent(new PointerEvent(type,{pointerId:id,pointerType:'touch',clientX:cx,clientY:cy}))}
+touch(stick,'pointerdown',11,r.left+r.width/2,r.top)
+touch(canvas,'pointerdown',12,220,200)
+touch(canvas,'pointermove',12,300,230)
+const prior=z;tick(5)
+check(z<prior-.3&&yaw>.15&&state==='ready','touch move and aim')
+touch(stick,'pointerup',11,0,0);touch(canvas,'pointerup',12,0,0)
+check(joy.id===null&&!pointers.size,'release')
+key('KeyV');tick();check(!angler.visible,'first person')
+document.title='PASS lap, 3 bank catches, gravity, collision, run, camera, joystick, multi-touch'
+</script>
+

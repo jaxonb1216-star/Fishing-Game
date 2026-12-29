@@ -1,0 +1,46 @@
+<script>
+window.onerror=(m,u,l)=>document.title=m+' '+l
+window.requestAnimationFrame=()=>{}
+const realRender=renderer.render.bind(renderer)
+renderer.render=()=>{}
+const tick=(n=1)=>{while(n--)frame(last+50)}
+function check(value,msg){if(!value)throw Error(msg+' '+state)}
+tick()
+viewBtn.click();tick();check(angler.visible&&viewBtn.getAttribute('aria-checked')==='true','camera')
+viewBtn.click();tick()
+weather.open=true;t=130;tick();check(rain.visible&&windText.textContent.includes('km/h'),'rain')
+const count=catches.length
+function castTest(){
+ press();tick(16);release();tick(3);check(state==='cast','cast')
+}
+function pullBack(){
+ const angleBefore=spin;retrieveCast();tick(2)
+ check(spin>angleBefore&&state==='retrieve','crank')
+ tick(55);check(state==='ready'&&catches.length===count,'reset')
+}
+castTest();pullBack()
+castTest();tick(18);check(state==='wait','float');pullBack()
+castTest();tick(18);diveBtn.click();tick(4)
+check(diving&&swimmers.some(f=>f.mode==='chase'),'chase')
+for(let i=0;i<350&&state==='wait';i++)tick()
+check(state==='bite'&&feeding.model.name===hook.name,'hook')
+press();tick(3);pullBack()
+castTest();tick(18)
+for(let i=0;i<350&&state==='wait';i++)tick()
+press();tick()
+for(let i=0;i<650&&state==='fight';i++){
+ if(tension>.65)release();else if(tension<.34)press()
+ tick()
+}
+check(state==='net','net')
+press();tick(13);renderer.render=realRender;tick(5)
+check(state==='caught'&&photoCache.has(catches.at(-1).photoId),'photo')
+book.click();check(logbook.querySelector('img').src.startsWith('data:image/jpeg'),'page')
+const id=catches.at(-1).photoId
+document.title='PASS weather, view, retrieval, reel, underwater bite and journal. Storage pending'
+photoStore(false,id).then(data=>{
+ if(!data||data.length<3000){document.title='FAIL storage';return}
+ document.title='PASS weather, view, retrieval, reel, underwater bite, journal and IndexedDB'
+}).catch(e=>document.title='FAIL '+e.message)
+</script>
+

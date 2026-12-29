@@ -1,0 +1,101 @@
+<script>
+window.onerror=(m,u,l)=>document.title=m+l
+const raf=window.requestAnimationFrame
+window.requestAnimationFrame=()=>{}
+const renderTest=renderer.render.bind(renderer)
+renderer.render=()=>{}
+const tick=()=>frame(last+50)
+const initial=balance()
+tackle.click()
+if(!shop.open)throw Error('shop')
+if(!owned(catalog.Rods[1])&&initial===120){
+ selectItem('Rods',2)
+ if(balance()!==120||kit.selected.Rods!==0)throw Error('overdraft')
+ shop.querySelectorAll('.item button')[1].click()
+ power=1
+ if(balance()!==30||equipped('Rods').range!==30)throw Error('buy')
+ selectItem('Rods',0);selectItem('Rods',1)
+ if(balance()!==30)throw Error('double charge')
+}
+selectItem('Rods',0)
+selectItem('Bait',1)
+selectItem('Bait',0)
+shop.close()
+const beforeCatch=balance()
+plusCam.click()
+keys.ArrowRight=true
+for(let i=0;i<10;i++)tick()
+if(yaw<.3||cam.fov>54)throw Error('camera')
+keys.ArrowRight=false
+homeCam.click()
+for(let i=0;i<16;i++)tick()
+if(Math.abs(yaw)>.01)throw Error('reset')
+const mouse=(type,button=0,x=200)=>canvas.dispatchEvent(new PointerEvent(type,{pointerId:7,pointerType:'mouse',button,clientX:x,clientY:200}))
+const wheel=(deltaY,shiftKey=false)=>window.dispatchEvent(new WheelEvent('wheel',{deltaY,shiftKey}))
+mouse('pointerdown');tick();mouse('pointerup')
+if(state!=='ready')throw Error('tap cast')
+const initialYaw=targetYaw
+mouse('pointermove',0,250)
+if(targetYaw!==initialYaw)throw Error('hover moved camera')
+mouse('pointerdown',2)
+mouse('pointermove',2,250)
+mouse('pointerup',2)
+const afterDrag=targetYaw
+mouse('pointermove',0,310)
+if(targetYaw!==afterDrag)throw Error('camera moved after release')
+if(targetYaw<.05)throw Error('aim')
+centre()
+for(let i=0;i<18;i++)tick()
+if(landing.hidden)throw Error('ready marker')
+const locked=targetRing.position.clone()
+mouse('pointerdown')
+for(let i=0;i<14;i++){tick();if(locked.distanceTo(targetRing.position)>.00001)throw Error('marker drift')}
+if(!landing.classList.contains('hot')||landing.hidden)throw Error('preview')
+const expected=targetRing.position.clone()
+mouse('pointerup')
+if(!castSchool||wait>2.81||castSchool.index!==2)throw Error('school')
+for(let i=0;i<19;i++)tick()
+if(Math.hypot(expected.x-bob.position.x,expected.z-bob.position.z)>.001)throw Error('splash')
+reset()
+mouse('pointerdown')
+const fixed=previewPoint().clone()
+for(let i=0;i<36;i++){tick();if(fixed.distanceTo(targetRing.position)>.00001)throw Error('full charge drift')}
+if(state!=='charge'||power!==1)throw Error('hold')
+mouse('pointerup')
+if(state!=='cast')throw Error('release')
+pan(.6,.1);tick()
+homeCam.click()
+for(let i=0;i<480&&state!=='bite';i++)tick()
+if(state!=='bite'||Math.abs(yaw-angle)>.01)throw Error('tracking')
+mouse('pointerdown')
+wheel(-100)
+if(drag.value!=='6')throw Error('tighten')
+wheel(100)
+if(drag.value!=='5')throw Error('loosen')
+wheel(-100,true)
+if(fov!==55)throw Error('zoom')
+for(let i=0;i<600&&state==='fight';i++){
+ if(reel&&tension>.67)mouse('pointerup');else if(!reel&&tension<.4)mouse('pointerdown')
+ tick()
+}
+mouse('pointerup')
+tick()
+if(state!=='net'||!net.visible)throw Error('net '+state)
+mouse('pointerdown');mouse('pointerup')
+for(let i=0;i<18;i++)tick()
+window.requestAnimationFrame=raf
+renderer.render=renderTest
+tick()
+if(state!=='caught'||!JSON.parse(localStorage.fh27).length)throw Error(state)
+if(balance()!==beforeCatch+payout)throw Error('payout');book.click();if(!logbook.innerText.includes('Heaviest'))throw Error('journal');logbook.close();if(!JSON.parse(localStorage.getItem('fh27-kit')).owned.includes('River Gum 210'))throw Error('save');document.title='PASS locked target starting '+initial+' coins '+balance()+' shop, journal, feeding and net, preview, school, splash, right-drag, stationary hover, mouse hold, release, strike, drag, zoom, reel, catch'
+</script>
+
+
+
+
+
+
+
+
+
+

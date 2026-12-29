@@ -1,0 +1,30 @@
+# Fish Hunt 2027 • First playable build
+
+Open index.html in Chrome or Edge with WebGL enabled. No server or install needed. Keep three.js, fish.js and game.js next to index.html.
+
+Hold the right mouse button and drag to look around. Hold left on the river or the cast button to charge, then release to cast. Quick taps do not cast. Left-click a bite and hold left to reel. During a fight scroll up to tighten drag or down to loosen it. Shift-scroll zooms. Walk with WASD relative to the camera. Hold S to back off the jetty onto the trail. Hold Shift to run and press V to switch views. On touchscreens use the left joystick, Run and camera buttons. Drag the scene to look. Movement pauses from charging through landing. Retrieve or release to walk again. Choose a worm or spinner. Hold the cast button or Space for power and release. Strike within three seconds of a bite. Reel in bursts, releasing before tension reaches 100%. Higher drag increases speed and tension. When the net appears, release the reel and click again or press Space to scoop. Photo downloads a PNG. Journal data stays in the browser profile and may be lost when clearing browser data or moving the game.
+
+This build covers a walkable lake, a jetty, three fish species, simulated runs and a two-hour lighting cycle. Twelve simulated fish patrol four areas. Bait, time of day, distance and species influence feeding. One scout per school can approach the bait. The journal tracks first catches and personal records. Free-roaming fish AI, the full map, vehicles, career, audio, weather and installable iPad support remain future work. Touch actions are present but untested on iPad.
+
+Chrome test.html uses simulated time and inputs to exercise the catch loop and browser storage. Use a test profile. river.png shows a test catch.
+
+River fish.blend and fish.glb were generated with fish.py in Blender 5.3. The game reads the same geometry from fish.js and adds procedural shading. Three.js r160 is bundled under the MIT license in THREE-LICENSE.txt. Other models and scenery were created for this project.
+Camera controls — right-drag, swipe or use arrow keys to look. Scroll, pinch or use + and - to zoom. R centres the view or tracks the active float. Dragging disengages tracking. Casting is limited to the open water ahead.
+
+
+
+Press T or select Tackle before casting. Start with 120 coins. Land a fish for 15 coins plus 12 per kg rounded to the nearest coin, with another 10 for a species weight record. Earlier catches are preserved without retroactive rewards. Rods improve range and reduce tension from runs. Reels increase retrieve speed. Baits attract different species. Inventory and selections save locally and all purchases are reusable.
+
+Aim before charging. Right-drag down for a shorter cast or up for a longer one. Holding left locks the water marker. Power changes flight speed only.
+
+movement-test.html uses simulated input in a test browser profile to walk the perimeter, catch fish on three banks and check simultaneous touch gestures. Test pages write to their own browser storage when opened via local file in Chrome. Do not run tests in your play profile.
+
+## Lake update
+
+Click the time and temperature to expand simulated conditions. Switch third person with V or the header switch. Press F to recall the line during a cast, while waiting or during a fight. Retrieval gives up a hooked fish and awards nothing. Use U or Dive to see a school, or switch while the float is out to watch the bait. The camera returns to the surface for landing.
+
+New catch photos are saved in the browser's IndexedDB. Old records show a field illustration. The photo button also downloads an image. Browser data belongs to the current file or server origin. Keep the same address to preserve progress.
+
+## Development checks
+
+With Playwright available to Node and Chrome installed, run node verify.cjs. It creates isolated temporary test pages from index.html and the .part suites, checks browser errors, and discards the temporary profile. These tests use simulated input and accelerated time. No physical iPad results are claimed. See ROADMAP.md for milestones.

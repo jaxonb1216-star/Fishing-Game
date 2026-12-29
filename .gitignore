@@ -1,0 +1,8 @@
+*.png
+*.blend1
+*.html
+!index.html
+node_modules/
+test-results/
+*.log
+.env*
