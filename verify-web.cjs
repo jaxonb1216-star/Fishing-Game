@@ -19,7 +19,7 @@ const server=http.createServer((req,res)=>{
  const response=await page.goto(url)
  if(!response.ok())throw Error('HTTP '+response.status())
  await page.waitForFunction(()=>navigator.serviceWorker.controller&&document.querySelector('canvas')&&document.getElementById('clock').textContent.length>0,null,{timeout:20000})
- if(await page.locator('#quality').count()!==1)throw Error('Older deployment')
+ if(await page.locator('#atlas').count()!==1)throw Error('Older deployment')
  await page.locator('#weather summary').click()
  await page.locator('#quality').selectOption('Medium')
  await page.locator('#weather summary').click()
@@ -36,5 +36,6 @@ const server=http.createServer((req,res)=>{
  console.log('PASS offline reload and third-person switch',url)
  }finally{await browser.close();server.close()}
 })()
+
 
 

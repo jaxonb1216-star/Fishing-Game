@@ -4,7 +4,7 @@ Open index.html in Chrome or Edge with WebGL enabled. No server or install neede
 
 Hold the right mouse button and drag to look around. Hold left on the river or the cast button to charge, then release to cast. Quick taps do not cast. Left-click a bite and hold left to reel. During a fight scroll up to tighten drag or down to loosen it. Shift-scroll zooms. Walk with WASD relative to the camera. Hold S to back off the jetty onto the trail. Hold Shift to run and press V to switch views. On touchscreens use the left joystick, Run and camera buttons. Drag the scene to look. Movement pauses from charging through landing. Retrieve or release to walk again. Choose a worm or spinner. Hold the cast button or Space for power and release. Strike within three seconds of a bite. Reel in bursts, releasing before tension reaches 100%. Higher drag increases speed and tension. When the net appears, release the reel and click again or press Space to scoop. Photo downloads a PNG. Journal data stays in the browser profile and may be lost when clearing browser data or moving the game.
 
-This build covers a walkable lake, a jetty, three fish species, simulated runs and a two-hour lighting cycle. Twelve simulated fish patrol four areas. Bait, time of day, distance and species influence feeding. One scout per school can approach the bait. The journal tracks first catches and personal records. Free-roaming fish AI, the full map, vehicles, career, audio, weather and installable iPad support remain future work. Touch actions are present but untested on iPad.
+This build covers two walkable lakes, a jetty, six fish species, simulated runs and a two-hour lighting cycle. Twenty-one simulated fish patrol seven areas. Bait, time of day, distance and species influence feeding. One scout per school can approach the bait. The journal tracks first catches and personal records. Free-roaming fish AI, the full map, vehicles, career, audio, weather and installable iPad support remain future work. Touch actions are present but untested on iPad.
 
 Chrome test.html uses simulated time and inputs to exercise the catch loop and browser storage. Use a test profile. river.png shows a test catch.
 
@@ -38,3 +38,5 @@ Open [Fish Hunt 2027](https://jaxonb1216-star.github.io/Fishing-Game/) online fi
 
 After testing and pushing main, run node publish.cjs to update the gh-pages branch. With Chrome and Playwright available run node verify-web.cjs locally, then node verify-web.cjs --live to test the deployment.
 The cast marker shows range and water depth. Shallow water reveals the shared lake bed. Open the weather panel to adjust graphics from Low to Ultra. Touch devices default to Medium.
+
+Press M or tap Map to see your position, the trail and the six species. Walk east from East Bank to Fernwater for Australian bass, golden perch and brown trout. Select a species on the map for its in-game bait, habitat and feeding hours.

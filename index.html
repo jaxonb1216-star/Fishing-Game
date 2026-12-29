@@ -114,9 +114,20 @@ summary::-webkit-details-marker{display:none}summary:after{content:"⌄";color:#
 
 #forecast label{font-size:13px;color:#bfd4d8;line-height:40px}#quality{float:right;border-radius:8px;background:#23494e;color:white;border:1px solid #ffffff44;padding:7px;font:600 13px system-ui}
 #forecast{max-height:72dvh;overflow:auto;touch-action:pan-y}
+
+#atlas{font-size:13px;color:#ffdb83;padding:9px 4px;border-top:1px solid #ffffff33}
+#shop.atlas{width:min(640px,95vw)}
+#shop.atlas svg{display:block;width:100%;max-height:45dvh;background:#123c39;border-radius:13px;margin:12px 0}
+#shop.atlas text{font:700 19px system-ui;fill:#fff3d4;paint-order:stroke;stroke:#102e30;stroke-width:3px}
+#speciesList{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#speciesList button{text-align:left;background:#ffffff12;color:#fff;padding:9px 11px}
+#speciesList button span{display:block;font-size:12px;font-weight:400;color:#acd4ca;margin-top:3px}
+#speciesList button[aria-pressed=true]{box-shadow:inset 0 0 0 1px #ffde83}
+#shop.atlas .mapNote{font:500 14px/1.5 system-ui;color:#f1e5c9}
+@media(max-width:550px){#shop.atlas{padding:12px}#speciesList button{font-size:12px}}
 </style>
 <header><div><b>FISH HUNT <em>2027</em></b><small id="spot">Gippsland · Gumtree Bend</small></div><details id="weather"><summary><span id="skyIcon"></span><span id="temp"></span><span id="clock"></span></summary><div id="forecast"><small>Lake conditions</small><strong id="conditions"></strong><p>Wind <span id="windText"></span></p><p>Gusts <span id="gust"></span></p><p>Water <span id="waterTemp"></span></p><p>Visibility <span id="visibilityText"></span></p><label for="quality">Graphics</label><select id="quality"><option>Low</option><option>Medium</option><option>High</option><option>Ultra</option></select></div></details><button id="viewBtn" role="switch" aria-checked="false" title="Switch camera (V)">Third person</button><button id="book">Journal</button></header>
-<div id="walkUI"><button id="runBtn" aria-pressed="false">Run</button><div id="stick" aria-label="Movement joystick"><div id="thumb"></div></div></div><nav aria-label="Camera"><button id="plusCam" title="Zoom in (+)">+</button><span id="zoomLevel"></span><button id="minusCam" title="Zoom out (-)">−</button><button id="homeCam" title="Centre camera or track float (R)">Reset</button><button id="diveBtn" aria-pressed="false" title="Underwater camera (U)">Dive</button></nav><div id="landing" hidden><span id="rangeText"></span></div><div id="tag"></div><section><div id="fightInfo" hidden>Fish stamina <progress id="stamina" max="1"></progress></div><div id="hint"></div><progress id="bar" max="1"></progress></section>
+<div id="walkUI"><button id="runBtn" aria-pressed="false">Run</button><div id="stick" aria-label="Movement joystick"><div id="thumb"></div></div></div><nav aria-label="Camera"><button id="plusCam" title="Zoom in (+)">+</button><span id="zoomLevel"></span><button id="minusCam" title="Zoom out (-)">−</button><button id="homeCam" title="Centre camera or track float (R)">Reset</button><button id="diveBtn" aria-pressed="false" title="Underwater camera (U)">Dive</button><button id="atlas" title="Lake map (M)">Map</button></nav><div id="landing" hidden><span id="rangeText"></span></div><div id="tag"></div><section><div id="fightInfo" hidden>Fish stamina <progress id="stamina" max="1"></progress></div><div id="hint"></div><progress id="bar" max="1"></progress></section>
 <footer><button id="tackle">Tackle <em id="wallet"></em></button><button id="bait">Worm</button><button id="act">Hold to cast</button><label id="dragBox">Drag <span id="dragValue"></span> <input id="drag" type="range" min="1" max="10" value="5" style="width:85px"></label><button id="retrieve" hidden title="Reel in and reset (F)">Reel in · F</button><button id="photo" hidden>Photo</button></footer>
 <dialog id="shop"></dialog><dialog id="logbook"></dialog><script src="three.js"></script><script src="fish.js"></script><script src="game.js"></script>
 

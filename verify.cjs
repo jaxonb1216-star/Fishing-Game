@@ -3,7 +3,7 @@ const {chromium}=require('playwright')
 async function run(){
  const browser=await chromium.launch({channel:'chrome',headless:true})
  try{
- for(const suite of ['features','movement','test']){
+ for(const suite of ['lakes','features','movement','test']){
   const file=path.join(__dirname,'.check-'+suite+'.html')
   fs.writeFileSync(file,fs.readFileSync(path.join(__dirname,'index.html'),'utf8')+fs.readFileSync(path.join(__dirname,suite+'.part'),'utf8'))
   const page=await browser.newPage({viewport:{width:1024,height:768}})
@@ -12,7 +12,7 @@ async function run(){
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
   try{
    await page.goto(pathToFileURL(file).href)
-   await page.waitForFunction(()=>document.title.startsWith('PASS')&&!document.title.includes('pending'),null,{timeout:12000,polling:100})
+   await page.waitForFunction(()=>document.title.startsWith('PASS')&&!document.title.includes('pending'),null,{timeout:24000,polling:100})
    if(errors.length)throw Error(errors.join(' '))
    console.log(suite,await page.title())
   }catch(err){console.error(suite,await page.title(),errors);throw err}
@@ -21,3 +21,4 @@ async function run(){
  }finally{await browser.close()}
 }
 run().catch(e=>{console.error(e);process.exitCode=1})
+

@@ -2,16 +2,16 @@
 
 ## Playable today
 
-Gumtree Bend has a walkable shoreline, jetty, fishing from both banks, two player cameras, mouse and touch input, three fish species, animated tackle, an in-game shop, coin rewards and a photo journal. Three.js and the fish models run locally. The Blender source is included.
+Gumtree Bend has two lakes connected by a signed walking trail, jetty, fishing from both banks, two player cameras, mouse and touch input, six fish species, animated tackle, an in-game shop, coin rewards and a photo journal. Three.js and the fish models run locally. The Blender source is included.
 
 The skybox, three mountain ridges, instanced eucalyptus canopy, baked terrain ambient occlusion and slow ripples form the current scenery baseline. The simulation includes a two-hour day, wind, changing clouds, fog and rain. The inline weather panel reports simulated values.
 
 ## 1. Living underwater ecosystem — in progress
 
-The first version shares fish identity and movement between surface and underwater views. Four schools patrol the lake. Predators chase small fish, fish shelter by logs and a redfin can approach the actual lure. Select Dive while waiting for a bite. The surface and underwater camera share a contoured lake bed with a deeper channel, rocks and weed patches. The cast marker reports water depth and the line responds to a light simulated drift.
+The first version shares fish identity and movement between surface and underwater views. Seven schools patrol Gumtree Bend and Fernwater. Predators chase small fish, fish shelter by logs and a redfin can approach the actual lure. Select Dive while waiting for a bite. The surface and underwater camera share a contoured lake bed with a deeper channel, rocks and weed patches. The cast marker reports water depth and the line responds to a light simulated drift.
 
 - Implemented in the second batch — four distinct bait models, a side-on pursuit camera, feeding cues, faster minnow escapes and longer shelter periods in rain.
-- Next add local currents, spawn habitats, daily feeding cycles and 12 more species. Author fish in Blender, export through fish.py and validate scale and animation in both cameras.
+- Local drift, separate lake habitats and species-specific peak feeding hours are implemented. Next add spawning seasons and nine more species. Author fish in Blender, export through fish.py and validate scale and animation in both cameras.
 - Finish when players can track one fish from its school through a strike and landing, and different habitats reward different tackle.
 
 ## 2. Dynamic weather and environments — in progress
@@ -50,4 +50,5 @@ Run the movement, fishing, retrieval, camera, journal and save tests after every
 ## Web app milestone
 
 GitHub Pages deployment, standalone app manifest, home-screen icons and versioned offline cache. Confirm installation and storage behaviour on a physical iPad before claiming iPad validation. Save transfer between devices remains planned.
+
 
