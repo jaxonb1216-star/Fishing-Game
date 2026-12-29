@@ -13,8 +13,8 @@ check(z< -2&&z>=-2.35,'pier collision')
 key('KeyS');tick(10)
 const walked=z
 key('ShiftLeft');tick(10)
-check(z-walked>2.5,'running')
-tick(21);key('KeyS',false);key('ShiftLeft',false)
+check(z-walked>3.6,'running')
+tick(13);key('KeyS',false);key('ShiftLeft',false)
 check(z>7&&z<9,'pier exit')
 feet+=2;tick(2);check(vertical<0,'gravity');tick(20);check(Math.abs(feet-ground(x,z))<.001,'floor')
 key('KeyV');tick();check(angler.visible,'third person')
@@ -23,7 +23,7 @@ key('KeyW');key('ShiftLeft')
 for(let k=1;k<=128;k++){
  const a=k*PI/64,tx=18.56*sin(a),tz=24.36*cos(a)-16
  let tries=0
- while(Math.hypot(tx-x,tz-z)>.18&&tries++<15){
+ while(Math.hypot(tx-x,tz-z)>.2&&tries++<15){
   yaw=targetYaw=Math.atan2(tx-x,z-tz)
   tick()
   check(walkable(x,z),'collision')

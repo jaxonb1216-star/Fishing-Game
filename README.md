@@ -4,11 +4,19 @@ Open index.html in Chrome or Edge with WebGL enabled. No server or install neede
 
 Hold the right mouse button and drag to look around. Hold left on the river or the cast button to charge, then release to cast. Quick taps do not cast. Left-click a bite and hold left to reel. During a fight scroll up to tighten drag or down to loosen it. Shift-scroll zooms. Walk with WASD relative to the camera. Hold S to back off the jetty onto the trail. Hold Shift to run and press V to switch views. On touchscreens use the left joystick, Run and camera buttons. Drag the scene to look. Movement pauses from charging through landing. Retrieve or release to walk again. Choose a worm or spinner. Hold the cast button or Space for power and release. Strike within three seconds of a bite. Reel in bursts, releasing before tension reaches 100%. Higher drag increases speed and tension. When the net appears, release the reel and click again or press Space to scoop. Photo downloads a PNG. Journal data stays in the browser profile and may be lost when clearing browser data or moving the game.
 
+## Travel and wildlife
+
+Walk at 3.65 m/s or run at 7.6 m/s. Fernwater is about 158 m east of the jetty. Follow the north track from Fernwater to Silver Reach. Lake Wattle and Blackwood Dam are about 184 m apart, linked by the longer Reed Creek. The reserve map shows relative distances. The eastern detail chart compresses the trails so schools remain readable.
+
+Visit any lake, Reed Creek, South Camp or the jetty tackle counter to unlock it. Between casts, open Map and choose a lit destination to travel immediately. Each mode remembers its own visits. Old catch records with a water name also count. Old saves without location history require a return visit. If terrain changes block a saved position, the game looks for a nearby safe arrival point.
+
+Stand near water with no cast out. Select Dive and then Lakebed, or press U then B. Watch freshwater shrimp in the lakes and Gippsland spiny crayfish at Reed Creek. These animals are for observation. Press B to return to the school or U to surface. All textures are generated locally.
+
 ## Gippsland Reserve
 
 Explore a 1 km × 1 km reserve on foot. H stows your rod. Walk south from Gumtree Jetty along the dirt path. Take the western fork for Lake Wattle, Reed Creek and Blackwood Dam. Stay on the main track to reach South Camp about 180 m south of the jetty. Walk through the open north side of the tent. Inside, the camera switches to first person until you exit. Open Trip near the tent to rest until 07:00.
 
-Walk east from Gumtree Bend to Fernwater, then take the north track to Silver Reach. Press M or Map for the reserve, lake guide or West lakes view. The five lakes and creek support 135 fish across 45 schools. School positions vary when loading the game. The jetty school stays in place for practice.
+Walk east from Gumtree Bend to Fernwater, then take the north track to Silver Reach. Press M or Map for the reserve, lake guide or West lakes view. The five lakes and creek support 141 fish across 47 schools. School positions vary when loading the game. The jetty school stays in place for practice.
 
 Tackle offers five rods, five reels, five line choices, five rigs and ten baits. Bread, worms and spinners are free. Try a cicada near the surface or a yabby with a bottom rig. Fine mono improves fish interest with less protection from abrasion. Career pays a one-time A$150 for catches from any three different lakes in this update. The creek counts separately from the lakes.
 

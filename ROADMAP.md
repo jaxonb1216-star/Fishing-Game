@@ -6,11 +6,19 @@
 
 This plan combines the original 28-section design, the first-carp story and subsequent playtesting. It uses the published Fernwater build (7f632b5) as its baseline. Checked items describe playable features. Open items describe remaining work. The order below is a suggested way to group updates. The graphics pass has its own section at the end.
 
+## Lake spacing, wildlife and quick travel
+
+- [x] Separate the eastern lakes, extend Reed Creek and revise the trails. Increase walking and running speed on both desktop and touch.
+- [x] Unlock eight destinations through visits, retain discoveries per mode and prevent travel while fishing.
+- [x] Add wallabies, Pacific black ducks and a lakebed camera with freshwater shrimp and creek crayfish. Keep these additions observational. Regional references include the [Victorian Fisheries Authority](https://vfa.vic.gov.au/operational-policy/fisheries-management-plans/west-gippsland-fishery-management-plan/west-gippsland-fishery-management-plan-Jul-2008) and [Museums Victoria](https://collections.museumsvictoria.com.au/specimens/2394861).
+- [x] Improve surface reflections, shallow water, rain rings, moving underwater light, weed motion, sand and gravel. Add 1024-pixel procedural textures and extra angler and equipment detail.
+- [ ] Profile physical iPad frame times and memory on long runs. Reduce vegetation rebuild spikes, check camera clipping near foliage and refine animal movement around obstacles. Add a save export and restore workflow.
+
 ## Gippsland Reserve release
 
 - [x] Explore 1 km² with seeded hills and woodland, grass, wildflowers, trails, timber fences, rabbits and birds. Enter the lit tent at South Camp, about 180 metres south of the jetty.
 - [x] Enlarge the original lakes. Walk west to Lake Wattle and Blackwood Dam, linked by fishable Reed Creek. Switch between the reserve map, eastern lake guide and western school locations.
-- [x] Six species populate 45 schools with 135 fish. Session variation changes feeding grounds, with a reliable practice school opposite the jetty.
+- [x] Six species populate 47 schools with 141 fish. Session variation changes feeding grounds, with a reliable practice school opposite the jetty.
 - [x] Choose from 30 tackle items. Restore aim for the next cast and begin retrieving idle casts with no fish in pursuit. In Career, earn an extra A$150 for landing fish from any three lakes.
 - [ ] Extend the trail system to new settlements, add wildlife sound and more species, and test performance on a physical iPad.
 
@@ -29,7 +37,7 @@ This batch advances five milestones. The unchecked items below remain planned.
 | Area | Playable today | Next milestone |
 |---|---|---|
 | Fishing | Aim, charge, cast, strike, fight, net, release and photograph | Physical snags, adjustable depth and catch choices |
-| Ecosystem | 6 of 15 species, 135 fish in 45 schools, underwater camera | Connect river, creek and estuary habitats to the other nine species |
+| Ecosystem | 6 of 15 species, 141 fish in 47 schools, underwater camera | Connect river, creek and estuary habitats to the other nine species |
 | World | Five lakes, creek, 1 km² reserve, South Camp and tackle counter | Riverside camp, first town, winding river and discoverable waypoints |
 | Progress | Two saved modes, career bonuses, gear purchases, records and photos | Save transfer, tutorial and achievements |
 | Transport | Walk and run in first or third person | Old ute, bike, kayak, boat ramp and dealerships |

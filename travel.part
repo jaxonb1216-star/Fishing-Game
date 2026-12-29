@@ -1,0 +1,32 @@
+<script>
+window.onerror=(m,u,l)=>document.title=m+' '+l
+window.requestAnimationFrame=()=>{}
+const realRender=renderer.render.bind(renderer)
+renderer.render=()=>{}
+const tick=(n=1)=>{while(n--)frame(last+50)}
+function check(ok,msg){if(!ok)throw Error(msg+' '+state+' '+x+' '+z)}
+tick()
+const buttons=()=>[...shop.querySelectorAll('#travelPanel button')]
+showMap()
+check(buttons().length===8&&buttons().filter(b=>!b.disabled).length===1,'unvisited lock')
+shop.close()
+for(const [name,a,b] of destinations){
+ check(walkable(a,b),'blocked destination '+name)
+ x=a;z=b;feet=ground(a,b);tick()
+ check(visited.has(name),'discovery '+name)
+}
+showMap();check(buttons().every(b=>!b.disabled),'unlocked')
+buttons().at(-1).click();tick()
+check(!shop.open&&canFish()&&x===-257,'creek travel')
+setDive(true);bedBtn.click();renderer.render=realRender;tick()
+check(bedView&&hint.textContent.includes('crayfish'),'creek animal')
+showMap();buttons()[0].click();tick()
+check(!diving&&x===0&&z===0,'return jetty')
+setDive(true);bedBtn.click();tick()
+check(hint.textContent.includes('shrimp'),'lake animals')
+setDive(false)
+press();showMap();check(buttons().every(b=>b.disabled),'live cast lock')
+shop.close();reset()
+check(JSON.parse(localStorage.getItem('fh27-trip')).visited.length===8,'persistence')
+document.title='PASS visited destinations, quick travel, fishing lock and both lakebed views'
+</script>

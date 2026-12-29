@@ -7,12 +7,12 @@ const tick=(n=1)=>{while(n--)frame(last+50)}
 function check(ok,msg){if(!ok)throw Error(msg+' '+state+' '+x+' '+z)}
 function walkTo(px,pz){
  keys.ShiftLeft=keys.KeyW=true
- for(let i=0;i<90&&Math.hypot(px-x,pz-z)>.16;i++){
+ for(let i=0;i<550&&Math.hypot(px-x,pz-z)>.20;i++){
   yaw=targetYaw=Math.atan2(px-x,z-pz)
   tick()
  }
  keys.ShiftLeft=keys.KeyW=false
- check(Math.hypot(px-x,pz-z)<.17,'blocked')
+ check(Math.hypot(px-x,pz-z)<.21,'blocked')
 }
 tick()
 check(guides.visible&&rodEyes.every(g=>g.filament.scale.y>0),'guides')
@@ -22,8 +22,8 @@ x=0;z=campZ-5;feet=ground(x,z);check(walkable(x,z)&&atCamp(),'camp')
 openTrip();document.querySelector('#restTrip').click();check(t===7200,'rest')
 x=5;z=8.5;check(walkable(x,z)&&atStore(),'store')
 openShop('Rig');check(shop.textContent.includes('Gippsland'),'tackle');shop.close()
-x=38;z=-32;feet=ground(x,z);tick()
-walkTo(38,-36.4)
+x=158;z=-32;feet=ground(x,z);tick()
+walkTo(158,-164.4)
 yaw=targetYaw=0;pitch=targetPitch=-.25;tick(12)
 check(canFish(),'north cast')
 press();tick(14);release()

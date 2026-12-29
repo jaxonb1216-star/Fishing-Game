@@ -18,7 +18,7 @@ function mesh(g,c,parent=scene){
 }
 const sphere=new T.SphereGeometry(1,24,16),box=new T.BoxGeometry()
 function put(g,c,x,y,z,a,b,d,parent){let m=mesh(g,c,parent);m.position.set(x,y,z);m.scale.set(a,b,d);return m}
-const uniforms={drift:{value:0},wavePhase:{value:0},wind:{value:1},overcast:{value:0},light:{value:new V()},time:{value:0},day:{value:1},mirror:{value:null}}
+const uniforms={floatPoint:{value:new T.Vector3()},drift:{value:0},wavePhase:{value:0},wind:{value:1},overcast:{value:0},light:{value:new V()},time:{value:0},day:{value:1},mirror:{value:null}}
 const sky=mesh(new T.BoxGeometry(344,344,344),new T.ShaderMaterial({uniforms,side:T.BackSide,vertexShader:`
 varying vec3 dir;
 void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`
@@ -46,14 +46,14 @@ c+=vec3(stars*6.*(1.-day)*(1.-overcast));
 gl_FragColor=vec4(mix(vec3(.04,.09,.18),c,day),1.);}`}))
 const rt=new T.WebGLRenderTarget(768,512),reflection=cam.clone()
 uniforms.mirror.value=rt.texture
-const water=mesh(new T.PlaneGeometry(620,340),new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,vertexShader:`
+const water=mesh(new T.PlaneGeometry(980,540),new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,vertexShader:`
 varying vec3 p;varying vec4 screen;
 void main(){p=(modelMatrix*vec4(position,1.)).xyz;screen=gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,fragmentShader:`
-uniform float time,day,wind,wavePhase,overcast;uniform sampler2D mirror;uniform vec3 light;varying vec3 p;varying vec4 screen;
+uniform vec3 floatPoint;uniform float time,day,wind,wavePhase,overcast;uniform sampler2D mirror;uniform vec3 light;varying vec3 p;varying vec4 screen;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.54);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
 void main(){
-vec3 eye=normalize(cameraPosition-p);vec2 q=p.xz*vec2(1.55,8.5);
+vec3 eye=normalize(cameraPosition-p);vec2 q=p.xz*vec2(2.2,6.6);
 float slow=wavePhase;
 float swell=sin(q.y*.54+sin(q.x*.85)+slow)*.13+sin(q.y*.81-q.x*.7-slow*.77)*.085;
 float n=noise(q+vec2(.055*sin(slow),.38*cos(slow)))-.5;
@@ -61,20 +61,42 @@ n+=.42*(noise(q*2.3+vec2(.065*cos(slow*.72),.48*sin(slow*1.34)))-.5);
 n+=.18*(noise(q*4.5+vec2(.04*sin(slow*1.1),.52*cos(slow*.95)))-.5);
 n=(n+swell)*(.69+.13*wind);
 vec2 uv=screen.xy/screen.w*.5+.5;uv.y=1.-uv.y;
-vec3 refl=texture2D(mirror,uv+vec2(.004,.034)*n).rgb;
-vec3 ray=reflect(-eye,normalize(vec3(n*.09,1.,n*.19)));
-float glint=pow(max(0.,dot(ray,light)),440.);
-vec3 c=mix(vec3(.035,.24,.245)*(.32+.68*day),refl,.17+.74*pow(1.-eye.y,3.));
-
-float east=length(vec2((p.x-39.)/12.,(p.z+16.)/15.));
-float shore=min(length(vec2((p.x-38.)/18.,(p.z+44.)/7.)),min(east,length(vec2((p.x+1.)/17.,(p.z+17.)/22.))));
-shore=min(shore,min(length((p.xz+vec2(101.,48.))/vec2(53.,39.)),length((p.xz+vec2(225.,48.))/vec2(45.,34.))));
-if(p.x< -146.&&p.x> -188.)shore=min(shore,abs(p.z+48.-3.*sin((p.x+167.)*.14))/7.);
-if(east<1.)c=mix(c,vec3(.08,.39,.37)*day,.24);
-float shelf=smoothstep(.46,.97,shore);
-float transmission=(.15+.31*shelf)*smoothstep(.06,.53,eye.y)*(1.-.54*overcast);
-c=mix(c,vec3(.08,.34,.31),shelf*.16*day);
-gl_FragColor=vec4(c+day*(n*.053+vec3(1.,.76,.38)*glint*1.7),1.-transmission*(1.-glint));}`}))
+float shore=min(length((p.xz-vec2(158.55,-16.))/vec2(11.55,15.)),length((p.xz+vec2(.8,17.))/vec2(16.8,22.)));
+shore=min(shore,length((p.xz-vec2(158.,-172.))/vec2(18.,7.)));
+shore=min(shore,min(length((p.xz+vec2(161.,48.))/vec2(53.,39.)),length((p.xz+vec2(345.,48.))/vec2(45.,34.))));
+float creek=0.;
+if(p.x< -206.&&p.x> -308.){
+ float bank=abs(p.z+48.-4.*sin((p.x+257.)*.09))/7.;
+ shore=min(shore,bank);creek=1.-smoothstep(.75,1.,bank);
+}
+float shelf=smoothstep(.42,1.,shore);
+vec2 crossWave=vec2(noise(q.yx*.81+vec2(.27*sin(slow),.29*cos(slow)))-.5,n);
+vec2 slope=(crossWave*vec2(.088,.149)+.012*vec2(sin(q.x+slow),sin(q.y-slow)));
+slope.x+=creek*.036*sin(p.x*5.-time*1.4+sin(p.z*3.));
+vec2 delta=p.xz-floatPoint.xy;
+float d=length(delta);
+slope+=floatPoint.z*delta/max(.015,d)*cos(31.*d-time*6.)*.056*exp(-2.*d);
+vec2 cell=p.xz*2.8;
+float rnd=hash(floor(cell));
+float age=fract(time*1.72+rnd);
+vec2 drop=fract(cell)-.5;
+slope+=smoothstep(.64,.87,overcast)*drop*.22*(1.-age)*sin(55.*(length(drop)-age*.49))*exp(-27.*abs(length(drop)-age*.49));
+vec3 normal=normalize(vec3(slope.x,1.,slope.y));
+vec3 ray=reflect(-eye,normal);
+float facing=clamp(dot(normal,eye),0.,1.);
+float fresnel=.025+.95*pow(1.-facing,4.1);
+vec2 sampleUV=clamp(uv+slope*vec2(.18,.23),.003,.997);
+vec3 reflected=texture2D(mirror,sampleUV).rgb;
+float spec=max(0.,dot(ray,light));
+vec3 shine=vec3(1.,.86,.59)*(1.-overcast)*day*(1.5*pow(spec,780.)+.15*pow(spec,48.));
+float stain=noise(p.xz*.25)*.55+.45*noise(p.xz*.07);
+vec3 body=mix(vec3(.026,.165,.186),vec3(.14,.335,.27),stain*.42+shelf*.56);
+body*=.24+.76*day;
+vec3 result=mix(body,reflected,clamp(.15+.84*fresnel,0.,1.))+shine;
+float rim=smoothstep(.962,.996,shore+.004*sin(4.*p.x+slow));
+result+=vec3(.21,.25,.19)*rim*smoothstep(.37,.71,noise(p.xz*8.+.16*slow))*day;
+float through=(.14+.53*shelf)*smoothstep(.06,.57,facing)*(1.-.48*overcast);
+gl_FragColor=vec4(result,1.-through*(1.-fresnel));}`}))
 water.rotation.x=-PI/2;water.renderOrder=-3
 let scenerySeed=8277
 function landscapeRandom(){scenerySeed=Math.imul(scenerySeed,1664525)+1013904223|0;return (scenerySeed>>>0)/4294967296}
@@ -110,36 +132,37 @@ function gum(x,y,z,h){
 // Shore mesh and walking physics share the same elliptical height field.
 const lakes=[
  {name:'Gumtree Bend',cx:-.8,cz:-17,rx:16.8,rz:22},
- {name:'Fernwater',cx:38.55,cz:-16,rx:11.55,rz:15},
- {name:'Silver Reach',cx:38,cz:-44,rx:18,rz:7},
- {name:'Lake Wattle',cx:-101,cz:-48,rx:53,rz:39},
- {name:'Blackwood Dam',cx:-225,cz:-48,rx:45,rz:34}
+ {name:'Fernwater',cx:158.55,cz:-16,rx:11.55,rz:15},
+ {name:'Silver Reach',cx:158,cz:-172,rx:18,rz:7},
+ {name:'Lake Wattle',cx:-161,cz:-48,rx:53,rz:39},
+ {name:'Blackwood Dam',cx:-345,cz:-48,rx:45,rz:34}
 ]
-const stream={name:'Reed Creek',cx:-167,cz:-48}
-const creekZ=a=>-48+3*sin((a+167)*.14)
+const stream={name:'Reed Creek',cx:-257,cz:-48}
+const creekZ=a=>-48+4*sin((a+257)*.09)
 const creekRadius=(a,b)=>Math.abs(b-creekZ(a))/7
 const basinRadius=(a,b,l)=>Math.sqrt(((a-l.cx)/l.rx)**2+((b-l.cz)/l.rz)**2)
 function lakeFor(a,b){
  if(a< -34){
-  if(a< -153&&a> -181&&creekRadius(a,b)<1.65)return stream
-  return a< -167?lakes[4]:lakes[3]
+  if(a< -213&&a> -301&&creekRadius(a,b)<1.65)return stream
+  return a< -257?lakes[4]:lakes[3]
  }
- return lakes[a>16&&b< -34?2:a>22.5?1:0]
+ return lakes[a>90&&b< -100?2:a>90?1:0]
 }
 function radiusAt(a,b){
  const core=min(basinRadius(a,b,lakes[0]),basinRadius(a,b,lakes[1]),basinRadius(a,b,lakes[2]))
  if(a> -24)return core
  const r=min(core,basinRadius(a,b,lakes[3]),basinRadius(a,b,lakes[4]))
- return a< -146&&a> -188?min(r,creekRadius(a,b)):r
+ return a< -206&&a> -308?min(r,creekRadius(a,b)):r
 }
-const northTrail=(px,pz)=>Math.abs(px-38)<1.35&&pz< -31&&pz> -37
-const trail=(px,pz)=>northTrail(px,pz)||px>18&&px<26&&Math.abs(pz+16)<1.45
+const northTrail=(px,pz)=>Math.abs(px-158)<1.5&&pz< -31&&pz> -165
+const trail=(px,pz)=>northTrail(px,pz)||px>16&&px<147&&Math.abs(pz+16)<1.45
 const deckAt=(px,pz)=>Math.abs(px)<=2&&pz>=-2.64&&pz<=6.06
 const obstacles=[]
 function bankHeight(px,pz){
  const r=radiusAt(px,pz),s=r-1
- if(px< -34&&s<0)return -depthAt(px,pz)
- const mix=clamp((r-1.19)*3,0,1)
+ if((px< -34||px>90)&&s<0)return -depthAt(px,pz)
+ const l=lakeFor(px,pz)
+ const mix=clamp((r-1.19)*(px>90||px< -34?min(l.rx||7,l.rz||7)/33:3),0,1)
  return (1-mix)*(.31*clamp(s/.045,-1,1)+clamp(s*4,0,1)*(.2*sin(px*.4)+.21*cos(pz*.32)+.24))+mix*hills(px,pz)
 }
 function ground(px,pz){
@@ -209,8 +232,8 @@ for(let side of [-1,1]){
 
 
 for(let i=0;i<70;i++){
- const a=i*PI/35,r=1.41+landscapeRandom()*.41,px=38+11*r*sin(a),pz=-16+14*r*cos(a)
- if(trail(px,pz)||radiusAt(px,pz)<1.32||Math.abs(pz+16)<2.3&&px<38)continue
+ const a=i*PI/35,r=1.41+landscapeRandom()*.41,px=158+11*r*sin(a),pz=-16+14*r*cos(a)
+ if(trail(px,pz)||radiusAt(px,pz)<1.32||Math.abs(pz+16)<2.3&&px<158)continue
  const h=5+landscapeRandom()*8
  gum(px,bankHeight(px,pz)-.12,pz,h)
  obstacles.push([px,pz,.4+h*.024,true])
@@ -218,14 +241,14 @@ for(let i=0;i<70;i++){
 for(let i=0;i<590;i++){
  const a=landscapeRandom()*2*PI
  if(Math.abs(sin(5*a))<.54)continue
- const px=38.55+11.23*sin(a),pz=-16+14.57*cos(a)
+ const px=158.55+11.23*sin(a),pz=-16+14.57*cos(a)
  inst(trunk,0x87934a,px,.22,pz,.022,.45+landscapeRandom()*.68,.022,.26*landscapeRandom())
  if(i%6===0)inst(pad,0x659648,px-.8*sin(a),.018,pz-.8*cos(a),.27,1,.24)
 }
 // Frame the northern shore while keeping an open casting lane and walking loop.
 for(let i=0;i<54;i++){
- const a=i*PI/27,px=38+24.7*sin(a),pz=-44+10.55*cos(a)
- if(px>56||pz> -36||radiusAt(px,pz)<1.34)continue
+ const a=i*PI/27,px=158+24.7*sin(a),pz=-172+10.55*cos(a)
+ if(trail(px,pz)||pz> -163||radiusAt(px,pz)<1.34)continue
  const h=4+landscapeRandom()*5
  gum(px,bankHeight(px,pz)-.16,pz,h)
  obstacles.push([px,pz,.51,true])
@@ -233,7 +256,7 @@ for(let i=0;i<54;i++){
 for(let i=0;i<380;i++){
  const a=landscapeRandom()*2*PI
  if(Math.abs(sin(a*4))<.58)continue
- const px=38+17.52*sin(a),pz=-44+6.78*cos(a)
+ const px=158+17.52*sin(a),pz=-172+6.78*cos(a)
  inst(trunk,0x939044,px,.12,pz,.019,.31+landscapeRandom()*.48,.019,.18)
  if(i%5===0)inst(pad,0x63945a,px-.5*sin(a),.018,pz-.5*cos(a),.23,1,.22)
 }
@@ -330,7 +353,7 @@ const silhouette=new T.ShapeGeometry(shape)
 const schools=populateWaters([[-3.4,-10,0],[0,-16,2],[6,-21,1],[-7.4,-25,0],[33,-12,3],[43,-16,4],[38,-23,5],[30,-43,1],[39,-43,5],[46,-43,3]]).map(([sx,sz,index])=>({
  sx,sz,index,
  shadows:Array.from({length:3},()=>surfaceMesh(silhouette,0x03282b,.62)),
- ripples:Array.from({length:3},()=>surfaceMesh(new T.RingGeometry(.93,1,64),0xd4ffed)),
+ ripples:Array.from({length:3},()=>surfaceMesh(new T.RingGeometry(.968,1,64),0xd4ffed)),
  bubbles:Array.from({length:6},()=>surfaceMesh(new T.RingGeometry(.65,1,16),0xf3fff6,.84))
 }))
 const targetRing=surfaceMesh(new T.RingGeometry(.77,1,64),0xffdc79)
@@ -461,7 +484,7 @@ function showWaterSigns(){
    const u=(t*.49+i/3+Math.abs(sx))%1
    m.position.set(sx,.024,sz)
    m.scale.setScalar(.16+u*1.65)
-   m.material.opacity=.92*(1-u*u)
+   m.material.opacity=.46*(1-u*u)
   })
   bubbles.forEach((m,i)=>{
    const a=i*2.4+sx,r=.3+i*.095
@@ -660,7 +683,7 @@ refreshKit()
 tackle.onclick=()=>openShop()
 bait.onclick=()=>openShop('Bait')
 
-onkeydown=e=>{if(logbook.open||shop.open||e.target===quality)return;if(e.code==='KeyE'&&!e.repeat&&atStore()){openShop();return}if(e.code==='KeyP'&&!e.repeat){openTrip();return}if(e.code==='KeyH'&&!e.repeat){toggleRod();return}if(e.code==='KeyM'&&!e.repeat){showMap();return}if(e.code==='KeyU'&&!e.repeat){toggleDive();return}if(e.code==='KeyF'&&!e.repeat){if(state==='wait'&&!windingIn)slowReel();else retrieveCast();return}if(e.code==='KeyV'&&!e.repeat){toggleView();return}if(e.code==='KeyT'){openShop();return}keys[e.code]=true;if(e.code==='KeyR')centre();if(e.code==='Space'){e.preventDefault();if(!e.repeat)press()}}
+onkeydown=e=>{if(logbook.open||shop.open||e.target===quality)return;if(e.code==='KeyB'&&!e.repeat){toggleBed();return}if(e.code==='KeyE'&&!e.repeat&&atStore()){openShop();return}if(e.code==='KeyP'&&!e.repeat){openTrip();return}if(e.code==='KeyH'&&!e.repeat){toggleRod();return}if(e.code==='KeyM'&&!e.repeat){showMap();return}if(e.code==='KeyU'&&!e.repeat){toggleDive();return}if(e.code==='KeyF'&&!e.repeat){if(state==='wait'&&!windingIn)slowReel();else retrieveCast();return}if(e.code==='KeyV'&&!e.repeat){toggleView();return}if(e.code==='KeyT'){openShop();return}keys[e.code]=true;if(e.code==='KeyR')centre();if(e.code==='Space'){e.preventDefault();if(!e.repeat)press()}}
 onkeyup=e=>{const held=keys[e.code];keys[e.code]=false;if(held&&e.code==='Space')release()}
 onblur=()=>{stopStick();fishingPointer=null;pointers.clear();if(state==="charge")reset();else release();for(let k in keys)keys[k]=false}
 
@@ -785,7 +808,7 @@ function frame(now){
  movePrey(dt);feed(dt,hr);age=t-start
  placeCamera()
  sky.position.copy(cam.position)
- updateFields();updateAnimals(dt)
+ updateFields();updateAnimals(dt);wildlife.surface(dt)
  sun.target.position.set(x,feet,z);sun.position.add(sun.target.position)
  rain.position.y=feet
  diveBtn.disabled=state==='ready'&&radiusAt(x,z)>1.45
@@ -879,9 +902,10 @@ function frame(now){
  if(diving&&['net','scoop','caught','retrieve'].includes(state))setDive(false)
  if(diving&&['ready','wait','bite','fight'].includes(state)){
   landing.hidden=true;tag.hidden=true
-  if(state==='ready')hint.textContent=fish[localSchool().index].name+' · U to surface'
+  if(state==='ready')hint.textContent=fish[localSchool().index].name+' · B for lakebed'
   renderDepth(day);return
  }
+ uniforms.floatPoint.value.set(bob.position.x,bob.position.z,out?1:0)
  reflection.copy(cam,false);reflection.position.y*=-1;reflection.rotation.set(-cam.rotation.x,-yaw,0,'YXZ')
  lakeBed.visible=false;rain.visible=false;guides.visible=reelRig.visible=false;surface.visible=false;water.visible=rod.visible=bob.visible=line.visible=ring.visible=false
  if(caught)hook.visible=false
@@ -910,6 +934,8 @@ for(const [i,f] of fish.entries()){
  vec2 tile=uvF*vec2(15.,22.);
  tile.x+=mod(floor(tile.y),2.)*.5;
  float scaleF=length(fract(tile)-.5);
+ diffuseColor.rgb+=vec3(.09,.14,.155)*exp(-115.*abs(scaleF-.38))*smoothstep(-.11,.08,uvF.y);
+ diffuseColor.rgb*=1.-.19*exp(-abs(uvF.y+.022)*210.);
  diffuseColor.rgb*=1.-.14*smoothstep(.36,.53,scaleF)*smoothstep(-.69,-.54,uvF.x);
  ${i===1?`diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.96,.33,.38),.55*exp(-abs(uvF.y)*24.));
  if(fract(sin(dot(floor(tile),vec2(54.,17.)))*2843.)>.67&&uvF.y>-.06&&scaleF<.19)diffuseColor.rgb*=.14;`:i===2?`diffuseColor.rgb*=1.-.74*smoothstep(-.14,.2,uvF.y)*smoothstep(.3,1.,sin(uvF.x*23.+uvF.y*3.));`:i===3?'diffuseColor.rgb*=1.-.48*exp(-abs(uvF.y-.015)*90.);':i===4?'diffuseColor.rgb+=vec3(.24,.12,.0)*(1.-smoothstep(.03,.22,abs(uvF.y)));':i===5?'if(fract(sin(dot(floor(tile),vec2(32.,71.)))*1927.)>.69&&uvF.y>-.05&&scaleF<.27)diffuseColor.rgb=scaleF>.21?vec3(.87,.7,.4):vec3(.23,.046,.014);':''}
@@ -945,6 +971,22 @@ for(const sign of [-1,1]){
  part(arm,sphere,0xc58a60,0,-.423,0,.076,.19,.074)
  limbs.push({sign,leg,arm})
 }
+// Pack webbing, wader reinforcement, hat band and utility hardware.
+for(const {leg,arm,sign} of limbs){
+ part(leg,sphere,0x4a5444,0,-.39,-.084,.09,.105,.049)
+ part(leg,trunk,0x382923,0,-.63,0,.115,.22,.123)
+ part(leg,sphere,0x171919,0,-.804,-.045,.115,.037,.18)
+ part(arm,trunk,0x193536,0,-.268,0,.12,.046,.119)
+ part(arm,sphere,0xb4744e,0,-.564,0,.069,.086,.068)
+ part(angler,box,0x342919,sign*.129,1.18,.314,.035,.424,.018)
+ part(angler,box,0xc3a375,sign*.129,1.126,.328,.054,.042,.022)
+ part(angler,box,0x7c6447,sign*.191,1.234,-.123,.05,.375,.052).rotation.z=sign*.14
+ part(angler,sphere,0x192c32,sign*.071,1.61,-.163,.063,.046,.025)
+ part(angler,sphere,0xc18b65,sign*.139,1.58,-.029,.031,.054,.024)
+}
+part(angler,new T.CylinderGeometry(.95,1,1,24),0x492f1b,0,1.739,0,.181,.042,.185)
+part(angler,box,0x283134,0,1.608,-.178,.057,.012,.012)
+part(angler,new T.CylinderGeometry(.062,.062,.46,16),0x527068,0,1.457,.201,1,1,1).rotation.z=PI/2
 const joy={id:null,x:0,y:0,run:false}
 function stopStick(){
  if(joy.id===null)return
@@ -986,12 +1028,12 @@ function movementHint(){
 function spotName(){
  if(northTrail(x,z)&&radiusAt(x,z)>1.19)return 'North Track'
  if(x< -34&&radiusAt(x,z)<1.45)return lakeFor(x,z).name
- if(lakeFor(x,z)===lakes[2])return 'Silver Reach'
+ if(lakeFor(x,z)===lakes[2]&&radiusAt(x,z)<1.45)return 'Silver Reach'
  if(atStore())return 'Bait & Tackle'
  if(atCamp())return inTent(x,z)?'Camp tent':'South Camp'
  if(radiusAt(x,z)>1.45)return nearTrack(x,z)?'Reserve trail':bushDensity(x,z)>.25?'Gum forest':'Grasslands'
  if(trail(x,z)&&radiusAt(x,z)>1.19)return 'Fernwater Trail'
- if(x>22.5)return z<-21?'Fernwater North':z>-11?'Fernwater South':x<38?'Fernwater West':'Fernwater East'
+ if(x>90)return z<-21?'Fernwater North':z>-11?'Fernwater South':x<158?'Fernwater West':'Fernwater East'
  if(deckAt(x,z))return 'Gumtree Jetty'
  if(Math.abs(x)>Math.abs(z+16)*.77)return x>0?'East Bank':'West Bank'
  return z<-16?'North Point':'South Shore'
@@ -1009,7 +1051,7 @@ function movePlayer(dt){
  if(walkUI.hidden||shop.open||logbook.open)stopStick()
  const input=k=>keys[k]?1:0
  const f=input('KeyW')-input('KeyS')+joy.y,s=input('KeyD')-input('KeyA')+joy.x
- const mag=Math.hypot(f,s),speed=(keys.ShiftLeft||keys.ShiftRight||joy.run?5.4:2.6)
+ const mag=Math.hypot(f,s),speed=(keys.ShiftLeft||keys.ShiftRight||joy.run?7.6:3.65)
  const step=state==='ready'&&!diving&&mag>.1?dt*speed/max(mag,1):0
  const dx=(sin(yaw)*f+cos(yaw)*s)*step,dz=(-cos(yaw)*f+sin(yaw)*s)*step
  const oldX=x,oldZ=z,n=max(1,Math.ceil(step/.075))
@@ -1125,10 +1167,10 @@ function animateReel(dt){
 
 // Local procedural material maps. No texture downloads needed.
 function grainMap(kind){
- const tile=document.createElement('canvas');tile.width=tile.height=256
- const ctx=tile.getContext('2d')
+ const tile=document.createElement('canvas');tile.width=tile.height=1024
+ const ctx=tile.getContext('2d');ctx.scale(4,4)
  ctx.fillStyle='#e5e5e5';ctx.fillRect(0,0,256,256)
- for(let i=0;i<9500;i++){
+ for(let i=0;i<19000;i++){
   const a=R()*256,b=R()*256,l=R()
   ctx.fillStyle=R()<.45?'rgba(70,70,70,.32)':'rgba(255,255,255,.55)'
   if(kind==='bark')ctx.fillRect(a,b,1+R(),l*18)
@@ -1136,6 +1178,16 @@ function grainMap(kind){
   else if(kind==='leaves'){
    ctx.beginPath();ctx.ellipse(a,b,1+l*5,1+R()*2,R()*PI,0,PI*2);ctx.fill()
   }else ctx.fillRect(a,b,1+l*3,1+l*2)
+ }
+ for(let i=0;i<900;i++){
+  const a=R()*256,b=R()*256
+  ctx.strokeStyle=i%3?'rgba(51,40,20,.21)':'rgba(255,251,225,.63)'
+  ctx.lineWidth=.14+R()*.28
+  ctx.beginPath();ctx.moveTo(a,b)
+  if(kind==='earth')ctx.quadraticCurveTo(a+1,b+R()*2,a+2+R()*4,b+R()*5-2)
+  if(kind==='bark')ctx.bezierCurveTo(a+2,b+5,a-3,b+11,a,b+26)
+  if(kind==='plank')ctx.bezierCurveTo(a+9,b+2,a+25,b-3,a+48,b)
+  ctx.stroke()
  }
  const tex=new T.CanvasTexture(tile)
  tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=4
@@ -1149,7 +1201,7 @@ scene.traverse(o=>{
  if(o.geometry===leaves)return
  if(o.isInstancedMesh)tex=o.geometry===trunk?maps.bark:o.geometry===box?maps.plank:maps.leaves
  if(o.parent===rod)tex=maps.plank
- if(o.parent===angler)tex=maps.earth
+ if(o.parent===angler||limbs.some(({leg,arm})=>o.parent===leg||o.parent===arm))tex=maps.earth
  if(!tex)return
  o.material.map=tex;o.material.bumpMap=tex;o.material.bumpScale=o.geometry===terrain?.045:.009
  o.material.needsUpdate=true
@@ -1201,7 +1253,14 @@ function updateWeather(hr,day,dt){
 
 // Underwater view shares swimmer identity, locations and bite state with the surface.
 let diving=false
+let bedView=false
+function toggleBed(){
+ if(!diving||state!=='ready')return
+ bedView=!bedView;bedBtn.textContent=bedView?'Fish':'Lakebed'
+}
+bedBtn.onclick=toggleBed
 function setDive(on){
+ bedView=false;bedBtn.hidden=!on||state!=='ready';bedBtn.textContent='Lakebed'
  diving=on;diveBtn.textContent=on?'Surface':'Dive';diveBtn.setAttribute('aria-pressed',String(on))
 }
 function toggleDive(){
@@ -1235,14 +1294,10 @@ bedGeo.computeVertexNormals()
 const sand=maps.earth.clone();sand.repeat.set(35,35);sand.needsUpdate=true
 const floorBed=mesh(bedGeo,new T.MeshStandardMaterial({map:sand,color:0x949060}),benthic)
 floorBed.rotation.x=-PI/2;floorBed.position.set(17,0,-16)
-floorBed.material.onBeforeCompile=s=>{
- s.uniforms.elapsed=uniforms.time
- s.vertexShader='varying vec3 bed;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nbed=position;')
- s.fragmentShader='varying vec3 bed;uniform float elapsed;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n vec2 q=bed.xy*6.;float caustic=sin(q.x+sin(q.y*.7+elapsed))+cos(q.y+sin(q.x*.9+elapsed*.7));diffuseColor.rgb*=.78+.52*pow(1.-min(1.,abs(caustic)),5.);')
-}
-const ceiling=mesh(new T.PlaneGeometry(620,340),new T.ShaderMaterial({
+finishBed(floorBed.material)
+const ceiling=mesh(new T.PlaneGeometry(980,540),new T.ShaderMaterial({
  side:T.DoubleSide,uniforms,vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:'varying vec3 p;uniform float time;void main(){vec2 q=p.xy*2.1;float k=sin(q.x+time+sin(q.y*1.3))+cos(q.y*3.+time*1.4+sin(q.x*1.4));float farFade=exp(-.20/gl_FragCoord.w);gl_FragColor=vec4(mix(vec3(.157,.416,.424),vec3(.44,.78,.75)+k*.061,farFade),1.);}'
+ fragmentShader:'varying vec3 p;uniform float time,day,overcast;void main(){vec2 q=p.xy*vec2(3.,9.);float h=sin(q.y+sin(q.x+time*.58))+sin(q.y*.63+q.x*.76+sin(time*.64))+sin(q.y*2.12+sin(q.x*1.3-time*.83))*.55;float w=exp(-.16/gl_FragCoord.w);vec3 c=mix(vec3(.125,.36,.38),vec3(.62,.92,.78)+.078*h+.33*pow(max(0.,h*.4),5.),w);gl_FragColor=vec4(c*(.24+.76*day)*(1.-overcast*.34),1.);}'
 }),depthScene)
 ceiling.rotation.x=PI/2;ceiling.position.z=-16
 const weedGeo=new T.ConeGeometry(.045,1,4)
@@ -1296,7 +1351,7 @@ mesh(new T.TorusGeometry(.022,.003,6,18,PI*1.4),graphite,lureModel).position.y=-
 let chaseDirection=1
 const motes=new T.BufferGeometry()
 motes.setAttribute('position',new T.Float32BufferAttribute(Array.from({length:2800},()=>[R()*40-20,-R()*2.5,R()*48-40]).flat(),3))
-const dust=new T.Points(motes,new T.PointsMaterial({color:0xc8f8dc,size:.009,opacity:.6,transparent:true}))
+const dust=new T.Points(motes,new T.PointsMaterial({color:0xe1f5c5,size:.014,opacity:.6,transparent:true}))
 depthScene.add(dust)
 function movePrey(dt){
  for(const s of schools){
@@ -1335,7 +1390,7 @@ function renderDepth(day){
   m.position.set(s.prey.x+.23*cos(i*4+t),-1.23+.13*sin(i*3+t),s.prey.z+.18*sin(i*3+t))
   m.rotation.y=t*.96+s.sz+PI/2
  })
- dust.position.x=.4*sin(t*.35)
+ dust.position.set(center.x+.4*sin(t*.35),.08*sin(t*.27),center.z+16)
  lureModel.visible=!idle;lureModel.position.copy(center)
  lureModel.position.addScaledVector(currentAt(center.x,center.z),.35)
  baits.forEach((b,i)=>b.visible=i===kit.selected.Bait)
@@ -1349,6 +1404,9 @@ function renderDepth(day){
  depthCam.aspect=cam.aspect;depthCam.updateProjectionMatrix()
  depthCam.position.copy(center).add(new V(sin(orbit),.07,cos(orbit)).multiplyScalar(idle?2.45:1.07+reach*.71))
  depthCam.lookAt(center)
+ wildlife.bottom(center,bedView&&idle)
+ depthScene.fog.color.set(0x28676a).multiplyScalar(.25+.75*day)
+ depthScene.background.copy(depthScene.fog.color)
  underwaterSun.intensity=day*(2.6-rainAmount)
  depthScene.fog.density=.135+rainAmount*.09
  renderer.setRenderTarget(null);renderer.render(depthScene,depthCam)
@@ -1435,8 +1493,8 @@ function openJournal(index){
 
 // Eucalypt foliage atlas with branchlets and hanging leaf clusters.
 function canopyMap(){
- const tile=document.createElement('canvas');tile.width=tile.height=512
- const pen=tile.getContext('2d'),rand=landscapeRandom
+ const tile=document.createElement('canvas');tile.width=tile.height=1024
+ const pen=tile.getContext('2d'),rand=landscapeRandom;pen.scale(2,2)
  for(let i=0;i<82;i++){
   const a=rand()*PI*2,r=Math.sqrt(rand())*190
   const px=256+cos(a)*r,py=240+sin(a)*r*.79
@@ -1542,13 +1600,13 @@ function showMap(){
  if(logbook.open||shop.open)return
  weather.open=false;stopStick()
  for(const k in keys)keys[k]=false
- const mx=v=>Math.round(170+v*7.4),mz=v=>Math.round(219+(v+16)*7.4)
+ const mx=v=>Math.round(170+(v>90?v-120:v)*7.4),mz=v=>Math.round(219+(v<-100?v+141:v+16)*7.4)
  shop.classList.remove('trip');shop.classList.add('atlas')
  shop.innerHTML='<button id="closeMap" style="float:right">Back</button><small>Gippsland · Lake guide</small><h2>Gippsland waters</h2><button id="mapScale">Reserve map</button><div id="chart"></div><p class="mapNote">The gold arrow shows your position. Walk east to Fernwater, then north to Silver Reach. Follow the south trail to camp.</p><div id="speciesList"></div><p class="mapNote" id="fieldInfo"></p>'
  shop.querySelector('#closeMap').onclick=()=>shop.close()
  const chart=shop.querySelector('#chart'),list=shop.querySelector('#speciesList')
  function selectSpecies(i){
-  let drawing='<svg viewBox="0 -78 620 535" aria-label="Three fishing areas joined by trails, north up"><path stroke="#d2bd8c" stroke-width="6" stroke-dasharray="8 4" d="M305 219H357 M451 99V70"/>'
+  let drawing='<svg viewBox="0 -120 620 580" aria-label="Three fishing areas joined by trails, north up"><path stroke="#d2bd8c" stroke-width="6" stroke-dasharray="8 4" d="M305 219H357 M451 99V51"/>'
   for(const l of lakes.slice(0,3)){
    const cx=mx(l.cx),cy=mz(l.cz)
    drawing+='<ellipse fill="none" stroke="#c4ae7d" stroke-width="4" stroke-dasharray="8 4" cx="'+cx+'" cy="'+cy+'" rx="'+l.rx*8.55+'" ry="'+l.rz*8.55+'"/>'
@@ -1583,15 +1641,15 @@ function showMap(){
   chart.classList.remove('wide')
   shop.querySelector('h2').textContent='Western waters'
   toggle.textContent='Reserve map'
-  let map='<svg viewBox="0 0 620 340"><path d="M231 170 Q272 148 300 170 T370 170" fill="none" stroke="#337a7c" stroke-width="35"/>'
+  let map='<svg viewBox="0 0 620 340"><path d="M202 170 Q248 155 294 170 T393 170" fill="none" stroke="#337a7c" stroke-width="35"/>'
   for(const l of lakes.slice(3)){
-   const cx=(l.cx+290)*2.5
-   map+='<ellipse fill="#337a7c" cx="'+cx+'" cy="170" rx="'+l.rx*2.5+'" ry="'+l.rz*2.5+'"/><text text-anchor="middle" x="'+cx+'" y="43">'+l.name+'</text>'
+   const cx=(l.cx+410)*1.92
+   map+='<ellipse fill="#337a7c" cx="'+cx+'" cy="170" rx="'+l.rx*1.92+'" ry="'+l.rz*1.92+'"/><text text-anchor="middle" x="'+cx+'" y="43">'+l.name+'</text>'
   }
   for(const s of schools.filter(s=>s.sx< -34)){
-   map+='<circle cx="'+(s.sx+290)*2.5+'" cy="'+(170+(s.sz+48)*2.5)+'" r="6" fill="#adf6dd"/>'
+   map+='<circle cx="'+(s.sx+410)*1.92+'" cy="'+(170+(s.sz+48)*1.92)+'" r="6" fill="#adf6dd"/>'
   }
-  if(x< -34)map+='<path transform="translate('+(x+290)*2.5+' '+(170+(z+48)*2.5)+') rotate('+yaw*180/PI+')" d="M0 -15L10 12L0 6L-10 12Z" fill="#ffd770" stroke="#243d36" stroke-width="2"/>'
+  if(x< -34)map+='<path transform="translate('+(x+410)*1.92+' '+(170+(z+48)*1.92)+') rotate('+yaw*180/PI+')" d="M0 -15L10 12L0 6L-10 12Z" fill="#ffd770" stroke="#243d36" stroke-width="2"/>'
   chart.innerHTML=map+'<text x="310" y="120" text-anchor="middle">Reed Creek</text></svg>'
   shop.querySelector('.mapNote').textContent='Mint dots show feeding grounds. The creek joins the two lakes. Follow the western fork on the camp trail.'
  }
@@ -1600,7 +1658,7 @@ function showMap(){
   toggle.textContent=wide?'Lake detail':'Reserve map'
   shop.querySelector('h2').textContent=wide?'Gippsland Reserve':'Gippsland waters'
   chart.classList.toggle('wide',wide)
-  shop.querySelector('.mapNote').textContent=wide?'North is up. Follow the brown trails. The gold arrow marks your position. Jetty '+Math.round(Math.hypot(x,z))+' m · Camp '+Math.round(Math.hypot(x,z-campZ))+' m.':'Walk east to Fernwater, then north to Silver Reach. The south trail leads to camp.'
+  shop.querySelector('.mapNote').textContent=wide?'North is up. Follow the brown trails. The gold arrow marks your position. Jetty '+Math.round(Math.hypot(x,z))+' m · Camp '+Math.round(Math.hypot(x,z-campZ))+' m.':'Lake detail · Distances compressed. Walk 158 m east to Fernwater, then 156 m north to Silver Reach.'
   list.style.display=wide?'none':''
   shop.querySelector('#fieldInfo').hidden=wide
   if(wide)chart.innerHTML=reserveMap()
@@ -1608,6 +1666,7 @@ function showMap(){
  }
  toggle.onclick=()=>{wide=!wide;drawScale()}
  drawScale()
+ travelMenu()
  shop.showModal();shop.scrollTop=0
 }
 
@@ -1628,7 +1687,7 @@ function trailMarker(px,pz,heading,label){
  obstacles.push([px,pz,.29])
 }
 trailMarker(20.25,-17.1,-PI/2,'FERNWATER')
-trailMarker(23.8,-14.9,PI/2,'GUMTREE BEND')
+trailMarker(143.8,-14.4,PI/2,'GUMTREE BEND')
 function currency(n){return career?'A$'+n:n+' coins'}
 function rarityOf(size,p){
  const [lo,hi]=p.length,ratio=(size-lo)/(hi-lo)
@@ -1673,6 +1732,7 @@ function threadRod(tip){
  const h=ground(5,10.5)
  function timber(c,dx,y,dz,w,b,d){
   const m=put(box,c,5+dx,h+y,10.5+dz,w,b,d)
+  m.material.map=maps.plank;m.material.bumpMap=maps.plank;m.material.bumpScale=.01
   m.castShadow=m.receiveShadow=true
  }
  for(const dx of [-1.75,1.75])for(const dz of [-.72,.72])timber(0x735038,dx,1.18,dz,.13,2.36,.13)
@@ -1687,7 +1747,7 @@ function threadRod(tip){
  }
  trailMarker(2.65,9.5,PI,'BAIT & TACKLE')
 
- trailMarker(39.12,-34,0,'SILVER REACH')
+ trailMarker(159.85,-35,0,'SILVER REACH')
 }
 
 let guideOn=slotInfo?.guideOn??true,volume=slotInfo?.volume??.32,nextSave=12,nextClick=0,audioCtx
@@ -1711,11 +1771,29 @@ function fx(name){
  src.buffer=buf;src.connect(audioCtx.destination);src.start()
 }
 function saveTrip(){
- localStorage.setItem(slotKey('fh27-trip'),JSON.stringify({version:1,x,z,t,yaw,pitch,third,stowed,drag:drag.value,guideOn,volume}))
+ localStorage.setItem(slotKey('fh27-trip'),JSON.stringify({version:2,visited:[...visited],x,z,t,yaw,pitch,third,stowed,drag:drag.value,guideOn,volume}))
  nextSave=t+12
 }
 makeCountryside()
-const updateFields=createFields(),updateAnimals=createWildlife()
+const destinations=[
+ ['Gumtree Bend',0,0,0],['Tackle counter',5,8.5,PI],['South Camp',0,178,PI],
+ ['Fernwater',145,-16,PI/2],['Silver Reach',158,-164.4,0],
+ ['Lake Wattle',-161,-7,0],['Blackwood Dam',-345,-12,0],['Reed Creek',-257,-40,0]
+]
+const visited=new Set(slotInfo?.visited||[])
+for(const c of catches)if(c.water)visited.add(c.water)
+const updateFields=createFields(),updateAnimals=createWildlife(),wildlife=reserveWildlife()
+if(slotInfo&&slotInfo.version===1){
+ if(Math.hypot((slotInfo.x-38.55)/11.55,(slotInfo.z+16)/15)<1.4||Math.hypot((slotInfo.x-38)/18,(slotInfo.z+44)/7)<1.4){
+  slotInfo.x+=120;if(slotInfo.z< -34)slotInfo.z-=128
+ }else if(Math.hypot((slotInfo.x+101)/53,(slotInfo.z+48)/39)<1.3||Math.hypot((slotInfo.x+225)/45,(slotInfo.z+48)/34)<1.3||Math.abs(slotInfo.x+167)<15&&Math.abs(slotInfo.z+48)<12){
+  slotInfo.x-=slotInfo.x< -181?120:slotInfo.x> -153?60:90
+ }
+}
+if(slotInfo&&!walkable(slotInfo.x,slotInfo.z)){
+ const closest=destinations.filter(([,a,b])=>walkable(a,b)).sort(([,a,b],[,c,d])=>Math.hypot(a-slotInfo.x,b-slotInfo.z)-Math.hypot(c-slotInfo.x,d-slotInfo.z))[0]
+ if(closest)[,slotInfo.x,slotInfo.z,slotInfo.yaw]=closest
+}
 if(slotInfo&&walkable(slotInfo.x,slotInfo.z)){
  ;({x,z,t,yaw,pitch,stowed}=slotInfo)
  targetYaw=yaw;targetPitch=pitch;drag.value=slotInfo.drag
@@ -1751,12 +1829,13 @@ function openTrip(){
 }
 tripBtn.onclick=openTrip
 function updateTrip(){
+ discoverTravel()
  tripBtn.disabled=state!=='ready'
  if(state==='ready'&&t>nextSave)saveTrip()
  if((windingIn||reel)&&t>nextClick){fx('click');nextClick=t+.14}
  const tip=state==='fight'?'Line '+Math.round(condition)+'% · '+Math.floor(t-fightAt)+'s':
  guideOn?({ready:atCamp()?'Trip · Rest until dawn':atStore()?'Tackle · Browse the counter':radiusAt(x,z)>1.45?'Follow the trail · Open Map for directions':stowed?'Equip your rod to fish':!catches.length?'Aim at ripples · Hold to cast, release to throw':'',
  wait:windingIn?'Tap to pause · Watch for a strike':'Tap to retrieve slowly and attract fish',bite:'Strike now!',net:'Tap to net your fish'})[state]:''
- tripStatus.hidden=!tip
+ tripStatus.hidden=diving||!tip
  if(tip&&tripStatus.textContent!==tip)tripStatus.textContent=tip
 }
