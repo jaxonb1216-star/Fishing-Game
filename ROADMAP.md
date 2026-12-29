@@ -46,3 +46,7 @@ Build connected roads, a drivable ute, campsites and remote waters. Add tent pla
 
 Run the movement, fishing, retrieval, camera, journal and save tests after every batch. Check PC and real iPad performance separately. Before a public build, provide installation and offline caching, save backup and restore, asset credits and regression results. The larger Gippsland open world, vehicles and installable app remain planned.
 
+
+## Web app milestone
+
+GitHub Pages deployment, standalone app manifest, home-screen icons and versioned offline cache. Confirm installation and storage behaviour on a physical iPad before claiming iPad validation. Save transfer between devices remains planned.

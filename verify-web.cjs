@@ -1,0 +1,34 @@
+const {chromium}=require('playwright'),http=require('node:http'),fs=require('node:fs')
+const server=http.createServer((req,res)=>{
+ const name=new URL(req.url,'http://localhost').pathname.slice('/Fishing-Game/'.length)||'index.html'
+ if(!/^[a-z0-9.-]+$/i.test(name)||!fs.existsSync(name)){res.writeHead(404);return res.end()}
+ res.setHeader('Content-Type',name.endsWith('.js')?'application/javascript':name.endsWith('.png')?'image/png':name.endsWith('.webmanifest')?'application/manifest+json':'text/html')
+ fs.createReadStream(name).pipe(res)
+})
+;(async()=>{
+ const browser=await chromium.launchPersistentContext('',{channel:'chrome',headless:true})
+ try{
+ let url='https://jaxonb1216-star.github.io/Fishing-Game/'
+ if(!process.argv.includes('--live')){
+  await new Promise(ok=>server.listen(0,'127.0.0.1',ok))
+  url='http://127.0.0.1:'+server.address().port+'/Fishing-Game/'
+ }
+ const page=await browser.newPage()
+ page.on('pageerror',e=>console.error(e.message))
+ page.on('console',m=>{if(m.type()==='error'||m.type()==='warning')console.log(m.text().slice(0,140))})
+ const response=await page.goto(url)
+ if(!response.ok())throw Error('HTTP '+response.status())
+ await page.waitForFunction(()=>navigator.serviceWorker.controller&&document.querySelector('canvas')&&document.getElementById('clock').textContent.length>0,null,{timeout:20000})
+ const session=await page.context().newCDPSession(page)
+ const result=await session.send('Page.getInstallabilityErrors')
+ console.log('Installability',result)
+ if(result.installabilityErrors.length)throw Error('Not installable')
+ await page.context().setOffline(true)
+ await page.reload()
+ await page.waitForFunction(()=>document.getElementById('clock').textContent.length>0)
+ await page.click('#viewBtn')
+ if(await page.getAttribute('#viewBtn','aria-checked')!=='true')throw Error('Offline input failed')
+ console.log('PASS offline reload and third-person switch',url)
+ }finally{await browser.close();server.close()}
+})()
+

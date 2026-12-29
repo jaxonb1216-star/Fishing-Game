@@ -31,3 +31,9 @@ With Playwright available to Node and Chrome installed, run node verify.cjs. It 
 The underwater view follows the nearest investigating fish. The active bait, time of day, wind, rain and water temperature affect feeding. To preview the chase in development, append chase.part to a copy of index.html in the same directory.
 
 Project repository [Fishing-Game](https://github.com/jaxonb1216-star/Fishing-Game)
+
+## Install the web app
+
+Open [Fish Hunt 2027](https://jaxonb1216-star.github.io/Fishing-Game/) online first. On iPad, use Safari, Share, Add to Home Screen and choose Open as Web App if offered. On desktop Chrome or Edge, use the install option in the address bar or browser menu. Open the installed game online once to cache it. Close all game windows and reopen online to pick up updates. Saves are local to the browser and origin. A fresh installation may have separate storage. There is no cloud sync.
+
+After testing and pushing main, run node publish.cjs to update the gh-pages branch. With Chrome and Playwright available run node verify-web.cjs locally, then node verify-web.cjs --live to test the deployment.
