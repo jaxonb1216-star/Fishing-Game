@@ -22,6 +22,14 @@ castTest();pullBack()
 castTest();tick(18);check(state==='wait','float');pullBack()
 castTest();tick(18);diveBtn.click();tick(4)
 check(diving&&swimmers.some(f=>f.mode==='chase'),'chase')
+for(let i=0;i<4;i++){
+ kit.selected.Bait=i;tick()
+ check(baits[i].visible&&baits.filter(o=>o.visible).length===1,'bait model')
+}
+kit.selected.Bait=0
+const oldPhase=uniforms.wavePhase.value
+t+=7200;start+=7200;tick()
+check(uniforms.wavePhase.value-oldPhase<.04,'water phase')
 for(let i=0;i<350&&state==='wait';i++)tick()
 check(state==='bite'&&feeding.model.name===hook.name,'hook')
 press();tick(3);pullBack()
@@ -43,4 +51,5 @@ photoStore(false,id).then(data=>{
  document.title='PASS weather, view, retrieval, reel, underwater bite, journal and IndexedDB'
 }).catch(e=>document.title='FAIL '+e.message)
 </script>
+
 

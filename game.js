@@ -18,7 +18,7 @@ function mesh(g,c,parent=scene){
 }
 const sphere=new T.SphereGeometry(1,24,16),box=new T.BoxGeometry()
 function put(g,c,x,y,z,a,b,d,parent){let m=mesh(g,c,parent);m.position.set(x,y,z);m.scale.set(a,b,d);return m}
-const uniforms={wind:{value:1},overcast:{value:0},light:{value:new V()},time:{value:0},day:{value:1},mirror:{value:null}}
+const uniforms={drift:{value:0},wavePhase:{value:0},wind:{value:1},overcast:{value:0},light:{value:new V()},time:{value:0},day:{value:1},mirror:{value:null}}
 const sky=mesh(new T.BoxGeometry(344,344,344),new T.ShaderMaterial({uniforms,side:T.BackSide,vertexShader:`
 varying vec3 dir;
 void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`
@@ -28,12 +28,12 @@ float rnd(vec2 p){return fract(sin(dot(p,vec2(43.1,81.7)))*4732.9);}
 float haze(vec2 p){
 vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
 return mix(mix(rnd(i),rnd(i+vec2(1,0)),f.x),mix(rnd(i+vec2(0,1)),rnd(i+1.),f.x),f.y);}
-uniform float time,overcast,wind;
+uniform float time,overcast,wind,drift;
 void main(){
 vec3 d=normalize(dir);float h=max(0.,d.y),r=distance(d,light);
 vec3 c=mix(vec3(1.,.79,.54),vec3(.13,.50,.72),1.-exp(-h*4.));
 
-vec2 q=d.xz/(h+.045)*vec2(1.1,2.)+time*.009*wind;
+vec2 q=d.xz/(h+.045)*vec2(1.1,2.)+drift;
 float cloud=haze(q)*.56+haze(q*2.2)*.26+haze(q*5.)*.13+haze(q*12.)*.05;
 c=mix(c,vec3(1.,.941,.844),smoothstep(.48,.75,cloud)*smoothstep(.03,.24,h)*.77);
 c+=vec3(1.,.61,.22)*(.39*exp(-r*3.)+.62*exp(-r*16.))+vec3(1.)*(1.-smoothstep(.019,.021,r));
@@ -49,12 +49,12 @@ uniforms.mirror.value=rt.texture
 const water=mesh(new T.PlaneGeometry(300,300),new T.ShaderMaterial({uniforms,vertexShader:`
 varying vec3 p;varying vec4 screen;
 void main(){p=(modelMatrix*vec4(position,1.)).xyz;screen=gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,fragmentShader:`
-uniform float time,day,wind;uniform sampler2D mirror;uniform vec3 light;varying vec3 p;varying vec4 screen;
+uniform float time,day,wind,wavePhase;uniform sampler2D mirror;uniform vec3 light;varying vec3 p;varying vec4 screen;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.54);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
 void main(){
 vec3 eye=normalize(cameraPosition-p);vec2 q=p.xz*vec2(1.55,8.5);
-float slow=time*(.37+.035*wind);
+float slow=wavePhase;
 float swell=sin(q.y*.54+sin(q.x*.85)+slow)*.13+sin(q.y*.81-q.x*.7-slow*.77)*.085;
 float n=noise(q+vec2(.055*sin(slow),.38*cos(slow)))-.5;
 n+=.42*(noise(q*2.3+vec2(.065*cos(slow*.72),.48*sin(slow*1.34)))-.5);
@@ -287,7 +287,11 @@ function appetite(f,hour){
  const species=f.school.index,trait=traits[species]
  const daylight=sin((hour-6)*PI/12)
  const activity=species===0?1-.26*daylight:species===1?1.2-.47*Math.abs(daylight):.95+.28*daylight
- return activity*equipped('Bait').appeal[species]*(1+rainAmount*(species===1?.23:-.11))
+ const ideal=[19,13,16][species]
+ const temperature=clamp(1.12-Math.abs(ideal-lakeTemp)*.047,.75,1.12)
+ const chop=clamp((windKph-9)/16,0,1)
+ const visibility=kit.selected.Bait%2===1?1-.12*chop:1+.08*chop
+ return activity*temperature*visibility*equipped('Bait').appeal[species]*(1+rainAmount*(species===1?.23:-.11))
 }
 function feed(dt,hour){
  const lure=state==='wait'?landingPoint(angle,dist):null
@@ -299,7 +303,7 @@ function feed(dt,hour){
   let speed=trait.speed*.7
   const cycle=(t+f.i*5+s.index*2)%18
   f.mode='school'
-  if(f.i===2&&cycle<6){
+  if(f.i===2&&cycle<6+rainAmount*3){
    goal.set(s.sx+1.65,.016,s.sz-.94)
    f.mode='cover'
   }else if(f.i===1&&s.index!==0&&cycle<8){
@@ -954,7 +958,7 @@ blades.receiveShadow=true;scene.add(blades)
 const drops=new T.BufferAttribute(new Float32Array(850*6),3)
 const rain=new T.LineSegments(new T.BufferGeometry().setAttribute('position',drops),new T.LineBasicMaterial({color:0xe4f9ff,transparent:true,opacity:.35,depthWrite:false}))
 rain.frustumCulled=false;scene.add(rain)
-let rainAmount=0
+let rainAmount=0,lakeTemp=16,windKph=8
 function updateWeather(hr,day,dt){
  const front=.5-.5*cos(t*.024),cloud=front*.9
  rainAmount=clamp((front-.73)*4,0,1)
@@ -967,9 +971,11 @@ function updateWeather(hr,day,dt){
  conditions.textContent=rainAmount>.05?'Rain showers':front>.35?'Cloudy':day<.45?'Clear night':'Mostly clear'
  windText.textContent=dir+' · '+Math.round(speed)+' km/h'
  gust.textContent=Math.round(speed*1.42)+' km/h'
- waterTemp.textContent=Math.round(16+2*sin((hr-10)*PI/12))+'°C'
+ lakeTemp=16+2*sin((hr-10)*PI/12)-front*.8;windKph=speed
+ waterTemp.textContent=Math.round(lakeTemp)+'°C'
  visibilityText.textContent=rainAmount>.1?'Reduced':front>.35?'Moderate':'Good'
  uniforms.overcast.value=cloud;uniforms.wind.value=speed/9
+ uniforms.wavePhase.value+=dt*(.37+.035*speed/9);uniforms.drift.value+=dt*.009*speed/9
  sun.intensity*=1-cloud*.88;ambient.intensity*=1-cloud*.21
  scene.fog.color.lerp(new T.Color(0x98b5c0).multiplyScalar(day),cloud)
  scene.fog.density=.012+.009*cloud+.01*rainAmount
@@ -1044,9 +1050,17 @@ for(const f of swimmers){
  f.model.scale.setScalar(f.lengthCm/232)
 }
 const lureModel=new T.Group();depthScene.add(lureModel)
-put(sphere,0xff9c21,0,0,0,.027,.071,.022,lureModel)
+const baits=catalog.Bait.map(()=>{const model=new T.Group();lureModel.add(model);return model})
+for(let i=0;i<13;i++)put(sphere,i%2?0xb85541:0xcc7259,0,.037-i*.009,0,.015,.012,.015,baits[0])
+put(sphere,trim,0,.012,0,.032,.068,.008,baits[1])
+put(sphere,0xff4717,0,-.047,0,.021,.019,.021,baits[1])
+for(let i=0;i<3;i++)put(sphere,0xffcd37,.016*sin(i*2),.018-i*.027,0,.024,.022,.021,baits[2])
+put(sphere,alloy,0,0,0,.081,.027,.023,baits[3])
+put(weedGeo,0xf9ac49,.085,0,0,1,.061,.42,baits[3]).rotation.z=PI/2
+for(let side of [-1,1])put(sphere,0x101720,-.048,.007,side*.019,.007,.007,.007,baits[3])
 put(tube,0xe7ebdc,0,.85,0,.002,1.7,.002,lureModel)
 mesh(new T.TorusGeometry(.022,.003,6,18,PI*1.4),graphite,lureModel).position.y=-.076
+let chaseDirection=1
 const motes=new T.BufferGeometry()
 motes.setAttribute('position',new T.Float32BufferAttribute(Array.from({length:2800},()=>[R()*40-20,-R()*2.5,R()*48-40]).flat(),3))
 const dust=new T.Points(motes,new T.PointsMaterial({color:0xc8f8dc,size:.009,opacity:.6,transparent:true}))
@@ -1056,20 +1070,28 @@ function movePrey(dt){
   const p=s.prey,f=swimmers.find(f=>f.school===s&&f.i===1)
   const escape=p.clone().sub(f.position),a=t*.96+s.sz
   const goal=new V(s.sx+1.67*cos(a),.016,s.sz+1.28*sin(a))
-  if(escape.length()<.75&&f.mode==='hunt')goal.addScaledVector(escape.normalize(),1.3)
+  if(escape.length()<.98&&f.mode==='hunt')goal.addScaledVector(escape.normalize(),1.7)
   p.lerp(goal,1-Math.exp(-dt*2.8))
  }
 }
 function renderDepth(day){
  const idle=state==='ready',fight=state==='fight',focus=idle?schools[1]:castSchool
  const center=idle?new V(focus.sx,-1.15,focus.sz):new V(bob.position.x,-1.17,bob.position.z)
+ let approaching=null,nearest=Infinity
+ for(const f of swimmers){
+  if(f.mode!=='chase')continue
+  const gap=Math.hypot(f.position.x-center.x,f.position.z-center.z)
+  if(gap<nearest){nearest=gap;approaching=f}
+ }
+ if(approaching&&nearest>.12)chaseDirection=Math.atan2(approaching.position.x-center.x,approaching.position.z-center.z)
  for(const f of swimmers){
   const o=f.model,linked=f===feeding&&(fight||state==='bite')
   o.position.copy(f.position);o.position.y=f.mode==='cover'?-1.88:-1.15+.10*sin(f.phase*2)
   o.rotation.y=f.shadow.rotation.z+.08*sin(8*t+f.phase)
-  if(linked){
-   o.position.copy(center);o.position.x-=o.scale.x
-   o.rotation.y=PI+.15*sin(t*11)
+  if(linked||(!idle&&f===approaching&&nearest<o.scale.x)){
+   o.position.copy(center)
+   o.position.x+=sin(chaseDirection)*o.scale.x;o.position.z+=cos(chaseDirection)*o.scale.x
+   o.rotation.y=chaseDirection-PI/2+.08*sin(t*11)
   }
   o.children[7].rotation.y=.08*sin(t*9+f.phase)
  }
@@ -1078,10 +1100,17 @@ function renderDepth(day){
   m.rotation.y=t*.96+s.sz+PI/2
  })
  dust.position.x=.4*sin(t*.35)
- lureModel.visible=!idle;lureModel.position.copy(center);lureModel.rotation.y=t*4
- const orbit=idle?t*.12:.22
+ lureModel.visible=!idle;lureModel.position.copy(center)
+ baits.forEach((b,i)=>b.visible=i===kit.selected.Bait)
+ baits[0].children.forEach((segment,i)=>segment.position.x=.013*sin(i*.61+t*3.5))
+ const orbit=idle?t*.12:chaseDirection-PI/2
+ lureModel.rotation.y=kit.selected.Bait===1?t*5:orbit+.18*sin(t*4)
+ if(state==='wait')hint.textContent=equipped('Bait').name+' · '+(nearest<.52?'Inspecting bait':nearest<3?'Fish approaching':'Waiting for fish')
+ else if(idle)hint.textContent='Redfin school · '+(swimmers.some(f=>f.school===focus&&f.mode==='hunt')?'Hunting minnows':'Patrolling')
+ const reach=idle?0:min(1.5,Number.isFinite(nearest)?nearest:.38)
+ center.x+=sin(chaseDirection)*reach*.36;center.z+=cos(chaseDirection)*reach*.36
  depthCam.aspect=cam.aspect;depthCam.updateProjectionMatrix()
- depthCam.position.copy(center).add(new V(sin(orbit),.07,cos(orbit)).multiplyScalar(idle?2.45:1.52))
+ depthCam.position.copy(center).add(new V(sin(orbit),.07,cos(orbit)).multiplyScalar(idle?2.45:1.07+reach*.71))
  depthCam.lookAt(center)
  underwaterSun.intensity=day*(2.6-rainAmount)
  depthScene.fog.density=.135+rainAmount*.09

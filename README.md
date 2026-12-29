@@ -28,3 +28,4 @@ New catch photos are saved in the browser's IndexedDB. Old records show a field 
 ## Development checks
 
 With Playwright available to Node and Chrome installed, run node verify.cjs. It creates isolated temporary test pages from index.html and the .part suites, checks browser errors, and discards the temporary profile. These tests use simulated input and accelerated time. No physical iPad results are claimed. See ROADMAP.md for milestones.
+The underwater view follows the nearest investigating fish. The active bait, time of day, wind, rain and water temperature affect feeding. To preview the chase in development, append chase.part to a copy of index.html in the same directory.

@@ -1,0 +1,9 @@
+<script>
+const raf=window.requestAnimationFrame
+window.requestAnimationFrame=()=>{}
+const actual=renderer.render.bind(renderer);renderer.render=()=>{}
+const tick=(n=1)=>{while(n--)frame(last+50)}
+tick(5);press();tick(20);release();tick(16);setDive(true);tick(15)
+renderer.render=actual
+window.requestAnimationFrame=fn=>raf(()=>fn(last));frame(last)
+</script>

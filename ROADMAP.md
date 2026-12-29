@@ -10,13 +10,13 @@ The skybox, three mountain ridges, instanced eucalyptus canopy, baked terrain am
 
 The first version shares fish identity and movement between surface and underwater views. Four schools patrol the lake. Predators chase small fish, fish shelter by logs and a redfin can approach the actual lure. Select Dive while waiting for a bite. This is still a simplified simulation with a mostly flat lake bed.
 
-- Next batch: improve lure presentation, predator pursuit, cover behaviour and the underwater camera. Make each bait recognisable, and show what a fish is doing without revealing the catch too early.
-- Then add depth contours, current, spawn habitats, daily feeding cycles and 12 more species. Author fish in Blender, export through fish.py and validate scale and animation in both cameras.
+- Implemented in the second batch — four distinct bait models, a side-on pursuit camera, feeding cues, faster minnow escapes and longer shelter periods in rain.
+- Next add depth contours, current, spawn habitats, daily feeding cycles and 12 more species. Author fish in Blender, export through fish.py and validate scale and animation in both cameras.
 - Finish when players can track one fish from its school through a strike and landing, and different habitats reward different tackle.
 
 ## 2. Dynamic weather and environments — in progress
 
-- Connect water temperature, light, rain, wind and underwater visibility to species-specific feeding. Add distinct weather fronts, sheltered coves, sunset colours and weather audio.
+- Implemented — temperature preferences, time of day, rain and wind effects on feeding. Next add distinct weather fronts, sheltered coves, sunset colours and weather audio.
 - Add quality presets and benchmark the lake, reflections and vegetation on a physical iPad and PC. Optimise foliage and water before expanding the map.
 - Check that target markers and fish remain readable in fog, rain and low light.
 
@@ -45,3 +45,4 @@ Build connected roads, a drivable ute, campsites and remote waters. Add tent pla
 ## Release gates
 
 Run the movement, fishing, retrieval, camera, journal and save tests after every batch. Check PC and real iPad performance separately. Before a public build, provide installation and offline caching, save backup and restore, asset credits and regression results. The larger Gippsland open world, vehicles and installable app remain planned.
+
