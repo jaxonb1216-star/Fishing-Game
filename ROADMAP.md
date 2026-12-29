@@ -6,6 +6,14 @@
 
 This plan combines the original 28-section design, the first-carp story and subsequent playtesting. It uses the published Fernwater build (7f632b5) as its baseline. Checked items describe playable features. Open items describe remaining work. The order below is a suggested way to group updates. The graphics pass has its own section at the end.
 
+## Gippsland Reserve release
+
+- [x] Explore 1 km² with seeded hills and woodland, grass, wildflowers, trails, timber fences, rabbits and birds. Enter the lit tent at South Camp, about 180 metres south of the jetty.
+- [x] Enlarge the original lakes. Walk west to Lake Wattle and Blackwood Dam, linked by fishable Reed Creek. Switch between the reserve map, eastern lake guide and western school locations.
+- [x] Six species populate 45 schools with 135 fish. Session variation changes feeding grounds, with a reliable practice school opposite the jetty.
+- [x] Choose from 30 tackle items. Restore aim for the next cast and begin retrieving idle casts with no fish in pursuit. In Career, earn an extra A$150 for landing fish from any three lakes.
+- [ ] Extend the trail system to new settlements, add wildlife sound and more species, and test performance on a physical iPad.
+
 ## Silver Reach release
 
 This batch advances five milestones. The unchecked items below remain planned.
@@ -13,7 +21,7 @@ This batch advances five milestones. The unchecked items below remain planned.
 - [x] **1** Trip menu with separate Career and Free Roam saves, optional tips, manual saving, automatic saving and a campsite where you can rest until morning. Free Roam uses the existing browser save.
 - [x] **2** Stow the rod, follow the line through five guides, pause or resume a slow retrieve and finish quickly. Fight time, rarity, rig and line appear in new journal entries. Timber and high tension wear the line during a fight.
 - [x] **3** A moving lure attracts a second fish from nearby schools. Silver Reach adds three schools and a north track from Fernwater.
-- [x] **4** The South Camp counter and Tackle menu sell lines and rigs. Career starts with A$250 and pays first-catch and discovery bonuses.
+- [x] **4** The jetty counter and Tackle menu sell lines and rigs. Career starts with A$250 and pays first-catch and discovery bonuses.
 - [x] **10** Stow and Trip buttons, keyboard shortcuts, contextual tips, line condition display and adjustable sound effects for casts, bites, reeling and landings.
 
 ## At a glance
@@ -21,8 +29,8 @@ This batch advances five milestones. The unchecked items below remain planned.
 | Area | Playable today | Next milestone |
 |---|---|---|
 | Fishing | Aim, charge, cast, strike, fight, net, release and photograph | Physical snags, adjustable depth and catch choices |
-| Ecosystem | 6 of 15 species, 30 fish in ten schools, underwater camera | Connect river, creek and estuary habitats to the other nine species |
-| World | Three lakes, jetty, signed trails, South Camp and tackle counter | Riverside camp, first town, winding river and discoverable waypoints |
+| Ecosystem | 6 of 15 species, 135 fish in 45 schools, underwater camera | Connect river, creek and estuary habitats to the other nine species |
+| World | Five lakes, creek, 1 km² reserve, South Camp and tackle counter | Riverside camp, first town, winding river and discoverable waypoints |
 | Progress | Two saved modes, career bonuses, gear purchases, records and photos | Save transfer, tutorial and achievements |
 | Transport | Walk and run in first or third person | Old ute, bike, kayak, boat ramp and dealerships |
 | Life around fishing | Weather, day and night, journal | Camping, residents, events, homes, aquarium and trophy room |
@@ -32,7 +40,7 @@ This batch advances five milestones. The unchecked items below remain planned.
 
 **Player goal** — Start a trip, learn the basics or skip ahead, and return to the same place later.
 
-- [x] Free Roam opens on Gumtree Jetty. All three lakes can be fished immediately. Purchases, balance, catches, photos and graphics settings persist locally.
+- [x] Free Roam opens on Gumtree Jetty. All five lakes can be fished immediately. Purchases, balance, catches, photos and graphics settings persist locally.
 - [ ] Add a main menu with New Game, Continue, mode and save selection, settings, controls and a clear loading indicator.
 - [ ] **Career** begins at a riverside campsite with an older Australian ute, tent and camping supplies, a decent rod, spinning reel, basic line, tackle box, hooks, sinkers, floats, worms, soft plastics, other bait and lures, and a landing net.
 - [ ] **Free Roam** allows relaxed exploration and fishing without required objectives. Give it independent save slots. Preserve the existing sandbox as an importable save.
@@ -85,7 +93,7 @@ The first six locations are live. The remaining habitats are proposed game place
 
 ## 4. Tackle, the town shop and career economy
 
-- [x] Tackle menu with three rods, three spinning reels and four reusable bait or lure choices. Rods change range and flexibility, reels change retrieval speed, and fish react differently to worms, spinners, sweetcorn and silver minnows.
+- [x] Tackle menu with five rods, five spinning reels, five line options, five rigs and ten reusable bait or lure choices. Rods change range and flexibility, reels change retrieval speed, and fish react differently to worms, spinners, sweetcorn and silver minnows.
 - [ ] Build **Gippsland Bait & Tackle** as a walk-in store. Add a shopkeeper who recognises milestones, shelf browsing, comparisons, quantities, cart total, checkout and leave. Preserve the quick shop and share one inventory with the physical store.
 - [ ] Add baitcasting reels, selectable line strengths, hooks, sinkers, floats, soft plastics, hard-body lures, spinnerbaits, simulated live bait, nets of different sizes, spare tackle boxes and a fish finder. Organise, save and upgrade compatible rigs.
 - [ ] Decide whether consumable packs belong only in Career. Keep existing purchases usable.

@@ -1,16 +1,20 @@
-# Fish Hunt 2027 • First playable build
+# Fish Hunt 2027 • Gippsland Reserve
 
-Open index.html in Chrome or Edge with WebGL enabled. No server or install needed. Keep three.js, fish.js and game.js next to index.html.
+Open index.html in Chrome or Edge with WebGL enabled. No server or install needed. Keep three.js, fish.js, world.js and game.js next to index.html.
 
 Hold the right mouse button and drag to look around. Hold left on the river or the cast button to charge, then release to cast. Quick taps do not cast. Left-click a bite and hold left to reel. During a fight scroll up to tighten drag or down to loosen it. Shift-scroll zooms. Walk with WASD relative to the camera. Hold S to back off the jetty onto the trail. Hold Shift to run and press V to switch views. On touchscreens use the left joystick, Run and camera buttons. Drag the scene to look. Movement pauses from charging through landing. Retrieve or release to walk again. Choose a worm or spinner. Hold the cast button or Space for power and release. Strike within three seconds of a bite. Reel in bursts, releasing before tension reaches 100%. Higher drag increases speed and tension. When the net appears, release the reel and click again or press Space to scoop. Photo downloads a PNG. Journal data stays in the browser profile and may be lost when clearing browser data or moving the game.
 
-## Silver Reach update
+## Gippsland Reserve
 
-Walk east from Gumtree Bend to Fernwater, then take the north track to Silver Reach. Thirty fish patrol ten schools across the three lakes. Press M to see the routes and species.
+Explore a 1 km × 1 km reserve on foot. H stows your rod. Walk south from Gumtree Jetty along the dirt path. Take the western fork for Lake Wattle, Reed Creek and Blackwood Dam. Stay on the main track to reach South Camp about 180 m south of the jetty. Walk through the open north side of the tent. Inside, the camera switches to first person until you exit. Open Trip near the tent to rest until 07:00.
 
-After splashdown, click or tap Reel slowly to draw fish towards the moving lure. Tap again to pause. F starts a slow retrieve and a second F finishes quickly. During a fight F abandons the fish. Steer away from submerged timber and ease off when tension rises. Line condition resets on each cast. Use H or Stow between casts to put the rod away.
+Walk east from Gumtree Bend to Fernwater, then take the north track to Silver Reach. Press M or Map for the reserve, lake guide or West lakes view. The five lakes and creek support 135 fish across 45 schools. School positions vary when loading the game. The jetty school stays in place for practice.
 
-Use P or Trip between casts to save, change modes, adjust effects and toggle tips. Free Roam keeps the old save. Career starts at South Camp with A$250, an extra A$100 for the first catch and A$50 for each subsequent new species. Rest at the tent to advance to 07:00. Press E at the tackle counter or open Tackle anywhere to equip line and rigs. Each mode autosaves locally. Reloading resumes on land with a fresh cast.
+Tackle offers five rods, five reels, five line choices, five rigs and ten baits. Bread, worms and spinners are free. Try a cicada near the surface or a yabby with a bottom rig. Fine mono improves fish interest with less protection from abrasion. Career pays a one-time A$150 for catches from any three different lakes in this update. The creek counts separately from the lakes.
+
+The camera restores your aim after a retrieve, missed strike or release. If no fish investigates for 18 seconds, an unattended cast begins a slow retrieve. An intentional pause keeps the bait in place. After splashdown, click or tap Reel slowly to draw fish towards the moving lure. Tap again to pause. F starts a slow retrieve and a second F finishes quickly. During a fight F abandons the fish. Steer away from submerged timber and ease off when tension rises. Line condition resets on each cast. Use H or Stow between casts to put the rod away.
+
+Use P or Trip between casts to save, change modes, adjust effects and toggle tips. Free Roam keeps the old save. Career starts at South Camp with A$250, an extra A$100 for the first catch and A$50 for each subsequent new species. Press E at the tackle counter near the jetty or open Tackle anywhere to equip line and rigs. Each mode autosaves locally. Reloading resumes on land with a fresh cast.
 
 River fish.blend and fish.glb were generated with fish.py in Blender 5.3. The game reads the same geometry from fish.js and adds procedural shading. Three.js r160 is bundled under the MIT license in THREE-LICENSE.txt. Other models and scenery were created for this project.
 Camera controls — right-drag, swipe or use arrow keys to look. Scroll, pinch or use + and - to zoom. R centres the view or tracks the active float. Dragging disengages tracking. Casting is limited to the open water ahead.
