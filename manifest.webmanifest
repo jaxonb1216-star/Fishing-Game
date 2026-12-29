@@ -1,0 +1,16 @@
+{
+  "name": "Fish Hunt 2027",
+  "short_name": "Fish Hunt",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#102d32",
+  "theme_color": "#102d32",
+  "description": "Explore Gumtree Bend, fish the lake and keep a photo journal.",
+  "icons": [
+    {"src":"icon-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"icon-512.png","sizes":"512x512","type":"image/png"},
+    {"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ]
+}
