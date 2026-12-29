@@ -1,5 +1,5 @@
 const prefix='fish-hunt-2027-'+self.registration.scope+'-'
-const cacheName=prefix+'562c8556eacf7982bb9b1b8e8c11293f9e7741c9'
+const cacheName=prefix+'9ac187517183472992dfbac4203aecfbbda3fa67'
 const files=['./','index.html','game.js','fish.js','three.js','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png','THREE-LICENSE.txt']
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(cacheName)
