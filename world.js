@@ -3,11 +3,12 @@ const campZ=184
 const tracks=[
  [[0,6],[0,19],[-8,40],[-6,57],[9,82],[13,104],[0,133],[-6,152],[0,170],[0,182]],
  [[-6,57],[-80,90],[-157,72],[-238,120],[-307,204],[-264,291],[-138,335],[0,309],[0,184]],
- [[13,104],[90,90],[160,132],[220,194],[295,181],[372,82],[330,-65],[262,-154],[165,-206],[38,-176],[38,-50]],
- [[38,-176],[-95,-230],[-221,-194],[-287,-100],[-238,120]],
+ [[13,104],[90,90],[160,132],[220,194],[295,181],[372,82],[330,-65],[262,-154],[165,-206],[82,-197],[38,-176],[38,-50]],
+ [[38,-176],[-95,-230],[-221,-194],[-287,-100],[-406,-102],[-416,23],[-238,120]],
  [[0,309],[90,384],[210,409],[295,181]],
- [[-6,57],[-36,32],[-68,16],[-88,-1],[-114,-2],[-166,-13],[-207,-6],[-236,-5],[-257,11]],
- [[-166,-13],[-166,-36]],
+ [[-6,57],[-36,32],[-68,16],[-124,7],[-161,-2],[-210,-12],[-257,-13],[-303,-1],[-345,-6],[-382,11]],
+ [[-257,-13],[-257,-36]],
+ [[18,-16],[145,-16]],[[158,-32],[158,-164]],[[90,90],[100,35],[114,-16]],
  [[-287,-100],[-402,-184],[-418,-302],[-323,-399],[-95,-230]]
 ]
 const paths=tracks.flatMap(route=>route.slice(1).map(([b,d],i)=>{
@@ -53,7 +54,7 @@ function blockedField(a,b){
 function makeCountryside(){
  const earth=new T.MeshLambertMaterial({vertexColors:true,map:maps.earth})
  for(let bx=-720;bx<720;bx+=120)for(let bz=-720;bz<720;bz+=120){
-  const step=bx<0&&bx>=-360&&bz===-120?120:60
+  const step=bx===120&&(bz===-120||bz===-240||bz===0)?180:bx<0&&bx>=-480&&bz===-120?120:60
   const geo=new T.PlaneGeometry(120,120,step,step)
   geo.rotateX(-PI/2);geo.translate(bx+60,0,bz+60)
   const {position:p,uv}=geo.attributes,shade=[]
@@ -62,13 +63,16 @@ function makeCountryside(){
    p.setY(i,bankHeight(a,b));uv.setXY(i,a*.4,b*.4)
    const c=new T.Color(0xb5a659).lerp(new T.Color(0x526539),clamp(.48+.26*bushDensity(a,b),0,1))
    c.multiplyScalar(.93+.06*sin(.41*a+.15*b))
-   if(a< -34&&radiusAt(a,b)<1.09)c.setHex(radiusAt(a,b)<1?0x907653:0xb59e6b)
+   if((a< -34||a>90)&&radiusAt(a,b)<1.09)c.setHex(radiusAt(a,b)<1?0x907653:0xb59e6b)
    shade.push(c.r,c.g,c.b)
   }
   const idx=[]
   for(let i=0;i<geo.index.count;i+=3){
    const v=geo.index.array.subarray(i,i+3)
-   if(!v.every(k=>Math.abs(p.getX(k)-11)<=45&&Math.abs(p.getZ(k)+16)<=36))idx.push(...v)
+   const first=v[0],a=p.getX(first),b=p.getZ(first)
+   if(Math.abs(a-11)<48&&Math.abs(b+16)<39&&v.every(k=>Math.abs(p.getX(k)-11)<=45&&Math.abs(p.getZ(k)+16)<=36))continue
+   if((a< -80||a>100)&&radiusAt(a,b)<.91)continue
+   idx.push(...v)
   }
   geo.setIndex(idx);geo.setAttribute('color',new T.Float32BufferAttribute(shade,3));geo.computeVertexNormals()
   mesh(geo,earth).receiveShadow=true
@@ -113,7 +117,7 @@ function makeCountryside(){
  trailMarker(15,103,PI,'CAMP  88 m')
  trailMarker(2,170,PI,'SOUTH CAMP')
  trailMarker(-2,168,0,'LAKES  175 m')
- trailMarker(40,-57,0,'RIDGE WALK')
+ trailMarker(160,-116,0,'RIDGE WALK')
  scene.add(sun.target)
 }
 function buildPaddocks(){
@@ -142,7 +146,11 @@ function buildTent(){
  const home=new T.Group();home.position.set(0,ground(0,campZ),campZ);scene.add(home)
  const canvas=0xd28b39,trim=0x365448,wood=0x8a5838
  function block(c,a,y,b,w,h,d){
-  const m=put(box,c,a,y,b,w,h,d,home);m.castShadow=m.receiveShadow=true
+  const m=put(box,c,a,y,b,w,h,d,home)
+  if(!c.isMaterial){
+   m.material.map=c===wood?maps.plank:maps.earth;m.material.bumpMap=m.material.map;m.material.bumpScale=.007
+  }
+  m.castShadow=m.receiveShadow=true
   return m
  }
  block(trim,0,.037,0,4.7,.074,5.35)
@@ -270,7 +278,9 @@ function createWildlife(){
  return dt=>{
   flock.forEach(({bird,wings},i)=>{
    const a=t*.22+i*.19,r=17+i%4*3
-   bird.position.set(x+r*cos(a),feet+12+i*.6+1.5*sin(a*2),z+r*sin(a))
+   if(!bird.userData.home||Math.hypot(bird.userData.home.x-x,bird.userData.home.z-z)>85)bird.userData.home={x,z}
+   const origin=bird.userData.home
+   bird.position.set(origin.x+r*cos(a),hills(origin.x,origin.z)+13+i*.6+1.5*sin(a*2),origin.z+r*sin(a))
    bird.rotation.y=PI-a
    wings.forEach((w,k)=>w.rotation.z=(k?1:-1)*(.21+sin(t*10+i)*max(0,cos(a*3))*.75))
   })
@@ -297,9 +307,9 @@ function reserveMap(){
  let svg='<svg viewBox="-530 -530 1060 1060" aria-label="One kilometre reserve"><rect x="-500" y="-500" width="1000" height="1000" fill="#bcc58a"/>'
  for(let a=-475;a<500;a+=50)for(let b=-475;b<500;b+=50)if(bushDensity(a,b)>.25)svg+='<circle cx="'+a+'" cy="'+b+'" r="34" fill="#657f50" opacity=".6"/>'
  for(const route of tracks)svg+='<polyline fill="none" stroke="#80542e" stroke-width="7" points="'+route.map(p=>p.join(',')).join(' ')+'"/>'
- svg+='<path d="M-187 -48 Q-175 -54 -167 -48 T-147 -48" stroke="#135c76" stroke-width="14" fill="none"/>'
+ svg+='<path d="M-307 -48 Q-278 -59 -257 -48 T-206 -48" stroke="#135c76" stroke-width="14" fill="none"/>'
  for(const l of lakes)svg+='<ellipse fill="#135c76" cx="'+l.cx+'" cy="'+l.cz+'" rx="'+l.rx+'" ry="'+l.rz+'"/>'
- for(const [a,b,name] of [[-286,-105,'West lakes'],[5,-79,'Jetty'],[-97,230,'South Camp'],[-400,-340,'Bush trail'],[206,46,'Paddocks'],[372,-425,'N ↑'],[-458,463,'1 km × 1 km']]){
+ for(const [a,b,name] of [[-350,-110,'West lakes'],[-36,-76,'Jetty'],[98,-211,'Silver Reach'],[202,-38,'Fernwater'],[-97,230,'South Camp'],[-400,-340,'Bush trail'],[206,46,'Paddocks'],[372,-425,'N ↑'],[-458,463,'1 km × 1 km']]){
   svg+='<text style="font:bold 35px system-ui;fill:#182f25;paint-order:stroke;stroke:#eee4bb;stroke-width:5" x="'+a+'" y="'+b+'">'+name+'</text>'
  }
  return svg+'<rect x="-9" y="176" width="18" height="18" fill="#b65423"/><path transform="translate('+x+' '+z+') rotate('+yaw*180/PI+')" d="M0 -29L19 22L0 11L-19 22Z" stroke="#20302c" stroke-width="5" fill="#ffda45"/></svg>'
@@ -323,7 +333,8 @@ function populateWaters(spots){
    spots.push([l.cx+l.rx*cos(angle)*r,l.cz+l.rz*sin(angle)*r,Math.floor(R()*6)])
   }
  }
- for(const a of [-176,-167,-158])spots.push([a+R()-.5,creekZ(a)+R()-.5,R()<.5?1:5])
+ for(const a of [-294,-275,-257,-236,-220])spots.push([a+R()-.5,creekZ(a)+R()-.5,R()<.5?1:5])
+ for(const p of spots)if(p[0]>22){p[0]+=120;if(p[1]< -34)p[1]-=128}
  return spots
 }
 function sameWater(a,b,c,d){
@@ -339,13 +350,24 @@ function localSchool(){
  return schools.reduce((best,s)=>(s.sx-x)**2+(s.sz-z)**2<(best.sx-x)**2+(best.sz-z)**2?s:best)
 }
 function westernBed(){
- const geo=new T.PlaneGeometry(250,110,250,110)
- geo.rotateX(-PI/2);geo.translate(-160,0,-48)
+ const geo=new T.PlaneGeometry(320,110,320,110)
+ geo.rotateX(-PI/2);geo.translate(-253,0,-48)
  const p=geo.attributes.position
  for(let i=0;i<p.count;i++)p.setY(i,-depthAt(p.getX(i),p.getZ(i)))
  geo.computeVertexNormals()
  const tex=maps.earth.clone();tex.repeat.set(97,44);tex.needsUpdate=true
- mesh(geo,new T.MeshStandardMaterial({color:0x95805b,map:tex}),depthScene)
+ const bottom=mesh(geo,new T.MeshStandardMaterial({color:0x95805b,map:tex}),depthScene)
+ finishBed(bottom.material);lakeBed.add(bottom.clone())
+ for(const l of lakes.slice(1,3)){
+  const g=new T.PlaneGeometry(50,48,100,96)
+  g.rotateX(-PI/2);g.translate(l.cx,0,l.cz)
+  const q=g.attributes.position
+  for(let i=0;i<q.count;i++)q.setY(i,-depthAt(q.getX(i),q.getZ(i)))
+  g.computeVertexNormals()
+  const gravel=maps.earth.clone();gravel.repeat.set(18,18);gravel.needsUpdate=true
+  const bed=mesh(g,new T.MeshStandardMaterial({map:gravel,color:0xa09066}),depthScene)
+  finishBed(bed.material);lakeBed.add(bed.clone())
+ }
  const reeds=fieldPool(trunk,new T.MeshLambertMaterial(),1600)
  const rand=fieldSeed(116,84)
  for(const l of lakes.slice(3))for(let i=0;i<950;i++){
@@ -355,7 +377,243 @@ function westernBed(){
   scatter(reeds,A,.18,B,.03,.63+rand()*.67,.03,rand()*6,0x91954b,rand()*.31)
  }
  trailMarker(-8.2,59,0,'WEST LAKES')
- trailMarker(-87,-2,0,'LAKE WATTLE')
- trailMarker(-208,-6,0,'BLACKWOOD')
- trailMarker(-166,-37,0,'REED CREEK')
+ trailMarker(-159,-5,0,'LAKE WATTLE')
+ trailMarker(-343,-9,0,'BLACKWOOD')
+ trailMarker(-255,-35,0,'REED CREEK')
+}
+function travelMenu(){
+ const panel=document.createElement('div');panel.id='travelPanel'
+ const title=document.createElement('p')
+ title.textContent=state==='ready'?'Quick travel · Visit a place to unlock it':'Quick travel · Finish fishing first'
+ panel.append(title)
+ for(const [name,a,b,heading] of destinations){
+  const btn=document.createElement('button')
+  btn.textContent=name
+  btn.disabled=!visited.has(name)||state!=='ready'||!walkable(a,b)
+  btn.onclick=()=>{
+   if(state!=='ready'||!visited.has(name)||!walkable(a,b))return
+   stopStick();setDive(false);follow=false
+   x=a;z=b;feet=ground(x,z);vertical=0;pace=0
+   yaw=targetYaw=heading;pitch=targetPitch=-.13
+   shop.close();shadowDirty=true;saveTrip()
+   notice='Arrived · '+name;until=t+2.5
+  }
+  panel.append(btn)
+ }
+ shop.querySelector('#chart').before(panel)
+}
+function discoverTravel(){
+ if(state!=='ready')return
+ let location
+ if(atCamp())location='South Camp'
+ else if(atStore())location='Tackle counter'
+ else if(radiusAt(x,z)<1.25||deckAt(x,z))location=lakeFor(x,z).name
+ if(location&&!visited.has(location)){
+  visited.add(location);saveTrip()
+  notice='Quick travel unlocked · '+location;until=t+2.6
+ }
+}
+// Native freshwater wildlife. Local scenes use small, articulated meshes.
+function reserveWildlife(){
+ const pebble=new T.SphereGeometry(1,12,8),bone=new T.CylinderGeometry(.62,1,1,6)
+ function form(group,color,a,b,c,w,h,d,tilt=0){
+  const m=put(pebble,color,a,b,c,w,h,d,group)
+  if(group.parent===scene){m.castShadow=true;m.material.map=maps.earth}
+  m.rotation.x=tilt
+  return m
+ }
+ function joint(parent,c,A,B,r){
+  const m=mesh(bone,c,parent)
+  bridgePart(m,new V(...A),new V(...B),r)
+  return m
+ }
+ function cluster(parent,name){
+  const g=new T.Group();g.name=name;parent.add(g);return g
+ }
+ const cray=cluster(depthScene,'Gippsland spiny crayfish'),claws=[],legs=[]
+ const shell=0x643d2b,rim=0xd5813d,black=0x11171a
+ form(cray,shell,0,.045,0,.045,.041,.083)
+ for(let j=0;j<6;j++){
+  const r=.041-j*.003
+  form(cray,j%2?0x855033:0x70432c,0,.043-j*.003,.061+j*.018,r,r*.74,.019)
+ }
+ for(const side of [-1,1]){
+  form(cray,shell,side*.019,.019,.171,.022,.008,.034).rotation.y=.48*side
+  form(cray,black,side*.025,.073,-.056,.008,.008,.009)
+  joint(cray,rim,[side*.013,.06,-.059],[side*.117,.107,-.262],.0019)
+  for(let j=0;j<6;j++)joint(cray,0xc9904d,[side*.028,.068,-.042+j*.015],[side*.043,.083,-.05+j*.015],.005)
+  for(let j=0;j<4;j++){
+   const leg=cluster(cray,'Walking leg')
+   leg.position.set(side*.024,.033,j*.024-.032)
+   joint(leg,0x955837,[0,0,0],[side*.044,.01,.006],.005)
+   joint(leg,rim,[side*.044,.01,.006],[side*.067,-.031,.014],.0034)
+   legs.push(leg)
+  }
+  const arm=cluster(cray,'Pincer')
+  arm.position.set(side*.034,.043,-.024)
+  joint(arm,shell,[0,0,0],[side*.044,0,-.045],.014)
+  form(arm,0x834427,side*.046,0,-.075,.025,.019,.047)
+  for(const k of [-1,1])joint(arm,k===side?rim:shell,[side*.046+k*.015,0,-.099],[side*.046+k*.008,.006,-.157],.011)
+  claws.push(arm)
+ }
+ const shade=mesh(new T.PlaneGeometry(.48,.54),new T.ShaderMaterial({
+  transparent:true,depthWrite:false,vertexShader:'varying vec2 p;void main(){p=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'varying vec2 p;void main(){gl_FragColor=vec4(.03,.06,.04,.62*exp(-dot(p,p)*20.));}'
+ }),depthScene)
+ shade.rotation.x=-PI/2
+ cray.traverse(o=>{if(o.isMesh){o.material.map=maps.earth;o.material.roughness=.38}})
+ const shrimp=[]
+ for(let i=0;i<5;i++){
+  const body=cluster(depthScene,'Freshwater shrimp')
+  for(let j=0;j<6;j++){
+   const m=form(body,j%2?0xd6d3bc:0xb8b695,0,-j*j*.00022,j*.005,.005-j*.00042,.006-j*.0004,.005)
+   m.material.transparent=true;m.material.opacity=.76;m.material.roughness=.28
+  }
+  form(body,0x8c6748,0,-.0008,.006,.0021,.002,.008)
+  for(const side of [-1,1]){
+   for(let k=0;k<5;k++)joint(body,0xd2be92,[side*.002,-.002,k*.003],[side*.006,-.009,k*.003-.003],.00043)
+   form(body,black,side*.0037,.003,-.003,.0016,.0016,.0016)
+   joint(body,0xe8d7ba,[0,.002,0],[side*.018,.012,-.028],.00048)
+   form(body,0xc1b58b,side*.003,-.006,.029,.004,.001,.006)
+  }
+  shrimp.push(body)
+ }
+ const weed=new T.BufferGeometry(),points=[],uv=[],tri=[]
+ for(let i=0;i<=8;i++){
+  const q=i/8
+  for(const side of [-1,1]){
+   points.push(side*.033*(1-q*q)+.052*q*q,q,sin(q*6)*.028)
+   uv.push((side+1)/2,q)
+  }
+  const n=i*2
+  if(i)tri.push(n-2,n-1,n,n-1,n+1,n)
+ }
+ weed.setAttribute('position',new T.Float32BufferAttribute(points,3));weed.setAttribute('uv',new T.Float32BufferAttribute(uv,2));weed.setIndex(tri);weed.computeVertexNormals()
+ const reedMat=new T.MeshLambertMaterial({side:T.DoubleSide})
+ reedMat.onBeforeCompile=s=>{
+  s.uniforms.flow=uniforms.time
+  s.vertexShader='uniform float flow;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed.x+=.11*position.y*position.y*sin(flow*1.3+instanceMatrix[3].z*2.);')
+ }
+ const blades=new T.InstancedMesh(weed,reedMat,schools.length*112)
+ blades.count=0;depthScene.add(blades)
+ const rand=fieldSeed(175,39)
+ for(const school of schools)for(let i=0;i<14;i++){
+  const r=1.45+rand()*2.8,a=rand()*PI*2
+  const A=school.sx+r*cos(a),B=school.sz+r*sin(a)
+  if(radiusAt(A,B)>.88)continue
+  for(let k=0;k<8;k++)scatter(blades,A+.22*rand(),-.06-depthAt(A,B),B+.21*rand(),.6+rand(),.3+rand()*.71,1,rand()*6,k%2?0x879c47:0x485f27,(rand()-.5)*.78)
+ }
+ const stones=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshLambertMaterial({map:maps.earth}),schools.length*80)
+ stones.count=0;depthScene.add(stones)
+ for(const s of schools)for(let i=0;i<80;i++){
+  const a=s.sx+rand()*4-2,b=s.sz+rand()*4-2,w=.012+rand()**3*.105
+  scatter(stones,a,.008-depthAt(a,b),b,w,w*.54,w*.8,rand()*6,i%2?0x665648:0x99856c)
+ }
+ const ducks=[],roos=[]
+ for(let i=0;i<4;i++){
+  const bird=cluster(scene,'Pacific black duck')
+  form(bird,0x533e2b,0,.073,0,.137,.113,.27)
+  form(bird,0x483022,0,.193,-.133,.078,.143,.073,-.44)
+  form(bird,0x362b24,0,.274,-.182,.091,.085,.097)
+  form(bird,0x6a7073,0,.256,-.299,.054,.018,.084)
+  for(const side of [-1,1]){
+   form(bird,0x956e48,side*.11,.104,.04,.052,.066,.19)
+   form(bird,0x225445,side*.153,.108,.108,.012,.034,.064)
+   form(bird,0xffdf9e,side*.076,.269,-.175,.015,.019,.086)
+   form(bird,black,side*.085,.292,-.21,.01,.01,.01)
+  }
+  joint(bird,0x382820,[0,.08,.15],[0,.17,.36],.075)
+  ducks.push(bird)
+ }
+ for(let i=0;i<3;i++){
+  const roo=cluster(scene,'Swamp wallaby')
+  form(roo,0x6d5843,0,.48,0,.195,.39,.209,-.4)
+  form(roo,0xb0875d,0,.55,-.103,.16,.279,.136,-.4)
+  joint(roo,0x594233,[0,.32,.117],[0,.038,.87],.101)
+  form(roo,0x765841,0,.858,-.189,.117,.139,.148)
+  form(roo,0x302821,0,.819,-.312,.075,.058,.09)
+  for(const s of [-1,1]){
+   form(roo,0x574535,s*.152,.321,.016,.107,.209,.167,.45)
+   joint(roo,0x584435,[s*.15,.238,.082],[s*.15,.05,-.021],.051)
+   form(roo,0x342922,s*.149,.046,-.111,.049,.045,.154)
+   form(roo,0x443931,s*.077,1.012,-.151,.046,.123,.041,.34).rotation.z=-s*.31
+   form(roo,black,s*.091,.884,-.263,.015,.016,.015)
+   joint(roo,0x383027,[s*.123,.687,-.118],[s*.094,.473,-.323],.038)
+  }
+  roos.push(roo)
+ }
+ return {
+  surface(dt){
+   const l=lakeFor(x,z)
+   ducks.forEach((bird,i)=>{
+    bird.visible=l!==stream&&radiusAt(x,z)<1.7
+    if(!bird.visible)return
+    const a=t*.045+i*.26,r=.71-i*.055
+    bird.position.set(l.cx+cos(a)*l.rx*r,.012*sin(t*3+i),l.cz+sin(a)*l.rz*r)
+    bird.rotation.y=Math.atan2(l.rx*sin(a),-l.rz*cos(a))
+   })
+   roos.forEach((o,i)=>{
+    const p=o.position
+    if(!o.visible||!o.userData.placed||Math.hypot(p.x-x,p.z-z)>54){
+     const a=i*2.31+Math.floor(t*.6)
+     p.set(x+20*cos(a),0,z+20*sin(a))
+     o.userData.placed=o.visible=radiusAt(p.x,p.z)>1.3&&!blockedField(p.x,p.z)&&!atCounter(p.x,p.z)&&!inTent(p.x,p.z)
+    }
+    if(!o.visible)return
+    const flee=Math.hypot(p.x-x,p.z-z)<9
+    const a=flee?Math.atan2(p.x-x,p.z-z):i*2+sin(t*.32+i)
+    const speed=flee?5.8:sin(t*.51+i)>.74?1.8:0
+    const A=p.x+dt*speed*sin(a),B=p.z+dt*speed*cos(a)
+    if(radiusAt(A,B)>1.22&&!blockedField(A,B)&&!inTent(A,B)){p.x=A;p.z=B}
+    p.y=ground(p.x,p.z)+(speed?.27*Math.abs(sin(t*7+i)):0)
+    o.rotation.y=PI+a;o.rotation.x=speed?.12*sin(t*14+i):-.27+.22*sin(t+i)
+   })
+  },
+  bottom(center,close){
+   const a=center.x,b=center.z
+   cray.visible=lakeFor(a,b)===stream
+   const X=a+.15*sin(t*.29),Z=b+.07*cos(t*.46)
+   cray.position.set(X,.012-depthAt(X,Z),Z)
+   shade.visible=cray.visible
+   shade.position.set(X,.009-depthAt(X,Z),Z)
+   cray.rotation.y=2.61+sin(t*.31)*.38
+   claws.forEach((m,i)=>m.rotation.y=.17*sin(t*2+i*3))
+   legs.forEach((m,i)=>m.rotation.x=.32*sin(t*5+i*2))
+   shrimp.forEach((o,i)=>{
+    const A=a+.082*sin(t*.78+i*2)+i*.06-.12,B=b+.093*cos(t*.61+i)
+    o.position.set(A,.068+.035*sin(t*2+i)-depthAt(A,B),B)
+    o.rotation.y=t*.66+i
+   })
+   if(close){
+    const focus=cray.visible?cray.position:shrimp[2].position
+    const range=cray.visible?.54:.19
+    depthCam.position.copy(focus).addScaledVector(new V(.46,.49,1),range)
+    depthCam.lookAt(focus.x,focus.y+(cray.visible?.06:0),focus.z)
+    hint.textContent=(cray.visible?cray.name:'Freshwater shrimp')+' · B to follow fish'
+   }
+  }
+ }
+}
+// Use the same moving caustic field on every lake floor, including Reed Creek.
+function finishBed(mat){
+ mat.onBeforeCompile=s=>{
+  s.uniforms.flowTime=uniforms.time
+  s.uniforms.cloudCover=uniforms.overcast
+  s.vertexShader='varying vec3 sediment;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n sediment=(modelMatrix*vec4(position,1.)).xyz;')
+  s.fragmentShader='varying vec3 sediment;uniform float flowTime,cloudCover;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   vec2 q=sediment.xz*5.;
+   float u=flowTime*.46;
+   vec2 curl=q+vec2(sin(.91*q.y+u)+.38*sin(1.74*q.x-u),cos(.75*q.x-u)+.41*sin(1.81*q.y+u));
+   float beam=abs(sin(curl.x+.6*u)+.75*cos(curl.y-u)+.25*sin(dot(curl,vec2(1.8,1.3))));
+   float grain=texture2D(map,sediment.xz*2.35).g;
+   float sandDust=texture2D(map,sediment.zx*5.23).r;
+   float moss=.5+.5*cos(dot(q,vec2(.15,.26))+sin(q.y*.41));
+   diffuseColor.rgb*=mix(vec3(.62,.78,.61),vec3(.94,1.,.92),moss);
+   diffuseColor.rgb*= .53+.32*grain+.22*sandDust+.54*(1.-cloudCover)*exp(-beam*7.);
+   diffuseColor.rgb+=vec3(.076,.11,.093)*exp(-beam*22.)*(1.-cloudCover);
+  `)
+ }
+ mat.needsUpdate=true
+ return mat
 }
