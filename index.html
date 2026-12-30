@@ -152,10 +152,34 @@ summary::-webkit-details-marker{display:none}summary:after{content:"⌄";color:#
 .destination button{margin:3px}
 body.beach :is(#fieldButton,#outdoors),body:not(.beach) #coastAction,body.beach :is(#diveBtn,#bedBtn,#tripBtn,#atlas,#reticle,#tripStatus){display:none!important}
 @media(max-height:600px){nav{max-height:65vh;overflow:auto}#worldsBtn{padding:4px}}
+
+#scoreBtn{position:fixed;left:4%;top:23%;background:#175744;color:#fff3c6;font-size:13px;padding:10px;z-index:3}
+#shop .choiceRow{display:flex;gap:6px;flex-wrap:wrap;margin:9px 0}
+#shop .choiceRow button{padding:10px;font-size:13px}
+
+#routeBtn{position:fixed;left:50%;transform:translateX(-50%);top:18%;padding:8px 12px;background:#193d39e8;font:600 13px system-ui;color:#ffe2a0}
+#shop.atlas #mapScale{float:none;margin:0 6px 0 0}
+#shop.atlas #mapScale,#shop.atlas #westMap{font-size:13px;padding:8px 13px}
+#shop.atlas #chart.wide svg{max-height:42dvh}
+#shop #travelPanel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#travelPanel p{grid-column:1/-1}
+#travelPanel div{display:flex;align-items:stretch;border-radius:10px;overflow:hidden;background:#23494a}
+#shop #travelPanel div button{flex:1;text-align:left;border-radius:0;padding:8px}
+#shop #travelPanel div button:disabled{opacity:.78;background:#273b3c;color:#ddd}
+#travelPanel span{display:block;font-size:11px;font-weight:400;margin-top:3px}
+#travelPanel a{align-self:center;padding:10px;color:#ffe2a0;font-size:12px}
+@media(max-width:510px){#shop #travelPanel{grid-template-columns:1fr}}
+
+#castGauge,#reloadInfo{position:fixed;bottom:24%;left:50%;transform:translateX(-50%);background:#09272ded;color:white;padding:9px 14px;font:700 13px system-ui;text-align:center;border-radius:12px;pointer-events:none}
+#castGauge{width:min(68vw,360px)}
+#castGauge i{position:relative;display:block;height:12px;margin:9px 0 3px;border-radius:8px;background:linear-gradient(90deg,#a88750 37%,#70ebbc 37% 58%,#ed9f59 58%,#ec6252)}
+#castGauge i:after{content:'';position:absolute;left:var(--charge);top:-4px;width:4px;height:20px;background:white;box-shadow:0 1px 4px #142625}
+.scoped #reticle{width:72vmin;box-shadow:0 0 0 150vmax #030a0de8;background:linear-gradient(#0009,#0009) center/1px 100% no-repeat,linear-gradient(#0009,#0009) center/100% 1px no-repeat}
+.scoped footer,.scoped nav,.scoped #reloadInfo{z-index:4}
 </style>
 <header><div><b>FISH HUNT <em>2027</em></b><small id="spot">Gippsland · Gumtree Bend</small></div><details id="weather"><summary><span id="skyIcon"></span><span id="temp"></span><span id="clock"></span></summary><div id="forecast"><small>Lake conditions</small><strong id="conditions"></strong><p>Wind <span id="windText"></span></p><p>Gusts <span id="gust"></span></p><p>Water <span id="waterTemp"></span></p><p>Visibility <span id="visibilityText"></span></p><label for="quality">Graphics</label><select id="quality"><option>Low</option><option>Medium</option><option>High</option><option>Ultra</option></select></div></details><button id="viewBtn" role="switch" aria-checked="false" title="Switch camera (V)">Third person</button><button id="book">Journal</button></header>
 <div id="walkUI"><button id="runBtn" aria-pressed="false">Run</button><div id="stick" aria-label="Movement joystick"><div id="thumb"></div></div></div><nav aria-label="Camera"><button id="plusCam" title="Zoom in (+)">+</button><span id="zoomLevel"></span><button id="minusCam" title="Zoom out (-)">−</button><button id="homeCam" title="Centre camera or track float (R)">Reset</button><button id="diveBtn" aria-pressed="false" title="Underwater camera (U)">Dive</button><button id="bedBtn" hidden title="Lakebed wildlife (B)">Lakebed</button><button id="tripBtn" title="Trips and settings (P)">Trip</button><button id="atlas" title="Lake map (M)">Map</button><button id="worldsBtn">Worlds</button></nav><div id="landing" hidden><span id="rangeText"></span></div><div id="tag"></div><section><div id="fightInfo" hidden>Fish stamina <progress id="stamina" max="1"></progress></div><div id="hint"></div><progress id="bar" max="1"></progress></section>
-<div id="tripStatus" hidden></div><div hidden id="reticle"></div><footer><button id="coastAction">Choose boat</button><button id="fieldButton" hidden>End</button><button id="outdoors" hidden>Outdoors</button><button id="stowBtn" title="Stow or equip rod (H)">Stow</button><button id="tackle">Tackle <em id="wallet"></em></button><button id="bait">Worm</button><button id="act">Hold to cast</button><label id="dragBox">Drag <span id="dragValue"></span> <input id="drag" type="range" min="1" max="10" value="5" style="width:85px"></label><button id="retrieve" hidden title="Reel in and reset (F)">Reel in · F</button><button id="photo" hidden>Photo</button></footer>
-<dialog id="shop"></dialog><dialog id="logbook"></dialog><script src="three.js"></script><script src="fish.js"></script><script src="world.js"></script><script src="expedition.js"></script><script src="transfer.js"></script><script src="coast.js"></script><script src="game.js"></script>
+<div id="tripStatus" hidden></div><div hidden id="reticle"></div><button hidden id="routeBtn" title="Clear guide" onclick="waypoint=null"></button><button id="scoreBtn" hidden></button><div id="castGauge" hidden><span></span><i></i></div><div id="reloadInfo" hidden></div><footer><button id="sellBtn" hidden>Sell</button><button id="scopeBtn" hidden>Scope</button><button id="coastAction">Choose boat</button><button id="fieldButton" hidden>End</button><button id="outdoors" hidden>Outdoors</button><button id="stowBtn" title="Stow or equip rod (H)">Stow</button><button id="tackle">Tackle <em id="wallet"></em></button><button id="bait">Worm</button><button id="act">Hold to cast</button><label id="dragBox">Drag <span id="dragValue"></span> <input id="drag" type="range" min="1" max="10" value="5" style="width:85px"></label><button id="retrieve" hidden title="Reel in and reset (F)">Reel in · F</button><button id="photo" hidden>Photo</button></footer>
+<dialog id="shop"></dialog><dialog id="logbook"></dialog><script src="three.js"></script><script src="fish.js"></script><script src="world.js"></script><script src="expedition.js"></script><script src="transfer.js"></script><script src="coast.js"></script><script src="terrain-pack.js"></script><script src="reserve.js"></script><script src="game.js"></script>
 
 

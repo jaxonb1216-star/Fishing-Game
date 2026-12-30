@@ -4,7 +4,8 @@ const fleet=[
  {name:'Wattle tinny',kind:'boat',cost:210,speed:10,color:0x7ba1a9},
  {name:'Tournament 450',kind:'boat',cost:480,speed:15,color:0xc14335},
  {name:'Paddock ute',kind:'ute',cost:115,speed:13,color:0x89905b},
- {name:'Ridge 4WD',kind:'ute',cost:340,speed:19,color:0xad5230}
+ {name:'Ridge 4WD',kind:'ute',cost:340,speed:19,color:0xad5230},
+ {name:'Bush trail bike',kind:'bike',cost:40,speed:9,color:0xc25a31}
 ]
 const challenges=['Rabbit','Swamp wallaby','Pacific black duck','Magpie','Fallow deer']
 let ride=null,fieldMode='',fieldTarget=null,fieldAnimals=[],deer=[],lastFieldAction=-10
@@ -13,12 +14,13 @@ const fieldKit=[
  {name:'Quiet boots',cost:45,detail:'Deer tolerate closer approaches while you walk.'}
 ]
 function expeditionData(saved){
- return {garage:[],photos:[],harvests:0,kit:[],bucks:0,bestRack:0,...saved}
+ return {garage:[],photos:[],harvests:0,kit:[],bucks:0,bestRack:0,prizes:0,event:null,lastEvent:null,depth:0,meals:3,cargo:0,pitchSite:0,fedUntil:0,...saved}
 }
 function expeditionBalance(){
- return trips.harvests*55+trips.bucks*45-fieldKit.reduce((sum,k)=>sum+(trips.kit.includes(k.name)?k.cost:0),0)+trips.photos.length*25-fleet.reduce((sum,v)=>sum+(trips.garage.includes(v.name)?v.cost:0),0)
+ return trips.prizes+trips.harvests*55+trips.bucks*45-fieldKit.reduce((sum,k)=>sum+(trips.kit.includes(k.name)?k.cost:0),0)+trips.photos.length*25-fleet.reduce((sum,v)=>sum+(trips.garage.includes(v.name)?v.cost:0),0)
 }
 function vehicleModel(v){
+ if(v.kind==='bike')return trailBike()
  const g=new T.Group(),paint=v.color,dark=0x263335,metal=0xb2bdb9
  const wheels=[]
  function block(c,a,b,d,w,h,l){
@@ -128,7 +130,7 @@ function createPaddler(g,paint){
  }}
 }
 function buildHuntingStore(){
- const lodge=new T.Group();scene.add(lodge)
+ const lodge=new T.Group();lodge.userData.fixture=true;scene.add(lodge)
  lodge.position.set(-9,ground(-9,26),26)
  function timber(a,b,d,w,h,l,c=0x966344){
   const m=put(box,c,a,b,d,w,h,l,lodge)
@@ -163,7 +165,7 @@ function buildHuntingStore(){
   obstacles.push([-9+a,25.3,.55],[-9+a,28,.35])
  }
  for(const s of [-1,1])for(let d=-2;d<=2;d+=.5)obstacles.push([-9+s*2.74,26+d,.3])
- trailMarker(-9,23.55,PI,'HUNTING STORE',2.86)
+
 }
 function buildDealers(){
  buildHuntingStore()
@@ -175,10 +177,10 @@ function buildDealers(){
    obstacles.push([a+s*2.72,16+d*2,.35,true])
   }
   put(box,a<0?0x286453:0x9c5436,a,h+3.1,16,6.18,.23,4.88).castShadow=true
-  const display=vehicleModel(v)
+  const display=vehicleModel(v);display.userData.fixture=true
   scene.add(display);display.rotation.y=PI/2;display.position.set(a,h+.23,16)
   obstacles.push([a-1,16,1.36],[a+1,16,1.36])
-  trailMarker(a,13.5,PI,title)
+  trailMarker(a+Math.sign(a)*2.7,13.5,PI,title)
  }
 }
 function dealerAt(){
@@ -188,6 +190,7 @@ function dealerAt(){
 }
 function vehicleClear(v,a,b,heading){
  if(inCoast)return v.kind==='boat'&&Math.abs(a)<110&&b< -5&&b> -125
+ if(v.kind==='ute'&&Math.abs(a)<130&&b>466)return false
  const boat=v.kind==='boat',r=boat&&v===fleet[0]?.54:.97
  for(const side of [-r,0,r])for(const d of [-1.72,0,1.72]){
   const A=a+cos(heading)*side+sin(heading)*d,B=b+sin(heading)*side-cos(heading)*d
@@ -231,6 +234,7 @@ function positionRide(){
  if(!ride)return
  ride.model.position.set(x,ride.v.kind==='boat'?.012*sin(t*2):feet,z)
  ride.model.userData.row?.pose(ride)
+ ride.model.userData.pedal?.()
  if(inCoast){floatBoat();return}
  ride.model.rotation.y=-ride.heading
  ride.model.rotation.z=ride.v.kind==='boat'?.012*sin(t*1.65):0
@@ -244,8 +248,10 @@ function leaveRide(){
   const candidate=options.find(([a,b])=>walkable(a,b)&&!deckAt(a,b))
   if(candidate){safe=candidate;break}
  }
- if(v.kind==='ute'&&walkable(x,z))safe=[x,z]
- scene.remove(model);model.traverse(o=>{if(o.isMesh){o.material.dispose();if(o.geometry.type==='ExtrudeGeometry')o.geometry.dispose()}})
+ const dock=dockNearby()
+ if(dock)safe=dock.slice(1,3)
+ if(v.kind!=='boat'&&walkable(x,z))safe=[x,z]
+ scene.remove(model);model.traverse(o=>{if(o.isMesh){o.material.dispose();if(o.geometry.type==='ExtrudeGeometry'||o.geometry.type==='TorusGeometry')o.geometry.dispose()}})
  ride=null;x=safe[0];z=safe[1];feet=ground(x,z);vertical=0
  if(third!==oldView)toggleView()
  messageField('Vehicle stored · Garage to use again')
@@ -253,9 +259,10 @@ function leaveRide(){
 function drive(dt,f,s){
  const r=ride,v=r.v,enabled=state==='ready'&&stowed&&!diving
  if(!enabled){r.velocity=0;positionRide();return}
- const turn=s*dt*1.98,heading=r.heading+turn
+ const turn=s*dt*(v.kind==='ute'?1.75-.7*Math.abs(r.velocity)/v.speed:1.98),heading=r.heading+turn
  if(turn&&vehicleClear(v,x,z,heading)){r.heading=heading;targetYaw+=turn}
- r.velocity+=(v.speed*clamp(f,-.56,1)-r.velocity)*(1-Math.exp(-dt*(f?3:8)))
+ const traction=v.kind==='ute'&&!nearTrack(x,z,2.45)?.72:1
+ r.velocity+=(v.speed*traction*clamp(f,-.56,1)-r.velocity)*(1-Math.exp(-dt*(f?3:8)))
  const steps=Math.ceil(Math.abs(r.velocity*dt)/.19)
  for(let k=0;k<steps;k++){
   const d=r.velocity*dt/steps
@@ -264,12 +271,16 @@ function drive(dt,f,s){
   x=a;z=b
   for(const wheel of r.model.userData.wheels)wheel.rotation.x-=d/.42
  }
+ if(v.kind==='boat'&&!f&&!s){
+  const drift=dt*windKph*.005
+  if(vehicleClear(v,x+drift,z-drift*.4,r.heading)){x+=drift;z-=drift*.4}
+ }
  if(v===fleet[0]){
   const power=Math.min(1,Math.hypot(f,s))
   r.effort+=(power-r.effort)*(1-Math.exp(-dt*7))
   if(power)r.stroke+=dt*(f<0?-1:1)*(3.3+1.5*power)
  }
- if(v.kind==='ute')feet=ground(x,z)
+ if(v.kind!=='boat')feet=ground(x,z)
  positionRide()
 }
 // Build each rack as a single mesh with curved beams and tapered ivory tips.
@@ -385,6 +396,7 @@ function updateDeer(dt){
 let fieldView=null
 function setFieldMode(mode){
  if(ride||state!=='ready')return
+ if(scopeOn)setScope(false)
  if(mode&&!fieldMode){
   fieldView={third,fov}
   if(third)toggleView()
@@ -428,6 +440,12 @@ function fieldAction(){
  if(!fieldMode||ride||state!=='ready'||shop.open||logbook.open||t-lastFieldAction<.45)return
  lastFieldAction=t
  const o=findWildlife()
+ if(fieldMode==='hunt'){
+  if(t<reloadAt)return
+  if(o&&!deer.some(d=>d.g===o))return messageField('Protected wildlife · Photos only')
+  reloadAt=t+1;fx('click')
+  if(!o){fieldImpact();return}
+ }
  if(!o)return messageField('Centre an animal within 45 m')
  if(fieldMode==='hunt'){
   const target=deer.find(d=>d.g===o)
@@ -494,17 +512,17 @@ function openOutdoors(tab=dealerAt()||'garage'){
   }
  }else{
   if(ride){
-   const b=add(shop,'button',ride.v.kind==='boat'?'Return to shore':'Park ute')
+   const b=add(shop,'button',ride.v.kind==='boat'?'Return to shore':'Park')
    b.onclick=()=>{shop.close();leaveRide();saveTrip()}
   }
   if(tab==='garage'&&!trips.garage.length)add(shop,'p','Your garage is empty. Visit either shop here or walk south from the jetty to the two display bays.')
   add(shop,'p','Launch from shore facing the water. Drive on open ground. W / S or stick up / down moves. A / D or stick left / right steers. Equip your rod aboard a boat to anchor.')
   for(const v of fleet){
    const owned=trips.garage.includes(v.name)
-   if(tab==='garage'?!owned:v.kind!==tab)continue
+   if(tab==='garage'?!owned:(v.kind==='bike'?'ute':v.kind)!==tab)continue
    const row=add(shop,'div','','item'),name=add(row,'div',v.name)
    add(name,'p',v.speed+' m/s · '+(owned?'Owned':currency(v.cost)))
-   const b=add(row,'button',owned?v.kind==='boat'?'Launch':'Drive':'Buy')
+   const b=add(row,'button',owned?v.kind==='boat'?'Launch':v.kind==='bike'?'Ride':'Drive':'Buy')
    b.disabled=owned?!!ride:balance()<v.cost
    b.onclick=()=>{
     if(owned){shop.close();startRide(v);return}
@@ -521,8 +539,8 @@ function updateOutdoors(){
  const active=state==='ready'&&!diving
  outdoors.hidden=!active||!stowed&& !ride
  fieldButton.hidden=!active||(!fieldMode&&!ride)
- fieldButton.textContent=fieldMode?'End':ride?.v.kind==='boat'?'Shore':'Park'
- outdoors.textContent=fieldMode==='hunt'?'Harvest':fieldMode==='photo'?'Take photo':ride?'Garage':dealerAt()==='boat'?'Boat shop':dealerAt()==='ute'?'Ute shop':dealerAt()==='store'?'Hunting store':'Outdoors'
+ fieldButton.textContent=fieldMode?'End':ride?.v.kind==='boat'?(dockNearby()?'Dock':'Shore'):'Park'
+ outdoors.textContent=fieldMode==='hunt'?'Fire':fieldMode==='photo'?'Take photo':ride?'Garage':dealerAt()==='boat'?'Boat shop':dealerAt()==='ute'?'Ute shop':dealerAt()==='store'?'Hunting store':'Outdoors'
  reticle.hidden=!fieldMode||!active
  if(!active)return
  if(fieldMode){
@@ -531,7 +549,7 @@ function updateOutdoors(){
   reticle.classList.toggle('locked',!!fieldTarget)
   if(t>=until)hint.textContent=fieldTarget?(fieldTarget.userData.points?fieldTarget.userData.points+'-point buck':fieldTarget.name)+(trips.kit.includes('Field glasses')?' · '+Math.round(cam.position.distanceTo(fieldTarget.position))+' m':'')+(fieldMode==='hunt'&&!deer.some(d=>d.g===fieldTarget)?' · Protected':''):fieldMode==='hunt'?'Search grassland for deer':'Centre wildlife for a photo'
  }else if(ride){
-  stowBtn.hidden=ride.v.kind==='ute'
+  stowBtn.hidden=ride.v.kind!=='boat'
   if(t>=until)hint.textContent=ride.v.name+(stowed?' · '+Math.round(Math.abs(ride.velocity)*3.6)+' km/h · Steer with A / D':' · Anchored · Hold to cast')
  }else if(t>=until&&dealerAt())hint.textContent='E · '+(dealerAt()==='boat'?'Boat shop':dealerAt()==='store'?'Hunting store':'Ute shop')
 }
