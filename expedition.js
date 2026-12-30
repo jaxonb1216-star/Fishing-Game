@@ -1,0 +1,358 @@
+'use strict'
+const fleet=[
+ {name:'Reed kayak',kind:'boat',cost:60,speed:5.6,color:0xe49430},
+ {name:'Wattle tinny',kind:'boat',cost:210,speed:10,color:0x7ba1a9},
+ {name:'Tournament 450',kind:'boat',cost:480,speed:15,color:0xc14335},
+ {name:'Paddock ute',kind:'ute',cost:115,speed:13,color:0x89905b},
+ {name:'Ridge 4WD',kind:'ute',cost:340,speed:19,color:0xad5230}
+]
+const challenges=['Rabbit','Swamp wallaby','Pacific black duck','Magpie','Fallow deer']
+let ride=null,fieldMode='',fieldTarget=null,fieldAnimals=[],deer=[],lastFieldAction=-10
+function expeditionData(saved){
+ return {garage:[],photos:[],harvests:0,...saved}
+}
+function expeditionBalance(){
+ return trips.harvests*55+trips.photos.length*25-fleet.reduce((sum,v)=>sum+(trips.garage.includes(v.name)?v.cost:0),0)
+}
+function vehicleModel(v){
+ const g=new T.Group(),paint=v.color,dark=0x263335,metal=0xb2bdb9
+ const wheels=[]
+ function block(c,a,b,d,w,h,l){
+  const o=put(box,c,a,b,d,w,h,l,g)
+  o.castShadow=o.receiveShadow=true
+  return o
+ }
+ if(v.kind==='ute'){
+  block(dark,0,.47,0,1.53,.26,3.71)
+  block(paint,0,.79,-.69,1.85,.55,2.85)
+  block(0x263d48,0,1.39,-.39,1.68,.74,1.73)
+  block(paint,0,1.82,-.39,1.88,.14,1.85)
+  block(dark,0,.68,1.32,1.77,.15,1.56)
+  block(paint,0,.86,2.06,1.86,.53,.11)
+  block(metal,0,.49,-2.15,1.97,.15,.16)
+  block(dark,0,.81,-2.13,.97,.32,.08)
+  for(let i=0;i<4;i++)block(metal,0,.7+i*.073,-2.18,.82,.025,.023)
+  for(const side of [-1,1]){
+   block(paint,.88*side,.88,1.25,.095,.48,1.67)
+   for(const z of [-1.19,.4])block(paint,side*.83,1.39,z,.105,.75,.12)
+   block(0xffedbc,.707*side,.87,-2.15,.337,.22,.08)
+   block(0xc73a1b,.77*side,.88,2.13,.18,.25,.09)
+   block(dark,side*1.01,1.35,-.96,.24,.16,.11)
+   block(metal,side*.953,.96,.12,.044,.056,.25)
+   for(const z of [-1.35,1.38]){
+    const axle=new T.Group();g.add(axle);axle.position.set(.934*side,.42,z)
+    put(tube,0x151819,0,0,0,.429,.305,.429,axle).rotation.z=PI/2
+    put(tube,metal,side*.158,0,0,.237,.047,.237,axle).rotation.z=PI/2
+    for(let i=0;i<6;i++)put(sphere,dark,side*.186,.14*sin(i*PI/3),.14*cos(i*PI/3),.021,.039,.039,axle)
+    wheels.push(axle)
+   }
+  }
+  if(v.speed>15){
+   block(dark,0,1.98,-.28,1.63,.11,1.65)
+   for(let i=-2;i<=2;i++)block(0xffe3a7,i*.291,2.08,-1.13,.21,.14,.1)
+  }
+ }else{
+  const kayak=v===fleet[0],w=kayak?.5:.92
+  const hull=new T.Shape()
+  hull.moveTo(0,-2.02);hull.quadraticCurveTo(w,-1.4,w,.15)
+  hull.lineTo(w*.86,1.59);hull.lineTo(-w*.86,1.59);hull.lineTo(-w,.15);hull.quadraticCurveTo(-w,-1.4,0,-2.02)
+  const shell=mesh(new T.ExtrudeGeometry(hull,{depth:.31,bevelSize:.064,bevelThickness:.055,bevelSegments:3}),paint,g)
+  shell.rotation.x=PI/2;shell.position.y=.29;shell.castShadow=true
+  block(dark,0,.31,.38,w*1.48,.078,2)
+  for(const s of [-1,1])block(metal,s*w*.83,.375,.44,.057,.12,2.32)
+  block(0x765f42,0,.43,.72,w*1.54,.16,.4)
+  if(kayak){
+   block(0x38372d,0,.54,.93,1.92,.048,.05)
+   for(const s of [-1,1])put(sphere,paint,s*.954,.54,.93,.29,.035,.137,g)
+  }else{
+   block(dark,0,.36,1.79,.39,1.09,.32)
+   block(paint,0,.78,1.79,.5,.41,.54)
+   block(0x3d5d67,.44,.67,-.64,.52,.67,.32)
+   block(metal,.43,1.03,-.64,.61,.055,.42)
+  }
+ }
+ g.userData.wheels=wheels
+ return g
+}
+function buildDealers(){
+ for(const [a,v,title] of [[-6,fleet[1],'BOAT SALES'],[6,fleet[3],'UTE SALES']]){
+  const h=ground(a,16)
+  put(box,0x886642,a,h+.1,16,5.9,.2,4.7).material.map=maps.plank
+  for(const s of [-1,1])for(const d of [-1,1]){
+   put(box,0x765638,a+s*2.72,h+1.52,16+d*2,.132,3.08,.132)
+   obstacles.push([a+s*2.72,16+d*2,.35,true])
+  }
+  put(box,a<0?0x286453:0x9c5436,a,h+3.1,16,6.18,.23,4.88).castShadow=true
+  const display=vehicleModel(v)
+  scene.add(display);display.rotation.y=PI/2;display.position.set(a,h+.23,16)
+  obstacles.push([a-1,16,1.36],[a+1,16,1.36])
+  trailMarker(a,13.5,PI,title)
+ }
+}
+function dealerAt(){
+ if(Math.abs(z-16)<4.3&&Math.abs(Math.abs(x)-6)<4.2)return x<0?'boat':'ute'
+ return ''
+}
+function vehicleClear(v,a,b,heading){
+ const boat=v.kind==='boat',r=boat&&v===fleet[0]?.54:.97
+ for(const side of [-r,0,r])for(const d of [-1.72,0,1.72]){
+  const A=a+cos(heading)*side+sin(heading)*d,B=b+sin(heading)*side-cos(heading)*d
+  if(boat?(radiusAt(A,B)>.985||deckAt(A,B)):(!walkable(A,B)||deckAt(A,B)||inTent(A,B)))return false
+ }
+ return !fieldAnimals.some(o=>o.visible&&o.position.y<(boat?0:ground(a,b))+3.4&&Math.hypot(o.position.x-a,o.position.z-b)<2.65)
+}
+function findParking(v){
+ if(v.kind==='boat'){
+  if(radiusAt(x,z)>1.32)return null
+  for(let d=2.3;d<=11;d+=.5){
+   const a=x+sin(yaw)*d,b=z-cos(yaw)*d
+   if(vehicleClear(v,a,b,yaw))return [a,b]
+  }
+  return null
+ }
+ for(const angle of [yaw,yaw+PI/2,yaw-PI/2,yaw+PI])for(const distance of [0,3,5]){
+  const a=x+sin(angle)*distance,b=z-cos(angle)*distance
+  if(vehicleClear(v,a,b,yaw))return [a,b]
+ }
+ return null
+}
+function messageField(s){
+ notice=s;until=t+3
+}
+function startRide(v){
+ if(state!=='ready'||ride||!trips.garage.includes(v.name))return
+ const pos=findParking(v)
+ if(!pos){messageField(v.kind==='boat'?'Stand on the bank and face open water':'Find a wider spot on dry land');return}
+ fieldMode='';setDive(false)
+ const model=vehicleModel(v)
+ scene.add(model)
+ ride={v,model,heading:yaw,origin:[x,z],oldView:third,velocity:0}
+ if(!third)toggleView()
+ stowed=true
+ x=pos[0];z=pos[1];feet=v.kind==='boat'?.38:ground(x,z)
+ vertical=0;positionRide()
+ messageField(v.kind==='boat'?'Equip rod to anchor and fish':'Drive with WASD or the joystick')
+}
+function positionRide(){
+ if(!ride)return
+ ride.model.position.set(x,ride.v.kind==='boat'?.012*sin(t*2):feet,z)
+ ride.model.rotation.y=-ride.heading
+ ride.model.rotation.z=ride.v.kind==='boat'?.012*sin(t*1.65):0
+}
+function leaveRide(){
+ if(!ride||state!=='ready')return
+ const {model,origin,oldView,v}=ride
+ let safe=origin
+ for(let d=1.68;d<4.5;d+=.65){
+  const options=Array.from({length:12},(_,i)=>[x+d*cos(i*PI/6),z+d*sin(i*PI/6)])
+  const candidate=options.find(([a,b])=>walkable(a,b)&&!deckAt(a,b))
+  if(candidate){safe=candidate;break}
+ }
+ if(v.kind==='ute'&&walkable(x,z))safe=[x,z]
+ scene.remove(model);model.traverse(o=>{if(o.isMesh){o.material.dispose();if(o.geometry.type==='ExtrudeGeometry')o.geometry.dispose()}})
+ ride=null;x=safe[0];z=safe[1];feet=ground(x,z);vertical=0
+ if(third!==oldView)toggleView()
+ messageField('Vehicle stored · Garage to use again')
+}
+function drive(dt,f,s){
+ const r=ride,v=r.v,enabled=state==='ready'&&stowed&&!diving
+ if(!enabled){r.velocity=0;positionRide();return}
+ const turn=s*dt*1.98,heading=r.heading+turn
+ if(turn&&vehicleClear(v,x,z,heading)){r.heading=heading;targetYaw+=turn}
+ r.velocity+=(v.speed*clamp(f,-.56,1)-r.velocity)*(1-Math.exp(-dt*(f?3:8)))
+ const steps=Math.ceil(Math.abs(r.velocity*dt)/.19)
+ for(let k=0;k<steps;k++){
+  const d=r.velocity*dt/steps
+  const a=x+d*sin(r.heading),b=z-d*cos(r.heading)
+  if(!vehicleClear(v,a,b,r.heading)){r.velocity=0;break}
+  x=a;z=b
+  for(const wheel of r.model.userData.wheels)wheel.rotation.x-=d/.42
+ }
+ if(v.kind==='ute')feet=ground(x,z)
+ positionRide()
+}
+function createDeer(){
+ const low=new T.SphereGeometry(1,12,8),coat=0x975534
+ for(let i=0;i<4;i++){
+  const g=new T.Group();g.name='Fallow deer';scene.add(g)
+  const legs=[],head=new T.Group();g.add(head);head.position.set(0,1.09,-.46)
+  function fur(c,a,b,d,w,h,l,parent=g){
+   const m=put(low,c,a,b,d,w,h,l,parent)
+   m.material.map=maps.earth;m.castShadow=true
+   return m
+  }
+  fur(coat,0,.89,0,.249,.315,.63)
+  fur(0xd6a97a,0,.73,0,.217,.163,.45)
+  fur(coat,0,1.156,-.471,.152,.362,.146).rotation.x=-.44
+  fur(coat,0,.31,-.19,.13,.147,.21,head)
+  fur(0x3a2c20,0,.271,-.369,.084,.071,.086,head)
+  fur(0xffe2b0,0,.987,.568,.107,.16,.074)
+  for(const side of [-1,1]){
+   fur(0x181b18,side*.114,.348,-.244,.022,.024,.022,head)
+   fur(coat,side*.138,.422,-.093,.065,.144,.044,head).rotation.z=-side*.85
+   for(let k=0;k<7;k++)fur(0xecd1a1,side*.227,.98+.045*sin(k*4),-.242+k*.084,.016,.019,.032)
+   for(const d of [-1,1]){
+    const limb=new T.Group();limb.position.set(.136*side,.81,d*.384);g.add(limb)
+    fur(coat,0,-.134,0,.091,.237,.122,limb)
+    put(trunk,0x754832,0,-.48,0,.049,.54,.063,limb)
+    fur(0x342c29,0,-.746,-.025,.062,.064,.089,limb)
+    legs.push(limb)
+   }
+   if(i%2===0){
+    for(let j=0;j<3;j++){
+     const m=put(trunk,0xd9b881,side*(.08+j*.044),.538+j*.067,-.176-j*.026,.019,.33-j*.049,.02,head)
+     m.rotation.z=-side*.38;m.rotation.x=.5-j*.4
+    }
+   }
+  }
+  deer.push({g,head,legs,until:0,phase:i,placed:false})
+ }
+ fieldAnimals=scene.children.filter(o=>challenges.includes(o.name))
+}
+function updateDeer(dt){
+ for(const [i,d] of deer.entries()){
+  const o=d.g,p=o.position
+  if(t<d.until){o.visible=false;continue}
+  if(!d.placed||Math.hypot(p.x-x,p.z-z)>72){
+   const a=i*1.52+Math.floor(t*.24)*.78
+   const A=x+sin(a)*31,B=z-cos(a)*31
+   o.visible=d.placed=animalClear(A,B)&&Math.hypot(A,B)>30
+   if(!o.visible)continue
+   p.set(A,ground(A,B),B)
+  }
+  o.visible=true
+  const flee=Math.hypot(p.x-x,p.z-z)<(ride?16:10)
+  const heading=flee?Math.atan2(p.x-x,p.z-z):i+sin(t*.17+i)
+  const speed=flee?6.5:sin(t*.44+i)>0?1.18:0
+  const walking=forage(o,heading,speed,dt,.75)
+  d.phase+=dt*speed*2.4
+  d.legs.forEach((leg,k)=>leg.rotation.x=walking?(k===0||k===3?1:-1)*sin(d.phase)*.51:0)
+  d.head.rotation.x=walking?0:-.36+.27*cos(t*2+i)
+  p.y=ground(p.x,p.z)+(walking?.045*Math.abs(sin(d.phase)):0)
+ }
+}
+function setFieldMode(mode){
+ if(ride||state!=='ready')return
+ if(mode&&third)toggleView();fieldMode=mode;fieldTarget=null
+ if(mode){
+  setDive(false);stowed=true
+
+  messageField(mode==='hunt'?'Track a deer in the grasslands':'Centre wildlife in the lens')
+ }
+}
+function findWildlife(){
+ let best=null,score=.132
+ const eye=cam.position
+ for(const o of fieldAnimals){
+  if(!o.visible)continue
+  const p=o.position.clone()
+  p.y+=o.name==='Fallow deer'?.94:o.name==='Swamp wallaby'?.51:o.name==='Magpie'?0:.18
+  const projected=p.clone().project(cam)
+  const gap=Math.hypot(projected.x*cam.aspect,projected.y)
+  if(projected.z>1||projected.z<0||gap>=score||eye.distanceTo(p)>45)continue
+  let visible=true
+  const n=Math.ceil(eye.distanceTo(p)*2)
+  for(let k=1;k<n;k++){
+   const q=eye.clone().lerp(p,k/n)
+   if(q.y<ground(q.x,q.z)||q.y<ground(q.x,q.z)+3&&
+    (forestCollision(q.x,q.z)||inTent(q.x,q.z)||atCounter(q.x,q.z)||obstacles.some(([a,b,r,tree])=>tree&&(q.x-a)**2+(q.z-b)**2<r*r))){
+    visible=false;break
+   }
+  }
+  if(visible){best=o;score=gap}
+ }
+ return best
+}
+function fieldAction(){
+ if(!fieldMode||ride||state!=='ready'||shop.open||logbook.open||t-lastFieldAction<.45)return
+ lastFieldAction=t
+ const o=findWildlife()
+ if(!o)return messageField('Centre an animal within 45 m')
+ if(fieldMode==='hunt'){
+  const target=deer.find(d=>d.g===o)
+  if(!target)return messageField('Protected wildlife · Photos only')
+  target.placed=false;target.until=t+90;o.visible=false
+  trips.harvests++
+  messageField('Deer harvest · +'+currency(55))
+ }else{
+  if(trips.photos.some(p=>p.name===o.name))return messageField('Already photographed · Find a new species')
+  const id='field-'+Date.now()+'-'+Math.floor(R()*1e6)
+  saveCatchPhoto(id)
+  trips.photos.push({name:o.name,photoId:id})
+  messageField(o.name+' photographed · +'+currency(25))
+ }
+ refreshKit();saveTrip()
+}
+function openOutdoors(tab=dealerAt()||'garage'){
+ if(state!=='ready'||logbook.open)return
+ stopStick();for(const k in keys)keys[k]=false
+ shop.classList.remove('atlas','trip')
+ shop.innerHTML='<button id="fieldClose" style="float:right">Back</button><small>GIPPSLAND RESERVE</small><h2>Outdoors</h2><p id="fieldBalance"></p><div class="tabs"></div>'
+ const add=(parent,tag,txt,cls='')=>{
+  const node=document.createElement(tag);node.textContent=txt;node.className=cls;parent.append(node);return node
+ }
+ shop.querySelector('#fieldClose').onclick=()=>shop.close()
+ shop.querySelector('#fieldBalance').textContent=currency(balance())+' · Purchases stay in this mode.'
+ for(const [id,title] of [['garage','Garage'],['boat','Boat shop'],['ute','Ute shop'],['wild','Wildlife']]){
+  const btn=add(shop.querySelector('.tabs'),'button',title,id===tab?'':'plain')
+  btn.onclick=()=>openOutdoors(id)
+ }
+ if(tab==='wild'){
+  add(shop,'h3','Wildlife album · '+trips.photos.length+' / '+challenges.length)
+  add(shop,'p','Photo challenge · Centre each species and take a picture for '+currency(25)+'. Ducks, kangaroos, wallabies, magpies and rabbits are protected.')
+  add(shop,'p','Deer hunt · Search grassland away from the jetty. Only deer can be harvested. Each earns '+currency(55)+'. Total deer · '+trips.harvests)
+  for(const [id,name] of [['photo','Photo challenge'],['hunt','Deer hunt']]){
+   const b=add(shop,'button',name);b.disabled=!!ride;b.onclick=()=>{shop.close();setFieldMode(id)}
+  }
+  if(ride)add(shop,'p','Exit the vehicle to begin.')
+  for(const name of challenges){
+   const item=add(shop,'div',name,'item')
+   const p=trips.photos.find(p=>p.name===name)
+   if(p){
+    const img=add(item,'img','');img.alt=name;img.width=152
+    photoStore(false,p.photoId).then(data=>{if(data)img.src=data}).catch(()=>{})
+   }else add(item,'small','Not photographed')
+  }
+ }else{
+  if(ride){
+   const b=add(shop,'button',ride.v.kind==='boat'?'Return to shore':'Park ute')
+   b.onclick=()=>{shop.close();leaveRide();saveTrip()}
+  }
+  if(tab==='garage'&&!trips.garage.length)add(shop,'p','Your garage is empty. Visit either shop here or walk south from the jetty to the two display bays.')
+  add(shop,'p','Launch from shore facing the water. Drive on open ground. W / S or stick up / down moves. A / D or stick left / right steers. Equip your rod aboard a boat to anchor.')
+  for(const v of fleet){
+   const owned=trips.garage.includes(v.name)
+   if(tab==='garage'?!owned:v.kind!==tab)continue
+   const row=add(shop,'div','','item'),name=add(row,'div',v.name)
+   add(name,'p',v.speed+' m/s · '+(owned?'Owned':currency(v.cost)))
+   const b=add(row,'button',owned?v.kind==='boat'?'Launch':'Drive':'Buy')
+   b.disabled=owned?!!ride:balance()<v.cost
+   b.onclick=()=>{
+    if(owned){shop.close();startRide(v);return}
+    if(!trips.garage.includes(v.name)&&balance()>=v.cost){
+     trips.garage.push(v.name);saveTrip();refreshKit();openOutdoors(tab)
+    }
+   }
+  }
+ }
+ if(!shop.open)shop.showModal()
+ shop.scrollTop=0
+}
+function updateOutdoors(){
+ const active=state==='ready'&&!diving
+ outdoors.hidden=!active||!stowed&& !ride
+ fieldButton.hidden=!active||(!fieldMode&&!ride)
+ fieldButton.textContent=fieldMode?'End':ride?.v.kind==='boat'?'Shore':'Park'
+ outdoors.textContent=fieldMode==='hunt'?'Harvest':fieldMode==='photo'?'Take photo':ride?'Garage':dealerAt()==='boat'?'Boat shop':dealerAt()==='ute'?'Ute shop':'Outdoors'
+ reticle.hidden=!fieldMode||!active
+ if(!active)return
+ if(fieldMode){
+  stowBtn.hidden=true
+  fieldTarget=findWildlife()
+  reticle.classList.toggle('locked',!!fieldTarget)
+  if(t>=until)hint.textContent=fieldTarget?fieldTarget.name+(fieldMode==='hunt'&&!deer.some(d=>d.g===fieldTarget)?' · Protected':''):fieldMode==='hunt'?'Search grassland for deer':'Centre wildlife for a photo'
+ }else if(ride){
+  stowBtn.hidden=ride.v.kind==='ute'
+  if(t>=until)hint.textContent=ride.v.name+(stowed?' · '+Math.round(Math.abs(ride.velocity)*3.6)+' km/h · Steer with A / D':' · Anchored · Hold to cast')
+ }else if(t>=until&&dealerAt())hint.textContent='E · '+(dealerAt()==='boat'?'Boat shop':'Ute shop')
+}
