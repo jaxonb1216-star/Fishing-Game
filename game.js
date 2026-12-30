@@ -694,7 +694,7 @@ refreshKit()
 tackle.onclick=()=>openShop()
 bait.onclick=()=>openShop('Bait')
 
-onkeydown=e=>{if(logbook.open||shop.open||e.target===quality)return;if(e.code==='KeyG'&&!e.repeat){openOutdoors();return}if(e.code==='KeyE'&&!e.repeat&&dealerAt()){openOutdoors();return}if(e.code==='KeyB'&&!e.repeat){toggleBed();return}if(e.code==='KeyE'&&!e.repeat&&atStore()){openShop();return}if(e.code==='KeyP'&&!e.repeat){openTrip();return}if(e.code==='KeyH'&&!e.repeat){toggleRod();return}if(e.code==='KeyM'&&!e.repeat){showMap();return}if(e.code==='KeyU'&&!e.repeat){toggleDive();return}if(e.code==='KeyF'&&!e.repeat){if(state==='wait'&&!windingIn)slowReel();else retrieveCast();return}if(e.code==='KeyV'&&!e.repeat){toggleView();return}if(e.code==='KeyT'){openShop();return}keys[e.code]=true;if(e.code==='KeyR')centre();if(e.code==='Space'){e.preventDefault();if(!e.repeat)press()}}
+onkeydown=e=>{if(inCoast&&['KeyG','KeyM','KeyE','KeyH','KeyT','KeyF','KeyU','KeyP','KeyB'].includes(e.code)){if(!e.repeat)worldsMenu();return}if(logbook.open||shop.open||e.target===quality)return;if(e.code==='KeyG'&&!e.repeat){openOutdoors();return}if(e.code==='KeyE'&&!e.repeat&&dealerAt()){openOutdoors();return}if(e.code==='KeyB'&&!e.repeat){toggleBed();return}if(e.code==='KeyE'&&!e.repeat&&atStore()){openShop();return}if(e.code==='KeyP'&&!e.repeat){openTrip();return}if(e.code==='KeyH'&&!e.repeat){toggleRod();return}if(e.code==='KeyM'&&!e.repeat){showMap();return}if(e.code==='KeyU'&&!e.repeat){toggleDive();return}if(e.code==='KeyF'&&!e.repeat){if(state==='wait'&&!windingIn)slowReel();else retrieveCast();return}if(e.code==='KeyV'&&!e.repeat){toggleView();return}if(e.code==='KeyT'){openShop();return}keys[e.code]=true;if(e.code==='KeyR')centre();if(e.code==='Space'){e.preventDefault();if(!e.repeat)press()}}
 onkeyup=e=>{const held=keys[e.code];keys[e.code]=false;if(held&&e.code==='Space')release()}
 onblur=()=>{stopStick();fishingPointer=null;pointers.clear();if(state==="charge")reset();else release();for(let k in keys)keys[k]=false}
 
@@ -708,6 +708,7 @@ function pan(dx,dy){
 }
 function zoomBy(d){fov=clamp(fov+d,fieldMode&&trips.kit.includes('Field glasses')?17:32,78)}
 function centre(){
+ if(inCoast){targetYaw=ride?.heading||0;targetPitch=-.16;fov=59;return}
  if(diving)setDive(false)
  follow=activeLine()
  const l=lakeFor(x,z)
@@ -796,7 +797,10 @@ function land(){
  localStorage.setItem(slotKey('fh27'),JSON.stringify(catches));refreshKit();saveTrip();fx('land')
 }
 let last=performance.now()
+worldsBtn.onclick=worldsMenu
+coastAction.onclick=()=>ride?visitBeach(null):worldsMenu()
 function frame(now){
+ worldsBtn.disabled=state!=='ready'
  requestAnimationFrame(frame)
  let dt=clamp((now-last)/1000,0,.08);last=now;if((logbook.open||shop.open))return
  t+=dt;let age=t-start
@@ -807,6 +811,7 @@ function frame(now){
  sun.position.copy(L).multiplyScalar(85);sun.intensity=max(0,L.y*14)*day;sun.intensity=min(3,sun.intensity)
  ambient.intensity=1.6*day;scene.fog.color.set(0xffdeb1).multiplyScalar(day)
  updateWeather(hr,day,dt)
+ if(inCoast){renderCoast(dt,day);return}
  if(state==='caught')follow=false
  cameraStep(dt);movePlayer(dt)
  if(state==='wait'&&!windingIn&&autoReturn&&t-castAt>18&&!swimmers.some(f=>f.mode==='chase'))slowReel()
@@ -1053,6 +1058,7 @@ function spotName(){
  return z<-16?'North Point':'South Shore'
 }
 function walkable(px,pz){
+ if(inCoast)return Math.abs(px)<110&&pz>=.95&&pz<17
  const r=radiusAt(px,pz)
  const onPier=Math.abs(px)<=1.71&&pz>=-2.35&&pz<=6
  if(pz>9.65&&pz<12&&Math.abs(px-5)<2.04||blockedField(px,pz))return false
@@ -1074,7 +1080,7 @@ function movePlayer(dt){
   if(walkable(x+dx/n,z))x+=dx/n
   if(walkable(x,z+dz/n))z+=dz/n
   vertical-=9.81*dt/n;feet+=vertical*dt/n
-  const floor=ground(x,z)
+  const floor=inCoast?sandHeight(x,z):ground(x,z)
   if(feet<=floor){feet=floor;vertical=0}
  }
  const travelled=Math.hypot(x-oldX,z-oldZ)
@@ -1106,7 +1112,7 @@ function placeCamera(){
   let distance=3.65
   for(let d=.4;d<3.65;d+=.15){
    const cx=x+behind.x*d,cz=z+behind.z*d
-   if(inTent(cx,cz)||forestCollision(cx,cz)||ground(cx,cz)+.3>eyes.position.y+behind.y*d||obstacles.some(([ox,oz,r,tree])=>tree&&Math.hypot(cx-ox,cz-oz)<r)){distance=max(.45,d-.22);break}
+   if(inCoast?sandHeight(cx,cz)+.3>eyes.position.y+behind.y*d:inTent(cx,cz)||forestCollision(cx,cz)||ground(cx,cz)+.3>eyes.position.y+behind.y*d||obstacles.some(([ox,oz,r,tree])=>tree&&Math.hypot(cx-ox,cz-oz)<r)){distance=max(.45,d-.22);break}
   }
   cam.position.addScaledVector(behind,distance)
   cam.position.x+=cos(yaw)*.82;cam.position.z+=sin(yaw)*.82
@@ -1822,7 +1828,7 @@ function fx(name){
  src.buffer=buf;src.connect(audioCtx.destination);src.start()
 }
 function saveTrip(){
- if(restoring)return
+ if(restoring||inCoast)return
  localStorage.setItem(slotKey('fh27-trip'),JSON.stringify({version:2,trips,visited:[...visited],x:ride?.v.kind==='boat'?ride.origin[0]:x,z:ride?.v.kind==='boat'?ride.origin[1]:z,t,yaw,pitch,third:ride?ride.oldView:third,stowed,drag:drag.value,guideOn,volume}))
  nextSave=t+12
 }
