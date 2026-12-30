@@ -21,9 +21,9 @@ function worldsMenu(){
  }
  const home=place('Gippsland Lakes',inCoast?'Resume your freshwater trip where you left it.':'Here now · Fishing, wildlife and dealerships')
  if(inCoast)option(home,'Return to lakes',returnReserve)
- const beach=place('Breakwater Beach',(inCoast?'Here now · ':'')+'Walk the dunes or ride the surf. Fishing is available at the lakes.')
+ const beach=place('Breakwater Beach',(inCoast?'Here now · ':'')+'Fish from the sand or your boat for bream, Australian salmon and tailor.')
  const boats=fleet.filter(v=>v.kind==='boat'&&trips.garage.includes(v.name))
- if(!inCoast||ride)option(beach,inCoast?'Go ashore':'Walk on the beach',()=>visitBeach(null))
+ if(!inCoast||ride)option(beach,inCoast?'Go ashore':'Fish from shore',()=>visitBeach(null))
  for(const v of boats)if(v!==ride?.v||!inCoast)option(beach,(!inCoast&&ride?.v===v?'Bring ':'Launch ')+v.name,()=>visitBeach(v))
  if(!boats.length)option(beach,inCoast?'Return to boat shop':'Boat shop',()=>{if(inCoast)returnReserve();openOutdoors('boat')})
  shop.showModal();shop.scrollTop=0
@@ -43,11 +43,11 @@ function visitBeach(v){
   reserveTrip={x,z,feet,yaw,pitch,third,ride,stowed,fov}
   saveTrip()
   ride=null;inCoast=true
-  coast.scene.add(angler,rain)
+  coastGear(coast.scene)
   document.body.classList.add('beach')
  }else storeBeachBoat()
  shadowDirty=true;x=0;z=v?-10:6;feet=v ? .38 : sandHeight(x,z);vertical=pace=0
- yaw=targetYaw=0;pitch=targetPitch=-.15;fov=59;stowed=true
+ yaw=targetYaw=0;pitch=targetPitch=-.15;fov=59;stowed=!!v
  if(v){
   const model=vehicleModel(v);coast.scene.add(model)
   ride={v,model,heading:0,velocity:0,stroke:0,effort:0}
@@ -59,7 +59,7 @@ function visitBeach(v){
 function returnReserve(){
  if(!inCoast)return
  storeBeachBoat()
- scene.add(angler,rain)
+ coastGear(scene)
  ;({x,z,feet,yaw,pitch,third,ride,stowed,fov}=reserveTrip)
  targetYaw=yaw;targetPitch=pitch;vertical=pace=0
  viewBtn.setAttribute('aria-checked',String(third))
@@ -174,10 +174,11 @@ function makeCoast(){
   o.scale.set(.09,.028,.064);o.rotation.y=rand()*6
   return i%3?0xf9e6be:0xc27c52
  })
- return {scene:world,dome,fill,key,u}
+ world.add(...fish.slice(7))
+ return {scene:world,dome,fill,key,u,...surfSchools(world)}
 }
 function renderCoast(dt,day){
- cameraStep(dt);movePlayer(dt);placeCamera()
+
  const {dome,fill,key,u}=coast
  dome.position.copy(cam.position)
  key.target.position.set(x,0,z);key.position.copy(key.target.position).add(sun.position)
@@ -186,8 +187,60 @@ function renderCoast(dt,day){
  rain.visible=rainAmount>.04
  u.boat.value.set(x,z,ride?.heading||0,ride?min(1,Math.abs(ride.velocity)/4):0)
  spot.textContent='Breakwater Beach · '+(ride?ride.v.name:'Sand dunes')
- hint.textContent=ride?'Steer with A / D or the stick · '+Math.round(Math.abs(ride.velocity)*3.6)+' km/h':'Walk the beach · Worlds to return'
+ coastAction.hidden=state!=='ready'||!stowed
  renderer.shadowMap.needsUpdate=t-lastShadow>shadowInterval||shadowDirty
  if(renderer.shadowMap.needsUpdate){lastShadow=t;shadowDirty=false}
  renderer.render(coast.scene,cam)
 }
+
+// Keep the coastal species in the journal even before the first trip to the beach.
+function registerSeaFish(){
+ const species=[
+  ['Yellowfin bream',2,0xa2b5b5,0xdab34d,{speed:1.85,period:3.7,pull:1,ideal:19,depth:1.6,length:[23,46],peak:8,weight:.000021}],
+  ['Australian salmon',1,0x639c99,0x426b78,{speed:2.52,period:4.5,pull:1.22,ideal:17,depth:2.4,length:[35,73],peak:7,weight:.000013}],
+  ['Tailor',5,0x7ca8bf,0x3d7983,{speed:2.32,period:4.1,pull:1.14,ideal:20,depth:2,length:[29,63],peak:18,weight:.000012}]
+ ]
+ for(const [name,source,body,fin,profile] of species){
+  const model=fish[source].clone()
+  model.name=name;model.visible=false
+  model.children.forEach((part,i)=>{
+   part.material=part.material.clone()
+   if(i===0||i>=7)part.material.color.setHex(i===0?body:fin)
+   part.material.roughness=.36
+  })
+  fish.push(model);traits.push(profile)
+  for(const bait of catalog.Bait)bait.appeal.push(bait.appeal[source])
+ }
+}
+function coastGear(parent){
+ parent.add(angler,rain,rod,reelRig,guides,hanger,line,bob,ring,net,targetRing,targetDot)
+}
+function surfSchools(world){
+ const groups=[],shoal=[]
+ const ripple=new T.RingGeometry(.94,1,36),bubble=new T.RingGeometry(.63,1,12)
+ function sign(geometry){
+  const o=surfaceMesh(geometry,0xf4ffff)
+  world.add(o);return o
+ }
+ for(let i=0;i<81;i++){
+  const s={ripples:[sign(ripple),sign(ripple)],bubbles:[sign(bubble),sign(bubble),sign(bubble)],shadows:[],prey:new V()}
+  groups.push(s)
+  shoal.push({school:s,position:new V(),phase:i,i:0,interest:0,mode:'school'})
+ }
+ return {groups,shoal}
+}
+function positionSchools(){
+ // Recycle the outer rows as the player walks. Never move a school during a cast.
+ if(state!=='ready')return
+ const ix=Math.round(x/10),iz=Math.min(-5,Math.round(z/10))
+ for(let a=ix-4;a<=ix+4;a++)for(let b=iz-4;b<=iz+4;b++){
+  const f=coast.shoal[((a%9+9)%9)*9+(b%9+9)%9],s=f.school
+  if(s.a===a&&s.b===b)continue
+  s.a=a;s.b=b;s.index=7+((a*2+b)%3+3)%3
+  s.sx=a*10+1.7*sin(a*13+b*7)
+  s.sz=b*10+2+1.6*sin(a*17+b*3)
+  s.prey.set(s.sx,0,s.sz)
+  f.position.copy(s.prey);f.interest=0;f.mode='school';f.lengthCm=fishLength(s.index)
+ }
+}
+function surfHeight(p){return swell(p.x,p.z)+.074}
