@@ -97,27 +97,8 @@ function makeCountryside(){
   geo.setIndex(idx);geo.setAttribute('color',new T.Float32BufferAttribute(shade,3));geo.computeVertexNormals()
   mesh(geo,earth).receiveShadow=true
  }
- // Worn tracks with irregular shoulders, following the terrain.
- const verts=[],uvs=[],idx=[],tints=[]
- for(const {a,c,u,v,len} of paths){
-  const d=Math.sqrt(len),steps=Math.ceil(d/.8)
-  for(let i=0;i<=steps;i++){
-   const k=i/steps,A=a+u*k,B=c+v*k
-   for(const side of [-1,-.82,-.54,-.36,0,.36,.54,.82,1]){
-    const w=side*(2.63+.13*sin(A*.7+B*.4))
-    const px=A+w*v/d,pz=B-w*u/d
-    const n=verts.length/3
-    verts.push(px,ground(px,pz)+.048,pz);uvs.push(px*.54,pz*.54)
-    const tint=new T.Color(Math.abs(side)===1?0x908848:side===0?0xcbb280:Math.abs(side)<.6?0xffe0ad:0xddc488)
-    tints.push(tint.r,tint.g,tint.b)
-    if(i&&side!==-1)idx.push(n-10,n-1,n,n-10,n,n-9)
-   }
-  }
- }
- const path=new T.BufferGeometry()
- path.setAttribute('position',new T.Float32BufferAttribute(verts,3));path.setAttribute('uv',new T.Float32BufferAttribute(uvs,2))
- path.setAttribute('color',new T.Float32BufferAttribute(tints,3));path.setIndex(idx);path.computeVertexNormals()
- mesh(path,new T.MeshStandardMaterial({color:new T.Color(1.65,1.6,1.56),map:maps.road,bumpMap:maps.road,bumpScale:.022,vertexColors:true,side:T.DoubleSide})).receiveShadow=true
+ const field=trackField()
+ finishGround(earth,field);finishGround(bankMat,field)
  // Independent seeds keep neighbouring cells stable when changing graphics quality.
  for(let i=-32;i<32;i++)for(let j=-32;j<32;j++){
   const rand=fieldSeed(i,j),group=[]
@@ -244,6 +225,8 @@ function scatter(obj,a,y,b,w,h,d,heading,color,tilt=0){
 }
 function createFields(){
  const trunks=fieldPool(new T.CylinderGeometry(.46,1,1,6),new T.MeshLambertMaterial({color:new T.Color(1.9,1.9,1.9),map:maps.bark}),3500)
+ const limbsPool=fieldPool(trunks.geometry,trunks.material,4800)
+ limbsPool.castShadow=limbsPool.receiveShadow=true
  const crowns=fieldPool(leaves,canopy.material,7300)
  crowns.customDepthMaterial=canopy.customDepthMaterial
  const shrubGeo=new T.DodecahedronGeometry(1,1)
@@ -254,26 +237,32 @@ function createFields(){
  }
  shrubGeo.computeVertexNormals()
  const shrubs=fieldPool(shrubGeo,new T.MeshLambertMaterial({map:maps.leaves}),1600)
- const grassMat=new T.MeshLambertMaterial({side:T.DoubleSide})
+ const grassMat=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})
  grassMat.onBeforeCompile=s=>{
   s.uniforms.breeze=uniforms.time
   s.vertexShader='uniform float breeze;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed.x+=position.y*.15*sin(breeze*2.+instanceMatrix[3].x*.6+instanceMatrix[3].z*.4);')
  }
  const tuft=new T.BufferGeometry(),points=[]
- for(let k=0;k<7;k++){
+ for(let k=0;k<11;k++){
   const a=k*2.4,u=cos(a),v=sin(a),r=.24+.12*sin(k)
   const h=.65+.31*cos(k),tip=[u*.79,h,v*.79]
-  const left=[r*u-.056*v,0,r*v+.056*u],right=[r*u+.056*v,0,r*v-.056*u]
+  const left=[r*u-.032*v,0,r*v+.032*u],right=[r*u+.032*v,0,r*v-.032*u]
   const bend=[u*.4,h*.69,v*.4]
   points.push(...left,...right,...bend,...left,...bend,...tip,...bend,...right,...tip)
  }
  tuft.setAttribute('position',new T.Float32BufferAttribute(points,3));tuft.computeVertexNormals()
+ const grassShade=[]
+ for(let i=1;i<points.length;i+=3){
+  const y=points[i],v=.35+.84*y
+  grassShade.push(v*(.86+.2*y),v,v*.82)
+ }
+ tuft.setAttribute('color',new T.Float32BufferAttribute(grassShade,3))
  const grass=fieldPool(tuft,grassMat,13400)
  const petals=fieldPool(new T.IcosahedronGeometry(.04,0),new T.MeshLambertMaterial(),1800)
  trunks.castShadow=crowns.castShadow=shrubs.castShadow=true
  grass.receiveShadow=trunks.receiveShadow=shrubs.receiveShadow=true
  const patchPool=[shrubs,grass,petals],cache=new Map()
- const all=[trunks,crowns,...patchPool]
+ const all=[trunks,limbsPool,crowns,...patchPool]
  let old=''
  return function(){
   const cx=Math.round(x/8),cz=Math.round(z/8),key=[cx,cz,quality.value].join()
@@ -286,10 +275,15 @@ function createFields(){
    for(const p of forestGrid.get(i*100+j)||[]){
     const {x:a,y,z:b,h,spin}=p,dist=(a-X)**2+(b-Z)**2
     if(dist>135**2)continue
-    scatter(trunks,a,y+h*.32-.2,b,h*.024,h*.69,h*.024,spin,0xaf9880)
+    scatter(trunks,a,y+h*.32-.2,b,h*.027,h*.69,h*.027,spin,0xaf9880,.054*sin(spin*2))
     for(let k=0;k<(dist<55**2?4:2);k++){
-     const dir=spin+k*1.57
-     scatter(crowns,a+.092*h*cos(dir),y+h*(.68+k*.057),b+.092*h*sin(dir),h*.69,h*.52,1,dir,k%2?0x779454:0x496d52,.12*sin(dir))
+     const dir=spin+k*2.4
+     const spread=.14+.061*cos(dir*2.3),height=.62+k*.092+.044*sin(dir)
+     if(dist<72**2){
+      const rise=.235+k*.035
+      scatter(limbsPool,a+spread*h*.5*cos(dir),y+h*(height-rise*.5),b+spread*h*.5*sin(dir),h*.012,h*Math.hypot(rise,spread),h*.012,-dir,0xa59676,-Math.atan2(spread,rise))
+     }
+     scatter(crowns,a+spread*h*cos(dir),y+h*height,b+spread*h*sin(dir),h*(.52+.1*sin(dir)),h*(.39+.09*cos(dir)),h*.46,dir,k%2?0x779454:0x496d52,.12*sin(dir))
     }
    }
   }
@@ -882,4 +876,47 @@ function updateUnderwaterShadows(center){
  underwaterShadowTime=t
  light.target.position.copy(center)
  light.position.copy(center).add(new V(-4,14,5))
+}
+
+// Each texel holds distance to the nearest track. Intersections share the ground
+// geometry and a single continuous material, including across terrain tiles.
+function trackField(){
+ const size=2048,data=new Uint8Array(size*size)
+ data.fill(255)
+ for(const {a,c,u,v,len} of paths){
+  const steps=Math.ceil(Math.sqrt(len)/2)
+  for(let i=0;i<=steps;i++){
+   const X=Math.round(size/2+2*(a+u*i/steps)),Z=Math.round(size/2+2*(c+v*i/steps))
+   for(let j=Z-8;j<=Z+8;j++)for(let k=X-8;k<=X+8;k++){
+    const dx=(k-size/2)*.5-a,dz=(j-size/2)*.5-c
+    const f=clamp((dx*u+dz*v)/len,0,1),index=j*size+k
+    data[index]=min(data[index],Math.round(64*Math.hypot(dx-f*u,dz-f*v)))
+   }
+  }
+ }
+ const tex=new T.DataTexture(data,size,size,T.RedFormat)
+ tex.magFilter=tex.minFilter=T.LinearFilter;tex.needsUpdate=true
+ return tex
+}
+function finishGround(mat,field){
+ mat.onBeforeCompile=s=>{
+  s.uniforms.routeField={value:field}
+  s.uniforms.dirt={value:maps.road}
+  s.uniforms.meadow={value:maps.meadow}
+  s.vertexShader='varying vec2 groundXZ;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n groundXZ=position.xz;')
+  s.fragmentShader='varying vec2 groundXZ; uniform sampler2D routeField,dirt,meadow;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   vec2 g=groundXZ;
+   vec3 fine=texture2D(meadow,mat2(.38,-.23,.23,.38)*g).rgb;
+   float patchiness=.5+.26*sin(g.x*.32+g.y*.45)+.22*cos(g.x*.78-g.y*.24);
+   diffuseColor.rgb*=mix(vec3(1.),fine*1.84,.4+.46*patchiness);
+   float distanceToTrack=texture2D(routeField,(g+512.25)/1024.).r*3.984375;
+   float edge=distanceToTrack+.12*sin(.73*g.x+.35*g.y)+.28*(fine.g-.45);
+   float rut=1.-smoothstep(.18,.62,abs(distanceToTrack-1.08));
+   vec3 dust=texture2D(dirt,g*.232).rgb*vec3(1.54,1.2,.81);
+   dust*=.78+rut*.35;
+   diffuseColor.rgb=mix(diffuseColor.rgb,dust,1.-smoothstep(2.08,2.75,edge));
+  `)
+ }
+ mat.needsUpdate=true
 }

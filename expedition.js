@@ -47,7 +47,7 @@ function buildVehicle(v){
   const glass=block(0x263d48,0,1.39,-.39,1.68,.74,1.73)
   glass.material=glass.material.clone();Object.assign(glass.material,{transparent:true,opacity:.24,depthWrite:false})
   const driver=angler.clone()
-  driver.visible=true;driver.rotation.set(0,0,0);driver.position.set(.39,.22,-.14);driver.scale.setScalar(.83);g.add(driver)
+  driver.visible=true;driver.rotation.set(0,0,0);driver.position.set(.39,.22,-.14);driver.scale.setScalar(.83);g.add(driver);g.userData.occupants=[driver]
   for(const {arm,leg} of limbs){
    driver.children[angler.children.indexOf(arm)].rotation.set(1.14,0,0)
    driver.children[angler.children.indexOf(leg)].rotation.set(1.43,0,0)
@@ -94,7 +94,7 @@ function buildVehicle(v){
    block(dark,0,.67,.44,.57,.32,.08)
    g.userData.row=createPaddler(g,paint)
   }else{
-   const seat=createPaddler(g,paint);seat.paddle.visible=false
+   const seat=createPaddler(g,paint);seat.paddle.visible=false;g.userData.occupants.shift()
    g.userData.row={pose:r=>seat.pose({...r,stroke:0,effort:0})}
    block(0xc6cfba,-.38,.59,1.11,.51,.39,.56)
    block(0x335b65,-.38,.81,1.11,.54,.07,.59)
@@ -110,7 +110,7 @@ function buildVehicle(v){
 }
 function createPaddler(g,paint){
  const paddle=new T.Group(),limbSet=new T.Group()
- g.add(paddle,limbSet)
+ g.add(paddle,limbSet);g.userData.occupants=[paddle,limbSet]
  const axis=new T.Vector3(0,1,0),arms=[]
  function segment(color,width){
   const m=put(sphere,color,0,0,0,width,1,width,limbSet)
@@ -204,7 +204,7 @@ function buildDealers(){
    obstacles.push([a+s*2.72,16+d*2,.35,true])
   }
   put(box,a<0?0x286453:0x9c5436,a,h+3.1,16,6.18,.23,4.88).castShadow=true
-  const display=vehicleModel(v);display.userData.fixture=true
+  const display=vehicleModel(v);occupied(display,false);display.userData.fixture=true
   scene.add(display);display.rotation.y=PI/2;display.position.set(a,h+.23,16)
   obstacles.push([a-1,16,1.36],[a+1,16,1.36])
   trailMarker(a+Math.sign(a)*2.7,13.5,PI,title)
@@ -216,6 +216,7 @@ function dealerAt(){
  return ''
 }
 function vehicleClear(v,a,b,heading){
+ for(const [other,m] of parked)if(other!==v&&m.parent===(inCoast?coast.scene:scene)&&Math.hypot(a-m.position.x,b-m.position.z)<2.6)return false
  if(inCoast)return v.kind==='boat'&&Math.abs(a)<110&&b< -5&&b> -125
  if(v.kind==='ute'&&Math.abs(a)<130&&b>466)return false
  const boat=v.kind==='boat',r=boat&&v===fleet[0]?.54:.97
@@ -243,18 +244,20 @@ function findParking(v){
 function messageField(s){
  notice=s;until=t+3
 }
-function startRide(v){
+function startRide(v,board=false){
  if(state!=='ready'||ride||!trips.garage.includes(v.name))return
- const pos=findParking(v)
+ const saved=board&&trips.parking[v.name]
+ const pos=saved?[saved.a,saved.b]:findParking(v)
  if(!pos){messageField(v.kind==='boat'?'Stand on the bank and face open water':'Find a wider spot on dry land');return}
  setFieldMode('');setDive(false)
- const model=vehicleModel(v)
+ const model=collectRide(v)
  scene.add(model)
+ if(saved)targetYaw=yaw=saved.heading
  ride={v,model,heading:yaw,origin:[x,z],oldView:third,velocity:0,stroke:0,effort:0}
  if(!third)toggleView()
  stowed=true
  x=pos[0];z=pos[1];feet=v.kind==='boat'?.38:ground(x,z)
- vertical=0;positionRide()
+ vertical=0;positionRide();saveTrip()
  messageField(v===fleet[0]?'Paddle with WASD or the stick · Equip rod to fish':v.kind==='boat'?'Equip rod to anchor and fish':'Drive with WASD or the joystick')
 }
 function positionRide(){
@@ -277,11 +280,10 @@ function leaveRide(){
  }
  const dock=dockNearby()
  if(dock)safe=dock.slice(1,3)
- if(v.kind!=='boat'&&walkable(x,z))safe=[x,z]
- scene.remove(model);model.traverse(o=>{if(o.isMesh){o.material.dispose();if(o.geometry.type==='ExtrudeGeometry'||o.geometry.type==='TorusGeometry')o.geometry.dispose()}})
+ parkVehicle(ride,false)
  ride=null;x=safe[0];z=safe[1];feet=ground(x,z);vertical=0
  if(third!==oldView)toggleView()
- messageField('Vehicle stored · Garage to use again')
+ saveTrip();messageField('Parked · Walk up to enter or call from Garage')
 }
 function drive(dt,f,s){
  const r=ride,v=r.v,enabled=state==='ready'&&stowed&&!diving
@@ -558,7 +560,9 @@ function openOutdoors(tab=dealerAt()||'garage',receipt){
    if(tab==='garage'?!owned:(v.kind==='bike'?'ute':v.kind)!==tab)continue
    const row=add(shop,'div','','item'),name=add(row,'div',v.name)
    add(name,'p',v.speed+' m/s · '+(owned?'Owned':currency(price)+(price>balance()?' · Save '+currency(price-balance())+' more':'')))
-   const b=add(row,'button',owned?v.kind==='boat'?'Launch':v.kind==='bike'?'Ride':'Drive':'Buy')
+   const spot=trips.parking[v.name]
+   if(spot)add(name,'p',spot.sea?'Parked at Breakwater Beach':'Parked · '+Math.round(Math.hypot(x-spot.a,z-spot.b))+' m away')
+   const b=add(row,'button',owned?spot?'Call & enter':v.kind==='boat'?'Launch':v.kind==='bike'?'Ride':'Drive':'Buy')
    b.disabled=owned?!!ride:balance()<price
    b.onclick=()=>{
     if(owned){shop.close();startRide(v);return}
@@ -588,4 +592,58 @@ function updateOutdoors(){
   stowBtn.hidden=ride.v.kind!=='boat'
   if(t>=until)hint.textContent=ride.v.name+(stowed?' · '+Math.round(Math.abs(ride.velocity)*3.6)+' km/h · Steer with A / D':' · Anchored · Hold to cast')
  }else if(t>=until&&dealerAt())hint.textContent='E · '+(dealerAt()==='boat'?'Boat shop':dealerAt()==='store'?'Hunting store':'Ute shop')
+}
+
+// Save only locations. Reuse at most one parked model per vehicle.
+const parked=new Map()
+function occupied(model,active){
+ for(const p of model.userData.occupants||[])p.visible=active
+}
+function parkVehicle(r,sea){
+ if(sea&&reserveTrip?.ride?.v===r.v){r.model.removeFromParent();return}
+ const {v,model,heading}=r
+ occupied(model,false)
+ const p=model.position
+ trips.parking[v.name]={a:p.x,b:p.z,heading,sea}
+ parked.set(v,model);shadowDirty=true
+}
+function restoreParking(sea){
+ for(const v of fleet){
+  const data=trips.parking[v.name]
+  if(!data||!!data.sea!==sea||parked.has(v)||!trips.garage.includes(v.name))continue
+  const {a,b,heading}=data
+  if(![a,b,heading].every(Number.isFinite)||Math.max(Math.abs(a),Math.abs(b))>500)continue
+  const model=vehicleModel(v)
+  model.position.set(a,v.kind==='boat'?0:ground(a,b),b)
+  model.rotation.y=-heading;occupied(model,false);parked.set(v,model)
+  ;(sea?coast.scene:scene).add(model)
+ }
+}
+function collectRide(v){
+ const old=parked.get(v)
+ if(old){old.removeFromParent();parked.delete(v)}
+ delete trips.parking[v.name]
+ const model=old||vehicleModel(v)
+ model.rotation.set(0,0,0);occupied(model,true)
+ return model
+}
+function nearbyRide(){
+ if(ride||diving||fieldMode||state!=='ready')return null
+ for(const [v,model] of parked){
+  if(model.parent!==(inCoast?coast.scene:scene))continue
+  if(Math.hypot(model.position.x-x,model.position.z-z)<(v.kind==='boat'?4.6:3.2))return v
+ }
+ return null
+}
+function parkedPrompt(){
+ const v=nearbyRide()
+ boardRide.hidden=!v
+ if(v){
+  boardRide.textContent='Enter '+v.name+' · E'
+  boardRide.onclick=()=>{if(nearbyRide()===v)startRide(v,true)}
+ }
+ if(inCoast)for(const [v,m] of parked)if(m.parent===coast.scene){
+  const {x:a,z:b}=m.position
+  m.position.y=swell(a,b);m.rotation.z=.045*sin(t*1.8+a)
+ }
 }

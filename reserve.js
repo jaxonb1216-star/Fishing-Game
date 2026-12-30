@@ -447,6 +447,7 @@ function trailBike(){
    bridgePart(upper,hip,knee,.105);bridgePart(lower,knee,foot.position,.079)
   })
  }
+ g.userData.occupants=g.children.slice(g.children.indexOf(rider))
  g.userData.pedal=()=>knees.forEach(move=>move())
  g.userData.wheels=wheels
  return g
