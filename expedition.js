@@ -64,10 +64,11 @@ function vehicleModel(v){
   shell.rotation.x=PI/2;shell.position.y=.29;shell.castShadow=true
   block(dark,0,.31,.38,w*1.48,.078,2)
   for(const s of [-1,1])block(metal,s*w*.83,.375,.44,.057,.12,2.32)
-  block(0x765f42,0,.43,.72,w*1.54,.16,.4)
+  block(0x765f42,0,.43,kayak?.18:.72,w*1.54,.16,.4)
   if(kayak){
-   block(0x38372d,0,.54,.93,1.92,.048,.05)
-   for(const s of [-1,1])put(sphere,paint,s*.954,.54,.93,.29,.035,.137,g)
+   block(dark,0,.535,.18,.61,.09,.46)
+   block(dark,0,.67,.44,.57,.32,.08)
+   g.userData.row=createPaddler(g,paint)
   }else{
    block(dark,0,.36,1.79,.39,1.09,.32)
    block(paint,0,.78,1.79,.5,.41,.54)
@@ -77,6 +78,54 @@ function vehicleModel(v){
  }
  g.userData.wheels=wheels
  return g
+}
+function createPaddler(g,paint){
+ const paddle=new T.Group(),limbSet=new T.Group()
+ g.add(paddle,limbSet)
+ const axis=new T.Vector3(0,1,0),arms=[]
+ function segment(color,width){
+  const m=put(sphere,color,0,0,0,width,1,width,limbSet)
+  m.castShadow=true
+  const align=(a,b)=>{
+   m.position.lerpVectors(a,b,.5)
+   m.scale.y=a.distanceTo(b)*.5+width*.47
+   m.quaternion.setFromUnitVectors(axis,b.clone().sub(a).normalize())
+  }
+  align.mesh=m;return align
+ }
+ put(sphere,0x243339,0,0,0,1.21,.024,.024,paddle)
+ for(const s of [-1,1]){
+  const blade=put(sphere,paint,s*1.22,0,0,.319,.123,.029,paddle)
+  blade.castShadow=true
+  put(sphere,0xffda88,s*1.18,0,-.027,.238,.014,.009,paddle)
+  put(sphere,0x283236,s*.86,0,0,.024,.058,.058,paddle)
+  const hip=new T.Vector3(s*.13,.61,.18),knee=new T.Vector3(s*.187,.72,-.218)
+  segment(0x374346,.115)(hip,knee)
+  segment(0x46504c,.094)(knee,new T.Vector3(s*.16,.475,-.56))
+  put(sphere,0x302920,s*.16,.46,-.616,.101,.089,.168,limbSet)
+  arms.push({s,upper:segment(0x305f54,.096),lower:segment(0xc58a60,.067),
+   hand:put(sphere,0xb4744e,0,0,0,.069,.079,.064,limbSet)})
+ }
+ return {paddle,pose(r){
+  const a=r.stroke,k=r.effort
+  paddle.position.set(.105*k*sin(a),.891+.037*k*cos(2*a),-.22)
+  paddle.rotation.set(0,-.44*k*cos(a),.842*k*sin(a),'YXZ')
+  if(!stowed){
+   paddle.position.set(0,.463,1.14)
+   paddle.rotation.set(0,0,0)
+  }
+  for(const {s,upper,lower,hand} of arms){
+   upper.mesh.visible=lower.mesh.visible=hand.visible=stowed
+   if(!stowed)continue
+   const shoulder=new T.Vector3(s*.245,1.108,.18)
+   const grip=hand.position.set(s*.346,0,0).applyQuaternion(paddle.quaternion).add(paddle.position)
+   const line=grip.clone().sub(shoulder)
+   const bend=new T.Vector3(s*.64,-1,.38).projectOnPlane(line).normalize()
+   const elbow=shoulder.clone().lerp(grip,.5).addScaledVector(bend,Math.sqrt(Math.max(0,.33**2-line.lengthSq()/4)))
+   upper(shoulder,elbow);lower(elbow,grip)
+  }
+  limbSet.visible=state!=='caught'
+ }}
 }
 function buildHuntingStore(){
  const lodge=new T.Group();scene.add(lodge)
@@ -170,16 +219,17 @@ function startRide(v){
  fieldMode='';setDive(false)
  const model=vehicleModel(v)
  scene.add(model)
- ride={v,model,heading:yaw,origin:[x,z],oldView:third,velocity:0}
+ ride={v,model,heading:yaw,origin:[x,z],oldView:third,velocity:0,stroke:0,effort:0}
  if(!third)toggleView()
  stowed=true
  x=pos[0];z=pos[1];feet=v.kind==='boat'?.38:ground(x,z)
  vertical=0;positionRide()
- messageField(v.kind==='boat'?'Equip rod to anchor and fish':'Drive with WASD or the joystick')
+ messageField(v===fleet[0]?'Paddle with WASD or the stick · Equip rod to fish':v.kind==='boat'?'Equip rod to anchor and fish':'Drive with WASD or the joystick')
 }
 function positionRide(){
  if(!ride)return
  ride.model.position.set(x,ride.v.kind==='boat'?.012*sin(t*2):feet,z)
+ ride.model.userData.row?.pose(ride)
  ride.model.rotation.y=-ride.heading
  ride.model.rotation.z=ride.v.kind==='boat'?.012*sin(t*1.65):0
 }
@@ -211,6 +261,11 @@ function drive(dt,f,s){
   if(!vehicleClear(v,a,b,r.heading)){r.velocity=0;break}
   x=a;z=b
   for(const wheel of r.model.userData.wheels)wheel.rotation.x-=d/.42
+ }
+ if(v===fleet[0]){
+  const power=Math.min(1,Math.hypot(f,s))
+  r.effort+=(power-r.effort)*(1-Math.exp(-dt*7))
+  if(power)r.stroke+=dt*(f<0?-1:1)*(3.3+1.5*power)
  }
  if(v.kind==='ute')feet=ground(x,z)
  positionRide()

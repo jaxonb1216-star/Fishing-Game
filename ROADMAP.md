@@ -6,6 +6,10 @@
 
 This plan combines the original 28-section design, the first-carp story and subsequent playtesting. It uses the published Fernwater build (7f632b5) as its baseline. Checked items describe playable features. Open items describe remaining work. The order below is a suggested way to group updates. The graphics pass has its own section at the end.
 
+## Kayak handling
+
+- [x] Seat the player in the Reed kayak, animate two-handed paddle strokes with movement, lower the camera and stow the paddle while fishing.
+
 ## Gumtree Hunting Store
 
 - [x] Build a timber store with a lit entrance and display shelves south of Boat Sales.

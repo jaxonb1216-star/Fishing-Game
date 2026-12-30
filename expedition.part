@@ -16,14 +16,16 @@ deal('boat',0)
 check(balance()===60,'boat purchase')
 startRide(fleet[0]);tick()
 check(ride&&ride.v.kind==='boat','launch')
-keys.KeyW=true;tick(12);keys.KeyW=false;tick(12)
+const row=ride.model.userData.row
+check(row&&limbs.every(l=>!l.leg.visible&&!l.arm.visible),'seated')
+keys.KeyW=true;tick(7);check(Math.abs(row.paddle.rotation.z)>.25,'paddle stroke');tick(5);keys.KeyW=false;tick(12)
 check(z< -6&&radiusAt(x,z)<1,'boat movement')
-toggleRod();tick();check(!stowed&&canFish(),'anchor')
+toggleRod();tick();check(!stowed&&canFish()&&row.paddle.position.z>1,'anchor')
 const anchor=z
 press();tick(15);release();tick(22);check(state==='wait'&&z===anchor,'boat cast')
 retrieveCast();tick(64);check(state==='ready','reset boat')
 leaveRide();tick()
-check(!ride&&walkable(x,z),'disembark')
+check(!ride&&limbs.every(l=>l.leg.visible&&l.arm.visible)&&walkable(x,z),'disembark')
 x=0;z=33;feet=ground(x,z);yaw=targetYaw=0;pitch=targetPitch=0
 setFieldMode('hunt');tick()
 for(const a of fieldAnimals)a.visible=false

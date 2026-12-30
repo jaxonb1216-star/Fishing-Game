@@ -4,7 +4,7 @@ Open index.html in Chrome or Edge with WebGL enabled. No server or install neede
 
 ## Outdoors
 
-Press G or stow the rod and tap Outdoors. Press E at either display bay south of Gumtree Jetty. Buy with game coins and select vehicles in Garage. Face open water at the shore to launch. Use WASD or the movement stick to drive. Equip your rod to anchor and stow it to move again.
+Press G or stow the rod and tap Outdoors. Press E at either display bay south of Gumtree Jetty. Buy with game coins and select vehicles in Garage. Face open water at the shore to launch. Use WASD or the movement stick to drive. In the Reed kayak you sit automatically. Forward and reverse alternate paddle strokes. Release the controls to rest. Equip your rod to anchor and stow it to move again.
 
 Walk south past Boat Sales to the Hunting Store or press G and choose Hunting store. Field glasses cost 35 coins and enable distance readings and extra zoom in Wildlife mode. Quiet boots cost 45 coins. Both apply automatically. Wildlife shows your best rack and total bucks across this save. A buck earns 100 coins and a doe earns 55.
 
