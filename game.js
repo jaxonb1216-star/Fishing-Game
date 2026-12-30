@@ -1083,11 +1083,19 @@ function movePlayer(dt){
 }
 function placeCamera(){
  const swing=sin(stride)*min(1,pace/4)
- eyes.position.set(x,feet+1.665,z);eyes.rotation.set(pitch,-yaw,0,'YXZ');eyes.updateMatrixWorld()
+ const seated=ride?.v===fleet[0]
+ eyes.position.set(x,feet+1.665,z)
+ if(seated)eyes.position.set(0,1.39,.14).applyQuaternion(ride.model.quaternion).add(ride.model.position)
+ eyes.rotation.set(pitch,-yaw,0,'YXZ');eyes.updateMatrixWorld()
  cam.position.copy(eyes.position);cam.rotation.copy(eyes.rotation)
  angler.visible=third&&!inTent(x,z)&&state!=='caught'
- angler.position.set(x,feet,z);angler.rotation.y=-yaw
+ angler.position.set(x,feet,z);angler.rotation.set(0,-yaw,0)
+ if(seated){
+  angler.quaternion.copy(ride.model.quaternion)
+  angler.position.set(0,-.27,.18).applyQuaternion(angler.quaternion).add(ride.model.position)
+ }
  for(const {sign,leg,arm} of limbs){
+  leg.visible=!seated;arm.visible=!seated||!stowed
   leg.rotation.x=sign*swing*.68
   arm.rotation.x=stowed?-sign*swing*.56:sign===1?1.6+pitch:1.05+swing*.32;arm.rotation.z=0
  }
