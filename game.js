@@ -527,7 +527,7 @@ let pendingPhoto=null;let payout=0;let catches=JSON.parse(localStorage.getItem(s
 const keys={},change=s=>{
  if(s==='charge'){weather.open=false;condition=100;wear=0;attract=0}
  if(s==='wait'){autoReturn=true;castAt=t;fx('splash')}
- if(s==='fight'){fightAt=t;lastTurn=yaw}
+ if(s==='fight'){fightAt=t;lastTurn=yaw;beginBattle()}
  if(s==='bite')fx('bite')
  windingIn=false;state=s;start=t;reel=false
 }
@@ -770,7 +770,7 @@ function cameraStep(dt){
  if(dx||dy)pan(dx*dt,dy*dt)
  zoomBy((key('Minus')-key('Equal'))*35*dt)
  if(follow&&activeLine()){
- targetYaw=angle+(state==='fight'?.13*sin((t-start)*2)*energy:0)
+ targetYaw=angle
  targetPitch=-Math.atan2(1.95,dist)
  }
  const blend=1-Math.exp(-14*dt)
@@ -799,6 +799,86 @@ function land(){
 let last=performance.now()
 worldsBtn.onclick=worldsMenu
 coastAction.onclick=()=>ride?visitBeach(null):worldsMenu()
+// A fish chooses a burst, then coasts. The clutch can pay out line even while cranking.
+let battle=null
+function beginBattle(){
+ battle={bearing:angle,side:R()<.5?-1:1,mode:'',time:0,duration:0,lastPush:false,
+  pull:0,lateral:0,slip:0,depth:baitDepth(bob.position.x,bob.position.z),
+  loose:0,shake:0,phase:R()*PI*2,heading:chaseDirection,spoolAngle:0}
+}
+function chooseBurst(b){
+ const first=!b.mode,close=dist<netRange+2.2
+ if(!first&&close&&!b.lastPush&&energy>.23){
+  b.mode='Last run';b.lastPush=true
+ }else if(!first&&b.mode!=='Resting')b.mode='Resting'
+ else{
+  const r=R()
+  b.mode=first?'Running':r<.16*profile.speed?'Turning':r<.55?'Diving':r<.78?'Head shakes':'Running'
+ }
+ b.time=0
+ b.duration=b.mode==='Resting'?1.15+R()*.9+1-energy:
+  b.mode==='Head shakes'?.8+R()*.36:(1.35+R()*.78)*clamp(3.4/profile.period,.77,1.26)
+ if(b.mode!=='Resting'&&R()<.74)b.side*=-1
+}
+function battleStep(dt){
+ const b=battle,d=Number(drag.value)/10,strength=equipped('Line').strength
+ const size=clamp(.84+Math.sqrt(kg)*.16,.92,1.46)
+ if(b.time>=b.duration)chooseBurst(b)
+ b.time+=dt
+ const resting=b.mode==='Resting',turn=b.mode==='Turning',dive=b.mode==='Diving'
+ const burst=sin(PI*min(1,b.time/b.duration))
+ b.phase+=dt*(12+profile.period*2)
+ b.shake=sin(b.phase)*burst*energy*(b.mode==='Head shakes'?1:.13)
+ const effort=resting?.13:(.53+.66*burst)*(turn?.68:b.mode==='Last run'?1.22:1)
+ b.pull+=(effort*profile.pull*size*energy-b.pull)*(1-Math.exp(-dt*5))
+ const here=landingPoint(angle,dist)
+ const timber=schools.some(s=>Math.hypot(here.x-s.sx-1.72,here.z-s.sz+.95)<.95)
+ const steer=clamp(Math.atan2(sin(yaw-angle),cos(yaw-angle)),-.6,.6)
+ const sideSpeed=b.side*(turn?1.7:.49)*profile.speed*b.pull+steer*(timber?4:1.2)*tension
+ b.lateral+=(sideSpeed-b.lateral)*(1-Math.exp(-dt*4))
+ const next=clamp(angle+(b.lateral+b.shake*.58)*dt/max(3,dist),b.bearing-.43,b.bearing+.43)
+ // Leave a continuous path back to the net, especially on the narrow creek.
+ let clear=true
+ for(let r=dist;r>netRange;r-=.65)if(!openWater(next,r)){clear=false;break}
+ if(clear&&openWater(next,netRange)){angle=next}
+ else{b.side*=-1;b.lateral=0}
+ const depth=max(.16,depthAt(here.x,here.z)-.25)
+ const aimDepth=min(depth,.19+energy*profile.depth*(dive?1.5:resting?.23:.58))
+ b.depth=clamp(b.depth+(aimDepth-b.depth)*(1-Math.exp(-dt*1.7)),.14,depth)
+ const load=max(0,b.pull+.28*b.shake)*equipped('Rods').flex/strength
+ const dragLimit=.16+d*.97
+ const fishLoad=load*(dive?1.12:1)
+ const payout=max(0,b.pull*(turn?.52:1)-d*1.12)*2.55
+ const wind=reel?(1.65+3.3*d)*equipped('Reels').speed*clamp(1-.53*b.pull,.14,1):0
+ const speed=payout-wind
+ const before=dist
+ dist=clamp(dist+dt*speed,netRange,max(netRange,farWater(angle)))
+ b.slip=dt?max(0,(dist-before)/dt):0
+ b.spoolAngle+=b.slip*dt*18
+ const target=min(fishLoad*.74,dragLimit)+.18*fishLoad*d
+ // Line stretch absorbs the first shock. Continued winding against the drag loads the rod.
+ tension=clamp(tension+dt*((target-tension)*2.25+(reel?.73+d*.79:0)+.48*b.shake),0,1)
+ wear=(timber?5:0)+max(0,tension-.75)*10
+ condition=max(0,condition-dt*wear/strength)
+ const fatigue=(.023+.086*tension+.043*b.pull)/size
+ energy=clamp(energy+dt*(resting&&tension<.18?.044:-fatigue),.035,1)
+ b.loose=tension<.1&&!reel?b.loose+dt:max(0,b.loose-dt*2)
+ const course=Math.atan2(-sin(angle)*speed-cos(angle)*b.lateral,cos(angle)*speed-sin(angle)*b.lateral)
+ if(Math.abs(speed)+Math.abs(b.lateral)>.18)b.heading+=Math.atan2(sin(course-b.heading),cos(course-b.heading))*(1-Math.exp(-dt*4))
+ const cue=tension>.79?'Ease off!':b.loose>.48?'Slack! Reel now':timber?'Timber · Steer away':
+  b.slip>.24?'Taking line':resting?'Tiring · Reel in':b.mode
+ const text=cue+' · '+dist.toFixed(1)+' m · '+Math.round(tension*100)+'% tension'
+ stamina.value=energy;bar.hidden=false;bar.value=tension
+ bar.style.accentColor=tension>.75?'#ff6345':tension<.15?'#ffce68':'#76e4b8'
+ if(tension>=1||condition<=0)reset(condition<=0?'Line worn through · Avoid timber':'Line snapped · Ease off during runs')
+ else if(b.loose>2.6)reset('Fish shook the hook · Keep the line tight')
+ else if(dist<=netRange+.001){
+  if(energy>.25&&!b.lastPush){b.duration=0;dist=netRange+.08}
+  else if(b.mode!=='Last run'||b.time>=b.duration){dist=netRange;follow=true;change('net')}
+ }
+ return state==='ready'?notice:text
+}
+
 function frame(now){
  worldsBtn.disabled=state!=='ready'
  requestAnimationFrame(frame)
@@ -835,24 +915,7 @@ function frame(now){
  else if(state==='wait'){msg=(castSchool?'Fish nearby · ':'Watch the float · ')+Math.round(dist)+' m';label=windingIn?'Pause':'Reel slowly';if(windingIn)msg='Slow retrieve · '+dist.toFixed(1)+' m';if(swimmers.some(f=>f.mode==='chase'&&f.position.distanceTo(bob.position)<1.6))msg='Fish following · Get ready'}
  else if(state==='bite'){msg=desktop.matches?'Bite! Left-click to strike':'Bite! Strike now';label='Strike!';if(age>3)reset('Missed it! Cast again')}
  else if(state==='fight'){
- let run=energy*(.55+.45*sin(age*profile.period))*profile.pull*clamp(.88+kg*.065,.9,1.23),d=drag.value/10
- const strength=equipped('Line').strength
- const steer=clamp(yaw-angle,-.6,.6)
- const nearTimber=schools.some(s=>Math.hypot(x+sin(angle)*dist-s.sx-1.72,z-cos(angle)*dist-s.sz+.95)<.95)
- if(nearTimber&&openWater(angle+steer*dt,dist))angle+=steer*dt
- wear=(nearTimber?6:0)+max(0,tension-.72)*9
- condition=max(0,condition-dt*wear/strength)
- tension=clamp(tension+dt*((reel?.35:-.65)+run*.48*equipped('Rods').flex/strength+d*.55-.34),0,1)
- energy=max(.03,energy-dt*(.035+tension*.11))
- dist+=dt*(run*2.6*(1-d)-(reel?(1.5+d*4)*equipped('Reels').speed:0))
- dist=min(dist,farWater(angle))
- msg=(tension>.75?'Ease off!':reel?'Reeling':desktop.matches?'Hold left to reel':'Hold to reel')+' · '+max(0,dist).toFixed(1)+' m · '+Math.round(tension*100)+'% tension'
- if(nearTimber)msg='Timber! Steer away · '+Math.round(tension*100)+'% tension'
- stamina.value=energy;label='Reel';bar.hidden=false;bar.value=tension;bar.style.accentColor=tension>.75?'#ff6345':'#76e4b8'
- if(tension>=1||condition<=0)reset('Line snapped · Try less drag')
- else if(dist<netRange){
- dist=netRange;follow=true;change('net')
- }
+ msg=battleStep(dt);label='Reel'
  }
  else if(state==='net'){
  msg='In reach · Click or press Space to scoop';label='Net fish'
@@ -880,10 +943,13 @@ function frame(now){
  dragValue.textContent=drag.value+'/10';hint.textContent=msg;act.textContent=label;updateOutdoors()
  rod.visible=!caught;bob.visible=line.visible=out;ring.visible=out&&state!=='cast'
  let lift=windingIn?.04*sin(5*t):state==='charge'?power*.22:state==='cast'?power*.22*max(0,1-age*4):0
+ const fighting=state==='fight'
+ if(fighting)lift+=.052*battle.shake-.045*battle.pull
  let tip=new V(.39,-.24,-.35)
  rod.children.forEach((m,i)=>{
  let a=.325+lift-tension*i*.021+.009*sin(t*2)
- let step=new V(.008,.166*sin(a),-.166*cos(a))
+ const bend=fighting?clamp(sin(angle-yaw)*tension*.11+battle.shake*.009,-.055,.055):0
+ let step=new V(.008+bend*i/14,.166*sin(a),-.166*cos(a))
  m.quaternion.setFromUnitVectors(new V(0,1,0),step.clone().normalize())
  m.position.copy(tip).addScaledVector(step,.5);tip.add(step)
  })
@@ -892,7 +958,7 @@ function frame(now){
  tag.hidden=!out
  if(out){
  let u=state==='cast'?min(1,age/flightTime()):1
- let a=angle+(state==='fight'?.13*sin(age*2)*energy:0)
+ let a=angle
  if(!openWater(a,dist))a=angle
  bob.position.copy(state==='wait'?lurePoint():landingPoint(a,dist))
  if(state==='retrieve'){
@@ -911,7 +977,7 @@ function frame(now){
   hanger.scale.setScalar(rod.scale.y)
  }
  tip.copy(threadRod(tip))
- if(!caught&&!stowed)drawStrand(tip,hanging?hanger.position:bob.position,hanging?0:state==='fight'?.10*(1-tension):.15)
+ if(!caught&&!stowed)drawStrand(tip,hanging?hanger.position:bob.position,hanging?0:state==='fight'?.32*(1-tension)**2:.15)
  hanger.visible=false
  net.visible=false;if(state==='net'||state==='scoop')hook.visible=false
  if(state==='net'||state==='scoop'){tag.hidden=true;line.visible=bob.visible=false}
@@ -1187,6 +1253,7 @@ function animateReel(dt){
  const winding=windingIn||reel||state==='retrieve'
  spin+=dt*(winding?(windingIn?4:10)*equipped('Reels').speed:0)
  crank.rotation.x=spin;rotor.rotation.z=spin*3.1
+ spool.rotation.z=state==='fight'?battle.spoolAngle:0
  spool.position.z=.014*sin(spin*1.5)
  trim.color.setHex(equipped('Reels').color)
  const anchor=rod.children[third?1:3]
@@ -1420,7 +1487,8 @@ function renderDepth(day){
   const gap=Math.hypot(f.position.x-center.x,f.position.z-center.z)
   if(gap<nearest){nearest=gap;approaching=f}
  }
- if(approaching&&nearest>.12)chaseDirection=Math.atan2(approaching.position.x-center.x,approaching.position.z-center.z)
+ if(fight){center.y=-battle.depth;chaseDirection=battle.heading}
+ else if(approaching&&nearest>.12)chaseDirection=Math.atan2(approaching.position.x-center.x,approaching.position.z-center.z)
  for(const f of swimmers){
   const o=f.model,linked=f===feeding&&(fight||state==='bite')
   o.position.copy(f.position);const depth=depthAt(f.position.x,f.position.z)
@@ -1431,9 +1499,9 @@ function renderDepth(day){
   if(linked||(!idle&&f===approaching&&nearest<o.scale.x)){
    o.position.copy(center)
    o.position.x+=sin(chaseDirection)*o.scale.x;o.position.z+=cos(chaseDirection)*o.scale.x
-   o.rotation.y=chaseDirection-PI/2+.08*sin(t*11)
+   o.rotation.y=chaseDirection-PI/2+(fight?.29*battle.shake:.08*sin(t*11))
   }
-  o.children[7].rotation.y=(f.school.index===6?.22:.08)*sin(t*9+f.phase)
+  o.children[7].rotation.y=linked&&fight?(.16+.21*battle.pull)*sin(battle.phase):(f.school.index===6?.22:.08)*sin(t*9+f.phase)
  }
  for(const s of schools)s.fry.forEach((m,i)=>{
   m.position.set(s.prey.x+.23*cos(i*4+t),-1.23+.13*sin(i*3+t),s.prey.z+.18*sin(i*3+t))
@@ -1442,7 +1510,7 @@ function renderDepth(day){
  dust.position.set(center.x+.4*sin(t*.35),.08*sin(t*.27),center.z+16)
  lureModel.visible=!idle;lureModel.position.copy(center)
  leaderLine.scale.y=-center.y;leaderLine.position.y=-center.y*.5
- lureModel.position.addScaledVector(currentAt(center.x,center.z),.35)
+ if(!fight)lureModel.position.addScaledVector(currentAt(center.x,center.z),.35)
  baits.forEach((b,i)=>b.visible=i===kit.selected.Bait)
  baits[0].children.forEach((segment,i)=>segment.position.x=.013*sin(i*.61+t*3.5))
  const orbit=idle?t*.12:chaseDirection-PI/2
@@ -1898,7 +1966,8 @@ function updateTrip(){
  discoverTravel()
  tripBtn.disabled=state!=='ready'
  if(state==='ready'&&t>nextSave)saveTrip()
- if((windingIn||reel)&&t>nextClick){fx('click');nextClick=t+.14}
+ if(state==='fight'&&battle.slip>.22&&t>nextClick){fx('click');nextClick=t+clamp(.105/battle.slip,.032,.125)}
+ else if((windingIn||reel)&&t>nextClick){fx('click');nextClick=t+.14}
  const tip=state==='fight'?'Line '+Math.round(condition)+'% · '+Math.floor(t-fightAt)+'s':
  guideOn?({ready:atCamp()?'Trip · Rest until dawn':atStore()?'Tackle · Browse the counter':radiusAt(x,z)>1.45?'Follow the trail · Open Map for directions':stowed?'Equip your rod to fish':!catches.length?'Aim at ripples · Hold to cast, release to throw':'',
  wait:windingIn?'Tap to pause · Watch for a strike':'Tap to retrieve slowly and attract fish',bite:'Strike now!',net:'Tap to net your fish'})[state]:''
