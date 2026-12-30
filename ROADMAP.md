@@ -6,6 +6,12 @@
 
 This plan combines the original 28-section design, the first-carp story and subsequent playtesting. It uses the published Fernwater build (7f632b5) as its baseline. Checked items describe playable features. Open items describe remaining work. The order below is a suggested way to group updates. The graphics pass has its own section at the end.
 
+## Fish fights
+
+- [x] Replace the repeating tug with runs, turns, dives, head shakes, rest periods and a possible final run at the net.
+- [x] Connect fish size, species, stamina, drag and tackle to line payout, slack, rod bend and spool sounds.
+- [x] Check line breaks, slack escapes and landing all seven species at three simulation time steps.
+
 ## Breakwater Beach
 
 - [x] Add Worlds to the side controls, with round trips between the lakes and a coastal walking and boating area.

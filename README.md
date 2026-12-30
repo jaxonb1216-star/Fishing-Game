@@ -16,6 +16,10 @@ On foot, select Wildlife and choose Deer hunt or Photo challenge. Centre the ani
 
 In Trip, use Save transfer to export the current mode before changing devices. Open that same mode on the destination, select the file and review before replacing the save. Undo restores the save from before the last import. Keep your own backup file outside the browser.
 
+## Fighting a fish
+
+After the strike, watch the tension bar and listen for the spool. A fish can take line even while you wind. Let go of Reel during hard runs and reduce drag if the tension keeps climbing. Reel during pauses and take up slack before the hook comes out. A fresh fish can make a final run near the net. Wait for Net fish before scooping.
+
 ## Fishing and walking
 
 Hold the right mouse button and drag to look around. Hold left on the river or the cast button to charge, then release to cast. Quick taps do not cast. Left-click a bite and hold left to reel. During a fight scroll up to tighten drag or down to loosen it. Shift-scroll zooms. Walk with WASD relative to the camera. Hold S to back off the jetty onto the trail. Hold Shift to run and press V to switch views. On touchscreens use the left joystick, Run and camera buttons. Drag the scene to look. Movement pauses from charging through landing. Retrieve or release to walk again. Choose a worm or spinner. Hold the cast button or Space for power and release. Strike within three seconds of a bite. Reel in bursts, releasing before tension reaches 100%. Higher drag increases speed and tension. When the net appears, release the reel and click again or press Space to scoop. Photo downloads a PNG. Journal data stays in the browser profile and may be lost when clearing browser data or moving the game.

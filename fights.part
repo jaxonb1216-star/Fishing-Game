@@ -1,0 +1,37 @@
+<script>
+window.onerror=(m,u,l)=>document.title=m+' '+l
+window.requestAnimationFrame=()=>{}
+function check(ok,msg){if(!ok)throw Error(msg+' '+state+' '+notice)}
+function startFight(i,mass,d){
+ x=z=angle=yaw=0;dist=16;netRange=3.8;hook=fish[i];profile=traits[i];kg=mass
+ bob.position.copy(landingPoint(angle,dist))
+ drag.value=d;condition=100;change('bite');press()
+}
+function advance(dt=.05){t+=dt;return battleStep(dt)}
+function loadTest(d,line){
+ kit.selected.Line=line;startFight(3,1,d);battle.duration=2;battle.mode='Running';release()
+ for(let i=0;i<13;i++)advance()
+ return [dist,tension]
+}
+const high=loadTest(10,0),strong=loadTest(10,2),low=loadTest(2,0)
+check(high[0]<low[0]&&high[1]>low[1]&&strong[1]<high[1],'clutch and line')
+startFight(6,6,10)
+for(let n=0;n<80&&state==='fight';n++)advance()
+check(state==='ready'&&notice.includes('snapped'),'overload')
+startFight(2,.5,3);release();energy=.04
+for(let n=0;n<90&&state==='fight';n++)advance()
+check(state==='ready'&&notice.includes('hook'),'slack')
+let turns=0
+for(const dt of [.016,.05,.08])for(let i=0;i<traits.length;i++){
+ startFight(i,traits[i].weight*traits[i].length[1]**3,5)
+ for(let n=0;n<35/dt&&state==='fight';n++){
+  if(tension>.65)release();else if(tension<.35)press()
+  advance(dt)
+  if(Math.abs(angle)>.03)turns++
+  check(openWater(angle,dist),'shore collision')
+ }
+ check(state==='net','landing '+i+' '+dt+' '+dist+' '+energy)
+}
+check(turns>10,'fish steering')
+document.title='PASS drag, line strength, overload, slack, steering and 21 timed fights'
+</script>
