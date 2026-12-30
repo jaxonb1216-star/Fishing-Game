@@ -1,6 +1,14 @@
 # Fish Hunt 2027 • Gippsland Reserve
 
-Open index.html in Chrome or Edge with WebGL enabled. No server or install needed. Keep three.js, fish.js, world.js, expedition.js, transfer.js, coast.js, reserve.js, terrain-pack.js and game.js next to index.html.
+Open index.html in Chrome or Edge with WebGL enabled. No server or install needed. Keep three.js, fish.js, world.js, expedition.js, transfer.js, coast.js, reserve.js, terrain-pack.js, menu-art.js, menus.js and game.js next to index.html.
+
+## Photo menu, controls and parking
+
+Press Escape or select Menu. Explore opens the picture grid. Controls shows a landscape iPad with numbered hotspots. Select a number or control name to see what it does. Keyboard and Controller list other bindings. Use **J**, the touch Jump button or a left-stick click to jump. The top compass shows the camera heading and a turquoise marker for a map waypoint.
+
+**My trip** separates Overview (save, change mode, competitions), Camping (sleep, cook, fire and tent), Settings (quality, tips, sound) and Save files (export, import and undo). When camping or managing ute supplies the Camping tab opens first.
+
+Park a vehicle and walk back to it. Press E or tap Enter to board. To bring a parked ride to your current area, open Outdoors → Garage → Call & enter. Find open ground or face water before calling. Use Beach for ocean launches.
 
 ## Field menu and progression
 

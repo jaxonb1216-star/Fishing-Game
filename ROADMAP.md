@@ -6,6 +6,15 @@
 
 This plan combines the original 28-section design, the first-carp story and subsequent playtesting. It uses the published Fernwater build (7f632b5) as its baseline. Checked items describe playable features. Open items describe remaining work. The order below is a suggested way to group updates. The graphics pass has its own section at the end.
 
+## Photo menu and navigation
+
+- [x] Add a full-screen pause menu with original in-game pictures, keyboard and gamepad references, and a landscape tablet diagram with selectable touch targets.
+- [x] Separate trip overview, campsite actions, settings and save transfer. Add a heading tape with waypoint direction.
+- [x] Save parked vehicles, board them nearby, call them from Garage and jump on foot.
+- [x] Replace overlapping road strips with one distance field applied directly to terrain. Layer two grass photos, tint blade roots and use curved leaf clusters and forked branches.
+- [x] First fish pass adds ray-supported fins, gill covers, shading and eye highlights.
+- [ ] Refine fish silhouettes, scales and swimming motion. Improve underwater light scattering and animal density.
+
 ## Field journal, exploration and career progression
 
 - [x] Add player names, a main menu, input guides, standard gamepad support, backpack, flashlight and separate journal pages for species, hunting and statistics.

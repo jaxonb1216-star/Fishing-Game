@@ -5,7 +5,7 @@ function worldsMenu(){
  weather.open=false;stopStick()
  for(const k in keys)keys[k]=false
  shop.classList.remove('atlas','trip')
- shop.innerHTML='<button style="float:right">Back</button><small>TRAVEL</small><h2>Worlds</h2>'
+ shop.innerHTML='<button style="float:right">Back</button><small>TRAVEL</small><h2>Coastal travel</h2>'
  shop.querySelector('button').onclick=()=>shop.close()
  function place(name,description){
   const card=document.createElement('div')
@@ -30,15 +30,14 @@ function worldsMenu(){
 }
 function storeBeachBoat(){
  if(!ride)return
- const model=ride.model
- coast.scene.remove(model)
- model.traverse(o=>{if(o.isMesh){o.material.dispose();if(o.geometry.type==='ExtrudeGeometry')o.geometry.dispose()}})
+ parkVehicle(ride,true)
  ride=null
 }
 function visitBeach(v){
  if(diving)setDive(false)
  if(state!=='ready'||v&&(v.kind!=='boat'||!trips.garage.includes(v.name)))return
  if(!coast)coast=makeCoast()
+ restoreParking(true)
  if(!inCoast){
   setDive(false);setFieldMode('')
   reserveTrip={x,z,feet,yaw,pitch,third,ride,stowed,fov}
@@ -50,12 +49,18 @@ function visitBeach(v){
  shadowDirty=true;x=0;z=v?-10:6;feet=v ? .38 : sandHeight(x,z);vertical=pace=0
  yaw=targetYaw=0;pitch=targetPitch=-.15;fov=59;stowed=!!v
  if(v){
-  const model=vehicleModel(v);coast.scene.add(model)
+  // Keep the launch lane clear when swapping boats at the beach.
+  for(const lane of [0,4,-4,8,-8]){
+   const taken=[...parked].some(([other,m])=>other!==v&&m.parent===coast.scene&&Math.abs(m.position.x-lane)<3&&m.position.z> -36)
+   if(!taken){x=lane;break}
+  }
+  const model=collectRide(v);coast.scene.add(model)
   ride={v,model,heading:0,velocity:0,stroke:0,effort:0}
   if(!third)toggleView()
   positionRide()
  }
- coastAction.textContent=v?'Go ashore':fleet.some(b=>b.kind==='boat'&&trips.garage.includes(b.name))?'Choose boat':'Worlds'
+ saveTrip()
+ coastAction.textContent=v?'Go ashore':fleet.some(b=>b.kind==='boat'&&trips.garage.includes(b.name))?'Choose boat':'Beach'
 }
 function returnReserve(){
  if(diving)setDive(false)
@@ -65,7 +70,7 @@ function returnReserve(){
  ;({x,z,feet,yaw,pitch,third,ride,stowed,fov}=reserveTrip)
  targetYaw=yaw;targetPitch=pitch;vertical=pace=0
  viewBtn.setAttribute('aria-checked',String(third))
- inCoast=false;reserveTrip=null;shadowDirty=true
+ inCoast=false;reserveTrip=null;shadowDirty=true;saveTrip()
  document.body.classList.remove('beach')
  if(reserveTripWalk){z=473;feet=ground(x,z);yaw=targetYaw=0;reserveTripWalk=false}
  messageField('Back in Gippsland')

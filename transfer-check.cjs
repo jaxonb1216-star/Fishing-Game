@@ -22,7 +22,7 @@ const server=http.createServer((req,res)=>{
   }
   const source=await profile(false)
   await source.evaluate(()=>{
-   openTrip()
+   openTrip();document.querySelector('#tripFiles').click()
    saveCatchPhoto('sample')
    catches.push({name:fish[7].name,water:'Breakwater Beach',kg:1.2,cm:30,photoId:'sample',coins:21})
    selectItem('Bait',2)
@@ -37,7 +37,7 @@ const server=http.createServer((req,res)=>{
   assert.equal(data.pictures.length,2);assert.ok(data.pictures.every(v=>v?.startsWith('data:image/jpeg')))
   await source.context().close()
   const tablet=await profile(true)
-  await tablet.tap('#tripBtn')
+  await tablet.tap('#tripBtn');await tablet.tap('#tripFiles')
   const put=buffer=>tablet.setInputFiles('#transfers input',{name:'trip.json',mimeType:'application/json',buffer})
   await put(Buffer.from('{}'))
   await tablet.waitForFunction(()=>document.querySelector('#transfers [role=status]').textContent.includes('Invalid'))
@@ -51,7 +51,7 @@ const server=http.createServer((req,res)=>{
   const result=await tablet.evaluate(async()=>[catches.length,kit.selected.Bait,trips.garage.length,visited.has('South Camp'),(await photoStore(false,catches[0].photoId)).length,(await photoStore(false,trips.photos[0].photoId)).length])
   assert.deepEqual(result,[1,2,1,true,data.pictures[0].length,data.pictures[1].length])
   await tablet.setViewportSize({width:768,height:1024})
-  await tablet.tap('#tripBtn');await tablet.tap('#undoTrip')
+  await tablet.tap('#tripBtn');await tablet.tap('#tripFiles');await tablet.tap('#undoTrip')
   await Promise.all([tablet.waitForEvent('load'),tablet.tap('#applyTrip')])
   await tablet.waitForFunction(()=>document.querySelector('#clock').textContent)
   assert.deepEqual(await tablet.evaluate(()=>[catches.length,trips.garage.length,kit.selected.Bait]),[0,0,0])

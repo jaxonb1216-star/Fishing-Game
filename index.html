@@ -193,10 +193,85 @@ dialog button:focus-visible{outline:3px solid #f5aa32}
 #logbook .entries{padding:16px;overflow:auto;max-height:60vh}
 #logbook .entries button{display:block;width:100%;margin:5px 0;text-align:left}
 #logbook{overflow:auto}
+
+#bearingTape{position:fixed;top:3%;left:46%;transform:translateX(-50%);width:clamp(164px,23vw,330px);height:51px;overflow:hidden;pointer-events:none;color:#fff;text-shadow:0 1px 4px #000,0 1px 2px #000;background:linear-gradient(90deg,transparent,#041d26aa 30%,#041d26aa 70%,transparent);font:bold 12px system-ui;mask-image:linear-gradient(90deg,transparent,#000 13%,#000 87%,transparent)}
+#bearingTrack{position:absolute;top:4px;left:50%;display:flex}
+#bearingTrack span{position:absolute;width:36px;margin-left:-18px;text-align:center;font-weight:750}
+#bearingTrack span:after{display:block;content:"";margin:2px auto;height:7px;border-left:1px solid;width:0}
+#bearingTrack span:empty{margin-top:16px;opacity:.74}
+#bearingTrack span:empty:after{height:4px}
+#bearingTape i{position:absolute;top:22px;left:50%;transform:translateX(-50%);border:5px solid transparent;border-bottom-color:#ffc655}
+#bearingReadout{position:absolute;bottom:1px;text-align:center;width:100%;font-variant-numeric:tabular-nums;color:#ffdc82}
+#bearingPin{position:absolute;top:13px;color:#7effdb;font-size:17px;transform:translateX(-50%)}
+@media(max-width:1100px){#bearingTape{left:40%;width:21vw}}
+@media(max-width:940px){#bearingTape{top:calc(4% + 50px);left:54%;width:180px}#tripStatus{max-width:35%}}
+@media(max-width:600px){#bearingTape{top:calc(4% + 44px);left:50%;width:162px}#tripStatus{max-width:48%}}
+/* Reserve menus */
+#shop{background:#10282b;border:1px solid #acc9b64d;border-radius:16px;width:min(650px,95vw);padding:clamp(16px,3vw,30px);scrollbar-color:#819d90 transparent}
+#shop button,#logbook button{transition:filter .15s,box-shadow .15s;border-radius:8px}
+dialog button:enabled:hover{filter:brightness(1.14);box-shadow:inset 0 0 0 2px #fdd67a}
+#shop h2{font-size:clamp(24px,3vw,32px);letter-spacing:-.7px;margin-bottom:12px}
+#shop p{font-size:14px;line-height:1.5;color:#c3d7d3}
+#shop .item,#shop .destination,#shop .clerkCard{background:#ffffff08;border:1px solid #ffffff17;border-radius:10px;padding:14px;margin:9px 0}
+#shop .tabs,.guideTabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid #ffffff20;padding-bottom:12px;margin:14px 0}
+#shop .tabs button,#shop .guideTabs button,#shop .hub button{margin:0;flex:1;min-width:max-content}
+#shop .guideTabs button[aria-pressed=false],#shop .touchNotes button[aria-pressed=false],#shop .tripPage #swapTrip,#shop .tripPage #competitions{background:#214044;color:white}
+#shop .tripPage>button{margin:12px 6px 0 0}
+.tripPage select{border-radius:6px;padding:8px;background:#24484a;color:white}
+.tripPage label{display:flex!important;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff19}
+.tripBanner{background:linear-gradient(0deg,#092327dc,transparent),var(--scene) center 56%/cover;display:flex;align-items:end;padding:16px;height:clamp(96px,19vh,170px);font-size:25px;font-weight:800;border-radius:10px;margin-bottom:15px}
+#shop:has(.pauseScreen){margin:auto;padding:0;border:0;max-width:none;max-height:none;width:100%;height:100dvh;border-radius:0;background:#071c20}
+.pauseScreen{min-height:100%;padding:clamp(18px,4vh,55px) max(4vw,calc((100vw - 1250px)/2));background:linear-gradient(118deg,#041719fc,#102c2eea 60%,#0c2224f2),var(--scene) center/cover}
+.mast,.menuBar,.profile{display:flex;align-items:center;gap:clamp(12px,2vw,35px)}
+.mast b{display:block;font:italic 950 clamp(25px,3.2vw,48px)/1 Arial;letter-spacing:-1.8px;white-space:nowrap}
+#shop .mast small{color:#92cbb7;margin:0 0 7px;letter-spacing:3px}
+.profile{margin-left:auto}
+.profile label{color:#9cc3b8;font-size:11px;text-transform:uppercase;letter-spacing:1.5px}
+#shop .profile input{display:block;user-select:text;width:155px;background:transparent;color:white;border:0;border-radius:0;border-bottom:1px solid #ffffff40;padding:3px 0;font:bold 17px system-ui}
+.profile strong{color:#ffd379;white-space:nowrap}
+#shop #resumePlay{padding:13px 22px}
+.menuBar{margin:2vh 0;gap:20px;border-bottom:1px solid #ffffff28}
+#shop .menuBar button{padding:12px 0;margin:0;border:0;background:none;color:#b4cbc8;font-size:16px;border-radius:0;border-bottom:3px solid transparent}
+#shop .menuBar button[aria-pressed=true]{border-color:#ffd368;color:white}
+.menuBar span{margin-left:auto;font-size:13px;color:#c5d9d6}
+.destGrid:not([hidden]){display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(8px,1.5vh,18px)}
+#shop .destGrid button{margin:0;position:relative;isolation:isolate;text-align:left;display:flex;flex-direction:column;align-items:start;justify-content:end;padding:clamp(12px,1.6vw,24px);height:clamp(120px,calc((100dvh - 215px)/3),255px);overflow:hidden;color:white;background:#173b38;font-size:clamp(17px,2vw,28px);letter-spacing:-.6px;font-weight:800;border:1px solid #ffffff38;border-radius:12px;text-shadow:0 2px 6px #041518}
+.destGrid button:before{content:"";inset:0;position:absolute;z-index:-1;background:linear-gradient(0deg,#001618fa,transparent 85%),var(--scene) center/cover;transition:transform .3s}
+.destGrid button:hover:before,.destGrid button:focus-visible:before{transform:scale(1.06)}
+.destGrid button:after{content:attr(data-info);font:600 clamp(11px,1.05vw,15px) system-ui;letter-spacing:.2px;color:#ffdf96;margin-top:3px}
+.controlGuide{max-width:1060px;margin:auto}
+.touchLayout{display:grid;grid-template-columns:1fr 30%;gap:3vw;align-items:center}
+.tablet{position:relative;aspect-ratio:4/3;border:13px solid #070c0d;outline:2px solid #829496;box-shadow:0 16px 42px #0007;border-radius:24px;width:100%;max-width:calc(82dvh - 155px);margin:auto;box-sizing:content-box}
+.tablet img{display:block;width:100%;border-radius:12px}
+#shop .tablet button{color:#0a2725;background:#ffce5f;border:2px solid white;position:absolute;margin:0;border-radius:50%;width:clamp(21px,2.7vw,33px);aspect-ratio:1;padding:0;transform:translate(-50%,-50%);font-size:13px;box-shadow:0 1px 7px #071d25}
+#shop .tablet button[aria-pressed=true]{background:#89ffcf;box-shadow:0 0 0 6px #97ffd466;z-index:2}
+.touchNotes div,.keyChart{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+#shop .touchNotes button{margin:0;padding:9px;font-size:13px;text-align:left;white-space:pre}
+#shop .touchNotes p{min-height:70px;margin-top:14px;color:white}
+.keyChart div{background:#ffffff0b;border-radius:7px;padding:13px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+kbd{font:bold 14px system-ui;color:#ffda82}
+@media(max-width:800px){
+ .touchLayout{display:flex;flex-direction:column;padding:10px 14px}
+ .tablet{max-width:min(100%,520px);border-width:9px}
+ .touchNotes{width:100%}.touchNotes div{grid-template-columns:repeat(3,1fr)}
+ .keyChart{grid-template-columns:1fr}.profile strong{display:none}
+}
+@media(max-width:630px){
+ .mast{flex-wrap:wrap;justify-content:space-between}.profile{order:3;width:100%;justify-content:space-between}.profile strong{display:block}
+ .menuBar span{font-size:10px}.destGrid:not([hidden]){grid-template-columns:1fr 1fr}
+ #shop .destGrid button{height:124px;font-size:16px;padding:10px}
+ #shop .touchNotes button{font-size:11px;padding:7px 4px}
+ #shop .guideTabs button{padding:9px 7px;font-size:12px}
+ #shop #resumePlay{padding:11px}
+ .touchNotes div{grid-template-columns:repeat(2,1fr)}
+}
+#shop .tablet button{width:clamp(20px,2.2vw,29px)}
+#shop .touchNotes button{padding:7px}
+#shop .guideTabs button[aria-pressed=true]{background:#ffda79;color:#102527}
 </style>
-<header><div><b>FISH HUNT <em>2027</em></b><small id="spot">Gippsland · Gumtree Bend</small></div><details id="weather"><summary><span id="skyIcon"></span><span id="temp"></span><span id="clock"></span></summary><div id="forecast"><small>Lake conditions</small><strong id="conditions"></strong><p>Wind <span id="windText"></span></p><p>Gusts <span id="gust"></span></p><p>Water <span id="waterTemp"></span></p><p>Visibility <span id="visibilityText"></span></p><label for="quality">Graphics</label><select id="quality"><option>Low</option><option>Medium</option><option>High</option><option>Ultra</option></select></div></details><button id="viewBtn" role="switch" aria-checked="false" title="Switch camera (V)">Third person</button><button id="book">Journal</button></header>
-<div id="walkUI"><button id="runBtn" aria-pressed="false">Run</button><div id="stick" aria-label="Movement joystick"><div id="thumb"></div></div></div><nav aria-label="Camera"><button id="plusCam" title="Zoom in (+)">+</button><span id="zoomLevel"></span><button id="minusCam" title="Zoom out (-)">−</button><button id="homeCam" title="Centre camera or track float (R)">Reset</button><button id="diveBtn" aria-pressed="false" title="Underwater camera (U)">Swim</button><button id="bedBtn" hidden title="Lakebed wildlife (B)">Lakebed</button><button id="tripBtn" title="Trips and settings (P)">Trip</button><button id="atlas" title="Lake map (M)">Map</button><button id="worldsBtn">Menu</button></nav><div id="landing" hidden><span id="rangeText"></span></div><div id="tag"></div><section><div id="fightInfo" hidden>Fish stamina <progress id="stamina" max="1"></progress></div><div id="hint"></div><progress id="bar" max="1"></progress></section>
-<div id="tripStatus" hidden></div><div hidden id="reticle"></div><button hidden id="routeBtn" title="Clear guide" onclick="waypoint=null"></button><button id="scoreBtn" hidden></button><div id="castGauge" hidden><span></span><i></i></div><div id="reloadInfo" hidden></div><footer><button id="campUse" hidden></button><button id="talkBtn" hidden></button><button id="sellBtn" hidden>Sell</button><button id="scopeBtn" hidden>Scope</button><button id="coastAction">Choose boat</button><button id="fieldButton" hidden>End</button><button id="outdoors" hidden>Outdoors</button><button id="stowBtn" title="Stow or equip rod (H)">Stow</button><button id="tackle">Tackle <em id="wallet"></em></button><button id="bait">Worm</button><button id="act">Hold to cast</button><label id="dragBox">Drag <span id="dragValue"></span> <input id="drag" type="range" min="1" max="10" value="5" style="width:85px"></label><button id="retrieve" hidden title="Reel in and reset (F)">Reel in · F</button><button id="photo" hidden>Photo</button></footer>
-<dialog id="shop"></dialog><dialog id="logbook"></dialog><script src="three.js"></script><script src="fish.js"></script><script src="world.js"></script><script src="expedition.js"></script><script src="transfer.js"></script><script src="coast.js"></script><script src="terrain-pack.js"></script><script src="reserve.js"></script><script src="game.js"></script>
+<div id="bearingTape" aria-label="Compass"><div id="bearingTrack"></div><i></i><strong id="bearingReadout"></strong><span id="bearingPin">◆</span></div><header><div><b>FISH HUNT <em>2027</em></b><small id="spot">Gippsland · Gumtree Bend</small></div><details id="weather"><summary><span id="skyIcon"></span><span id="temp"></span><span id="clock"></span></summary><div id="forecast"><small>Lake conditions</small><strong id="conditions"></strong><p>Wind <span id="windText"></span></p><p>Gusts <span id="gust"></span></p><p>Water <span id="waterTemp"></span></p><p>Visibility <span id="visibilityText"></span></p><label for="quality">Graphics</label><select id="quality"><option>Low</option><option>Medium</option><option>High</option><option>Ultra</option></select></div></details><button id="viewBtn" role="switch" aria-checked="false" title="Switch camera (V)">Third person</button><button id="book">Journal</button></header>
+<div id="walkUI"><button id="jumpBtn">Jump</button><button id="runBtn" aria-pressed="false">Run</button><div id="stick" aria-label="Movement joystick"><div id="thumb"></div></div></div><nav aria-label="Camera"><button id="plusCam" title="Zoom in (+)">+</button><span id="zoomLevel"></span><button id="minusCam" title="Zoom out (-)">−</button><button id="homeCam" title="Centre camera or track float (R)">Reset</button><button id="diveBtn" aria-pressed="false" title="Underwater camera (U)">Swim</button><button id="bedBtn" hidden title="Lakebed wildlife (B)">Lakebed</button><button id="tripBtn" title="Trips and settings (P)">Trip</button><button id="atlas" title="Lake map (M)">Map</button><button id="worldsBtn">Menu</button></nav><div id="landing" hidden><span id="rangeText"></span></div><div id="tag"></div><section><div id="fightInfo" hidden>Fish stamina <progress id="stamina" max="1"></progress></div><div id="hint"></div><progress id="bar" max="1"></progress></section>
+<div id="tripStatus" hidden></div><div hidden id="reticle"></div><button hidden id="routeBtn" title="Clear guide" onclick="waypoint=null"></button><button id="scoreBtn" hidden></button><div id="castGauge" hidden><span></span><i></i></div><div id="reloadInfo" hidden></div><footer><button hidden id="boardRide"></button><button id="campUse" hidden></button><button id="talkBtn" hidden></button><button id="sellBtn" hidden>Sell</button><button id="scopeBtn" hidden>Scope</button><button id="coastAction">Choose boat</button><button id="fieldButton" hidden>End</button><button id="outdoors" hidden>Outdoors</button><button id="stowBtn" title="Stow or equip rod (H)">Stow</button><button id="tackle">Tackle <em id="wallet"></em></button><button id="bait">Worm</button><button id="act">Hold to cast</button><label id="dragBox">Drag <span id="dragValue"></span> <input id="drag" type="range" min="1" max="10" value="5" style="width:85px"></label><button id="retrieve" hidden title="Reel in and reset (F)">Reel in · F</button><button id="photo" hidden>Photo</button></footer>
+<dialog id="shop"></dialog><dialog id="logbook"></dialog><script src="three.js"></script><script src="fish.js"></script><script src="world.js"></script><script src="expedition.js"></script><script src="transfer.js"></script><script src="coast.js"></script><script src="terrain-pack.js"></script><script src="reserve.js"></script><script src="menu-art.js"></script><script src="menus.js"></script><script src="game.js"></script>
 
 

@@ -11,7 +11,7 @@ scene.add(sun,ambient)
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
 sun.castShadow=true;sun.shadow.mapSize.set(2048,2048)
 Object.assign(sun.shadow.camera,{left:-68,right:68,top:42,bottom:-42,far:200})
-sun.shadow.normalBias=.04
+sun.shadow.normalBias=.028;sun.shadow.bias=-.00012;sun.shadow.radius=2
 function mesh(g,c,parent=scene){
  let m=new T.Mesh(g,c.isMaterial?c:new T.MeshStandardMaterial({color:c,side:T.DoubleSide}))
  parent.add(m);return m
@@ -107,7 +107,25 @@ function inst(g,c,x,y,z,a,b,d,tilt=0){
  dummy.position.set(x,y,z);dummy.scale.set(a,b,d);dummy.rotation.set(0,landscapeRandom()*6,tilt);dummy.updateMatrix()
  groups.get(g).push([dummy.matrix.clone(),new T.Color(c)])
 }
-const leaves=new T.PlaneGeometry(1,1)
+// Curved sprays in three directions give each branch a leafy volume.
+const leaves=new T.BufferGeometry()
+{
+ const points=[],tex=[],faces=[]
+ for(let layer=0;layer<3;layer++){
+  const angle=layer*PI/3
+  for(let j=0;j<=2;j++)for(let i=0;i<=2;i++){
+   const u=i/2,v=j/2,dx=u-.5,dy=v-.5
+   const z=.22*(1-4*dx*dx)-.12+.27*dy*(layer-1)
+   const n=points.length/3
+   points.push(dx*cos(angle)-z*sin(angle),dy+.08*sin(i*3+layer)-dx*dx*.3,dx*sin(angle)+z*cos(angle))
+   tex.push(u,v)
+   if(i&&j)faces.push(n-4,n-3,n,n-4,n,n-1)
+  }
+ }
+ leaves.setAttribute('position',new T.Float32BufferAttribute(points,3))
+ leaves.setAttribute('uv',new T.Float32BufferAttribute(tex,2))
+ leaves.setIndex(faces);leaves.computeVertexNormals()
+}
 function gum(x,y,z,h){
  function branch(from,to,width,color){
   inst(trunk,color,...from.clone().lerp(to,.5).toArray(),width,from.distanceTo(to)*1.06,width)
@@ -126,7 +144,7 @@ function gum(x,y,z,h){
   for(let j=0;j<3;j++){
    const p=end.clone().add(new V((landscapeRandom()-.5)*h*.19,(landscapeRandom()-.5)*h*.1,(landscapeRandom()-.5)*h*.18))
    if(j===1)branch(joint,p,h*.005,0x9c9283)
-   inst(leaves,[0x54735b,0x86a064,0x47674c,0x9aaa68][(k+j)%4],p.x,p.y,p.z,h*(.37+landscapeRandom()*.15),h*(.26+landscapeRandom()*.09),1,landscapeRandom()*.65-.325)
+   inst(leaves,[0x54735b,0x86a064,0x47674c,0x9aaa68][(k+j)%4],p.x,p.y,p.z,h*(.37+landscapeRandom()*.15),h*(.26+landscapeRandom()*.09),h*.39,landscapeRandom()*.65-.325)
   }
  }
 }
@@ -743,7 +761,7 @@ refreshKit()
 tackle.onclick=()=>openShop()
 bait.onclick=()=>openShop('Bait')
 
-onkeydown=e=>{if(logbook.open||shop.open)return;if(e.code==='KeyL'&&!e.repeat){toggleLamp();return}if(e.code==='KeyI'&&!e.repeat){backpack();return}if(e.code==='KeyE'&&!e.repeat&&!campUse.hidden){campUse.click();return}if(e.code==='Escape'&&!e.repeat){mainMenu();return}if(inCoast&&['KeyG','KeyM','KeyE','KeyP','KeyB'].includes(e.code)){if(!e.repeat)worldsMenu();return}if(logbook.open||shop.open||e.target===quality)return;if(e.code==='KeyQ'&&fieldMode==='hunt'&&!e.repeat){setScope(!scopeOn);return}if(e.code==='KeyG'&&!e.repeat){openOutdoors();return}if(e.code==='KeyE'&&!e.repeat&&clerkHere()){talkToClerk();return}if(e.code==='KeyE'&&!e.repeat&&dealerAt()){openOutdoors();return}if(e.code==='KeyB'&&!e.repeat){toggleBed();return}if(e.code==='KeyE'&&!e.repeat&&atStore()){openShop();return}if(e.code==='KeyP'&&!e.repeat){openTrip();return}if(e.code==='KeyH'&&!e.repeat){toggleRod();return}if(e.code==='KeyM'&&!e.repeat){showMap();return}if(e.code==='KeyU'&&!e.repeat){toggleDive();return}if(e.code==='KeyF'&&!e.repeat){if(state==='wait'&&!windingIn)slowReel();else retrieveCast();return}if(e.code==='KeyV'&&!e.repeat){toggleView();return}if(e.code==='KeyT'){openShop();return}keys[e.code]=true;if(e.code==='KeyR')centre();if(e.code==='Space'){e.preventDefault();if(!e.repeat)press()}}
+onkeydown=e=>{if(logbook.open||shop.open)return;if(e.code==='KeyJ'&&!e.repeat){jumpPlayer();return}if(e.code==='KeyE'&&!e.repeat&&!boardRide.hidden){boardRide.click();return}if(e.code==='KeyL'&&!e.repeat){toggleLamp();return}if(e.code==='KeyI'&&!e.repeat){backpack();return}if(e.code==='KeyE'&&!e.repeat&&!campUse.hidden){campUse.click();return}if(e.code==='Escape'&&!e.repeat){mainMenu();return}if(inCoast&&['KeyG','KeyM','KeyE','KeyP','KeyB'].includes(e.code)){if(!e.repeat)worldsMenu();return}if(logbook.open||shop.open||e.target===quality)return;if(e.code==='KeyQ'&&fieldMode==='hunt'&&!e.repeat){setScope(!scopeOn);return}if(e.code==='KeyG'&&!e.repeat){openOutdoors();return}if(e.code==='KeyE'&&!e.repeat&&clerkHere()){talkToClerk();return}if(e.code==='KeyE'&&!e.repeat&&dealerAt()){openOutdoors();return}if(e.code==='KeyB'&&!e.repeat){toggleBed();return}if(e.code==='KeyE'&&!e.repeat&&atStore()){openShop();return}if(e.code==='KeyP'&&!e.repeat){openTrip();return}if(e.code==='KeyH'&&!e.repeat){toggleRod();return}if(e.code==='KeyM'&&!e.repeat){showMap();return}if(e.code==='KeyU'&&!e.repeat){toggleDive();return}if(e.code==='KeyF'&&!e.repeat){if(state==='wait'&&!windingIn)slowReel();else retrieveCast();return}if(e.code==='KeyV'&&!e.repeat){toggleView();return}if(e.code==='KeyT'){openShop();return}keys[e.code]=true;if(e.code==='KeyR')centre();if(e.code==='Space'){e.preventDefault();if(!e.repeat)press()}}
 onkeyup=e=>{const held=keys[e.code];keys[e.code]=false;if(held&&e.code==='Space')release()}
 onblur=()=>{stopStick();fishingPointer=null;pointers.clear();if(state==="charge")reset();else release();for(let k in keys)keys[k]=false}
 
@@ -954,14 +972,14 @@ function frame(now){
  let L=uniforms.light.value.set(.42*cos(phase),sin(phase)*.69,-.95).normalize()
  sun.position.copy(L).multiplyScalar(85);sun.intensity=max(0,L.y*14)*day;sun.intensity=min(3,sun.intensity)
  const elevation=clamp(L.y*2,0,1)
- sun.color.set(0xffb06c).lerp(new T.Color(0xfff3de),elevation)
+ sun.color.set(0xffbd80).lerp(new T.Color(0xfff3de),elevation)
  ambient.color.set(0x9dbadc).lerp(new T.Color(0xe8f3ff),elevation)
  ambient.groundColor.set(0xb58863).lerp(new T.Color(0x9f956e),elevation)
- ambient.intensity=1.72*day+.1;scene.fog.color.set(0xffdeb1).multiplyScalar(day)
+ ambient.intensity=1.58*day+.13;scene.fog.color.set(0xffdeb1).lerp(new T.Color(0xc4dfe6),elevation).multiplyScalar(day)
  updateWeather(hr,day,dt)
 
  if(state==='caught')follow=false
- cameraStep(dt)
+ cameraStep(dt);updateCompass()
  const ox=x,oz=z
  movePlayer(dt)
  if(!swimPoint)stats[ride?.v.kind||'walk']+=Math.hypot(x-ox,z-oz)
@@ -978,7 +996,7 @@ function frame(now){
  if(!inCoast)movePrey(dt)
  feed(dt,hr);age=t-start
  placeCamera()
- campPrompt();aimLamp(inCoast?coast.scene:scene,cam)
+ parkedPrompt();campPrompt();aimLamp(inCoast?coast.scene:scene,cam)
  sky.position.copy(cam.position)
  if(!inCoast){updateFields();updateAnimals(dt);wildlife.surface(dt);updateDeer(dt)}
  sun.target.position.set(x,feet,z);sun.position.add(sun.target.position)
@@ -1093,13 +1111,14 @@ function frame(now){
 }
 requestAnimationFrame(frame)
 
-const fill=new T.PointLight(0xffefda,3,3)
+const fill=new T.PointLight(0xffefda,1.65,3)
 fill.position.set(-.45,.57,-.85);cam.add(fill)
 registerSeaFish()
 for(const [i,f] of fish.entries()){
  const body=f.children[0]
  if(i===10)for(const piece of f.children)piece.scale.z*=1.16
  if(i===11)for(const piece of f.children)piece.scale.x*=1.14
+ refineFish(f,i)
  const mat=body.material
  mat.roughness=.34
  mat.onBeforeCompile=s=>{
@@ -1108,18 +1127,23 @@ for(const [i,f] of fish.entries()){
  s.fragmentShader='varying vec3 localFish;\n'+s.fragmentShader.replace('#include <color_fragment>',`
  #include <color_fragment>
  vec2 uvF=localFish.xz;
- float gill=abs(uvF.x-.51+1.8*uvF.y*uvF.y);
+ float gill=abs(uvF.x+.47+1.8*uvF.y*uvF.y);
  diffuseColor.rgb*=1.-.34*exp(-gill*95.)*(1.-smoothstep(.1,.24,abs(uvF.y)));
  diffuseColor.rgb+=vec3(.12,.16,.17)*exp(-abs(uvF.y-.045)*100.);
  float belly=smoothstep(.0,.22,-uvF.y);
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.94,.86,.69),belly*.88);
  diffuseColor.rgb*=1.-.58*smoothstep(.03,.26,uvF.y);
- vec2 tile=uvF*vec2(15.,22.);
+ vec2 tile=uvF*vec2(22.,31.);
  tile.x+=mod(floor(tile.y),2.)*.5;
- float scaleF=length(fract(tile)-.5);
- diffuseColor.rgb+=vec3(.09,.14,.155)*exp(-115.*abs(scaleF-.38))*smoothstep(-.11,.08,uvF.y);
- diffuseColor.rgb*=1.-.19*exp(-abs(uvF.y+.022)*210.);
- diffuseColor.rgb*=1.-.14*smoothstep(.36,.53,scaleF)*smoothstep(-.69,-.54,uvF.x);
+ vec2 plate=fract(tile)-.5;
+ float scaleF=length(plate);
+ float edge=plate.x+1.08*plate.y*plate.y-.42;
+ float detail=smoothstep(-.54,-.38,uvF.x)*(1.-smoothstep(.72,.98,uvF.x))*(1.-smoothstep(.28,.9,fwidth(tile.x)));
+ if(${i===6?'false':'true'}){
+  diffuseColor.rgb*=1.+detail*(.14*plate.x-.25*exp(-abs(edge)*20.)+.05*sin(floor(tile.y)*83.+floor(tile.x)*34.));
+  diffuseColor.rgb+=vec3(.19,.24,.21)*detail*exp(-abs(edge+.086)*31.)*smoothstep(-.2,.21,plate.y);
+ }
+ diffuseColor.rgb*=1.-.24*exp(-abs(uvF.y+.022+.025*sin(uvF.x*4.))*185.);
  ${i===1?`diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.96,.33,.38),.55*exp(-abs(uvF.y)*24.));
  if(fract(sin(dot(floor(tile),vec2(54.,17.)))*2843.)>.67&&uvF.y>-.06&&scaleF<.19)diffuseColor.rgb*=.14;`:i===2?`diffuseColor.rgb*=1.-.74*smoothstep(-.14,.2,uvF.y)*smoothstep(.3,1.,sin(uvF.x*23.+uvF.y*3.));`:i===3?'diffuseColor.rgb*=1.-.48*exp(-abs(uvF.y-.015)*90.);':i===4?'diffuseColor.rgb+=vec3(.24,.12,.0)*(1.-smoothstep(.03,.22,abs(uvF.y)));':i===7?'diffuseColor.rgb+=vec3(.09,.08,.03)*pow(abs(sin(uvF.y*79.)),14.);':i===8?'if(uvF.y>.08&&fract(sin(dot(floor(tile),vec2(47.,21.)))*8613.)>.79&&scaleF<.21)diffuseColor.rgb*=.45;':i===9?'diffuseColor.rgb+=vec3(.09,.16,.19)*exp(-abs(uvF.y)*23.);':i===5?'if(fract(sin(dot(floor(tile),vec2(32.,71.)))*1927.)>.69&&uvF.y>-.05&&scaleF<.27)diffuseColor.rgb=scaleF>.21?vec3(.87,.7,.4):vec3(.23,.046,.014);':''}
  `)
@@ -1237,6 +1261,7 @@ function walkable(px,pz){
  return !obstacles.some(([ox,oz,radius])=>(px-ox)**2+(pz-oz)**2<radius**2)
 }
 function movePlayer(dt){
+ jumpBtn.hidden=!!ride||diving||state!=='ready'
  walkUI.hidden=state!=='ready'||diving&&!swimPoint
  viewBtn.disabled=state==='charge'||state==='caught'
  if(walkUI.hidden||shop.open||logbook.open)stopStick()
@@ -1282,7 +1307,7 @@ function placeCamera(){
  }
  for(const {sign,leg,arm} of limbs){
   leg.visible=!seated;arm.visible=!seated||!stowed
-  leg.rotation.x=sign*swing*.68;leg.rotation.z=sign*.045
+  leg.rotation.x=sign*swing*.68+(Math.abs(vertical)>.3?(sign>0?.81:-.29):0);leg.rotation.z=sign*.045
   arm.rotation.x=stowed?-sign*swing*.56:sign===1?1.6+pitch:1.05+swing*.32;arm.rotation.z=sign*(.11+.04*sin(t*2))
   arm.rotation.x+=state==='charge'?power*.98:state==='cast'?.72*Math.exp(-(t-start)*6):reel?.14*sin(t*12):.037*sin(t*2.4)
  }
@@ -1776,12 +1801,12 @@ function openJournal(index){
 function canopyMap(){
  const tile=document.createElement('canvas');tile.width=tile.height=1024
  const pen=tile.getContext('2d'),rand=landscapeRandom;pen.scale(2,2)
- for(let i=0;i<82;i++){
+ for(let i=0;i<56;i++){
   const a=rand()*PI*2,r=Math.sqrt(rand())*190
   const px=256+cos(a)*r,py=240+sin(a)*r*.79
   pen.lineWidth=1.8;pen.strokeStyle='#625e46'
   pen.beginPath();pen.moveTo(256,288);pen.quadraticCurveTo(px,py+47,px,py);pen.stroke()
-  for(let j=0;j<70;j++){
+  for(let j=0;j<44;j++){
    const b=rand()*PI*2,d=rand()*61,shade=Math.round(108+rand()*110+(270-py)*.14)
    pen.fillStyle='rgb('+shade+','+(shade+11)+','+(shade-12)+')'
    pen.beginPath();pen.ellipse(px+cos(b)*d,py+sin(b)*d*.64,1.6+rand()*3.8,6+rand()*15,rand()*2-1,0,2*PI);pen.fill()
@@ -2123,6 +2148,7 @@ function openTrip(){
  find('#tipsTrip').checked=guideOn
  find('#tipsTrip').onchange=e=>{guideOn=e.target.checked;saveTrip()}
  transferPanel()
+ arrangeTrip()
  find('#fxTrip').value=volume*100
  find('#fxTrip').oninput=e=>{volume=e.target.value/100;enableEffects();fx('bite');saveTrip()}
  shop.showModal();shop.scrollTop=0
@@ -2147,46 +2173,6 @@ function updateTrip(){
 }
 
 function swimLabel(){return 'Swimming · '+(-swimPoint.y).toFixed(1)+' m · Look up or down and move forward · Surface to return'}
-function mainMenu(){
- if(shop.open||logbook.open||state!=='ready')return
- stopStick();for(const k in keys)keys[k]=false
- shop.classList.remove('atlas','trip')
- shop.innerHTML='<button style="float:right">Resume</button><small>FISH HUNT / 2027</small><h2>Field menu</h2><label>Player name <input type="text" maxlength="24"></label><div class="hub"></div><div id="helpPanel"></div>'
- shop.querySelector('button').onclick=()=>shop.close()
- const input=shop.querySelector('input')
- input.value=trips.player;input.oninput=()=>{trips.player=input.value.trim()||'Angler';saveTrip()}
- const link=(title,fn)=>{
-  const b=document.createElement('button');b.textContent=title;shop.querySelector('.hub').append(b)
-  b.onclick=()=>{shop.close();fn()}
- }
- if(!inCoast){
-  link('Map · Fast travel',showMap)
-  link('Outdoors · Garage',()=>openOutdoors())
-  link('Trip · Settings',openTrip)
- }
- link(inCoast?'Beach · Return to lakes':'Beach · Boats',worldsMenu)
- link('Backpack',backpack)
- link('Fishing jobs',jobsMenu)
- link('Field journal',()=>openJournal(catches.length-1))
- link('Tackle · Outfits',()=>openShop())
- link(diving?'Surface':'Swim',()=>diveBtn.click())
- const panel=shop.querySelector('#helpPanel')
- panel.innerHTML='<strong>Controls</strong><div class="tabs"></div><p></p>'
- for(const [label,desc] of Object.entries({
-  Keyboard:'I backpack · L flashlight · E interact · WASD move · Shift run · Arrows or drag to look · Space or left click to cast, strike and reel · F retrieve · H stow · U swim · V camera · M map · G outdoors · Esc menu',
-  Touch:'Left stick to move or steer · Drag scenery to look · Pinch to zoom · Hold Cast and release · Tap Strike, then hold Reel in short pulls · Stow to drive · Swim to explore',
-  Controller:'Left stick move · Right stick look · LB backpack · RB flashlight · A cast, strike, reel or select · X stow · Y camera · B swim or back · Start menu · D-pad cycle buttons'
- })){
-  const b=document.createElement('button');b.textContent=label
-  b.onclick=()=>{
-   for(const tab of panel.querySelectorAll('button'))tab.setAttribute('aria-pressed',String(tab===b))
-   panel.querySelector('p').textContent=desc
-  }
-  panel.querySelector('.tabs').append(b)
- }
- panel.querySelectorAll('button')[matchMedia('(pointer:coarse)').matches?1:0].click()
- shop.showModal();shop.scrollTop=0
-}
 let previousPad=[]
 function pollPad(dt){
  const pad=Array.from(navigator.getGamepads?.()||[]).find(Boolean)
@@ -2206,6 +2192,8 @@ function pollPad(dt){
   padX=axis(0);padY=-axis(1)
   if(axis(2)||axis(3))pan(axis(2)*dt*2,-axis(3)*dt*2)
   if(hit(9))mainMenu()
+  if(hit(10))jumpPlayer()
+  if(hit(0)&&!boardRide.hidden){boardRide.click();previousPad=down;return}
   if(hit(4))backpack()
   if(hit(5))toggleLamp()
   if(hit(0)&&!campUse.hidden){campUse.click();previousPad=down;return}
@@ -2321,6 +2309,8 @@ function applyStyle(){
 applyStyle()
 
 
+trips.parking??={}
+restoreParking(false)
 trips.fires??=[false,false,false]
 const torch=new T.SpotLight(0xffefce,0,48,.39,.7,1.5)
 function toggleLamp(){
@@ -2458,4 +2448,100 @@ function jobsMenu(){
   b.onclick=()=>{trips.job=active&&!current.done?null:{id,progress:[]};saveTrip();jobsMenu()}
  })
  if(!shop.open)shop.showModal()
+}
+
+const compassNames=['N','NE','E','SE','S','SW','W','NW']
+for(let i=-15;i<=63;i++){
+ const tick=document.createElement('span')
+ tick.style.left=i*15+'px'
+ if(i%6===0)tick.textContent=compassNames[(i/6+8)%8]
+ if(tick.textContent==='N')tick.style.color='#ffcf65'
+ bearingTrack.append(tick)
+}
+function updateCompass(){
+ const angle=((yaw*180/PI)%360+360)%360
+ bearingTrack.style.transform='translateX('+(-2*angle)+'px)'
+ bearingReadout.textContent=String(Math.round(angle)%360).padStart(3,'0')+'°'
+ const dest=destinations[waypoint]
+ bearingPin.hidden=!dest||inCoast
+ if(!bearingPin.hidden){
+  const diff=Math.atan2(dest[1]-x,z-dest[2])-yaw
+  const delta=Math.atan2(sin(diff),cos(diff))*360/PI,limit=bearingTape.clientWidth*.36
+  bearingPin.style.left='calc(50% + '+clamp(delta,-limit,limit)+'px)'
+  bearingPin.textContent=Math.abs(delta)>limit?(delta<0?'◀':'▶'):'◆'
+ }
+}
+
+function jumpPlayer(){
+ if(ride||diving||shop.open||logbook.open||state!=='ready'||vertical!==0)return
+ const floor=inCoast?sandHeight(x,z):ground(x,z)
+ if(feet<=floor+.03)vertical=inTent(x,z)?2.9:4.85
+}
+jumpBtn.onclick=jumpPlayer
+
+// Build ribbed membranes from root and edge curves, in fish-local coordinates.
+// Preserve the tail node at index 7 so the fight and school animations share it.
+function refineFish(f,i){
+ const pieces=f.children,body=pieces[0],cat=i===6
+ const h=[.34,.23,.31,.29,.37,.215,.18,.31,.23,.215,.36,.23][i]
+ const spiny=[2,3,4,7,10].includes(i)
+ const finColor=cat?0x83714a:pieces[7].material.color.clone()
+ function sheet(target,count,sample,color){
+  const pts=[],idx=[],shade=[]
+  for(let j=0;j<=count;j++)for(let k=0;k<=4;k++){
+   const u=j/count,v=k/4,n=pts.length/3
+   const [a,b,c,q]=sample(u,v,j)
+   pts.push(a,b,c);shade.push(q,q,q)
+   if(j&&k)idx.push(n-6,n-5,n,n-6,n,n-1)
+  }
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(pts,3))
+  geo.setAttribute('color',new T.Float32BufferAttribute(shade,3))
+  geo.setIndex(idx);geo.computeVertexNormals()
+  const m=new T.MeshStandardMaterial({color,vertexColors:true,side:T.DoubleSide,roughness:.37})
+  if(!target)return mesh(geo,m,f)
+  target.geometry=geo;target.material=m;target.rotation.set(0,0,0)
+  target.scale.setScalar(1);return target
+ }
+ const ray=(j,v)=>.34+.32*v+(j%3===0?.47:.04)
+ if(!cat){
+  // Articulate the fork at the peduncle instead of rotating about the belly.
+  const tail=sheet(pieces[7],54,(u,v,j)=>{
+   const t=2*u-1,lobe=Math.abs(t)
+   return [v*(.31+(.2+(i===11?.14:0))*Math.pow(lobe,1.6)+.035*sin(lobe*PI)-.012*(j%3)),t*(.056+v*.256),.013*sin(PI*v)*cos(16*u),ray(j,v)]
+  },finColor)
+  tail.position.x=.79
+  sheet(pieces[8],48,(u,v,j)=>{
+   const a=-.49+u*.98
+   const base=h*Math.sqrt(1-a*a)*(1-.43*a)
+   const height=(.13+.43*sin(PI*Math.pow(u,.69)))*(spiny&&j%3===0?1.18:1)
+   return [a+.14*v,base*(.89+height*v),.013*sin(12*u)*v,ray(j,v)]
+  },finColor)
+  sheet(pieces[9],30,(u,v,j)=>[.16+.32*u+.14*v,-h*(.82-.28*u+v*(.18+.41*sin(PI*u))),.012*v,ray(j,v)],finColor)
+  if(i===3||i===4)for(const m of pieces.slice(10))m.visible=false
+ }
+ for(const side of [-1,1]){
+  const base=side<0?3:6
+  if(!cat){
+   sheet(pieces[base],30,(u,v,j)=>[-.45+.09*u+v*(.24+.12*sin(u*PI)),-.046-v*(.035+u*.18),side*(.17+.105*v),ray(j,v)],finColor)
+   sheet(null,21,(u,v,j)=>[-.24+u*.16+v*.13,-h*(.91+v*(.18+.19*sin(u*PI))),side*(.06+.086*v),ray(j,v)],finColor)
+  }
+  // Raised operculum with a dark trailing edge, lip, nostril and eye highlight.
+  const lid=sheet(null,24,(u,v)=>{
+   const t=u*2-1,a=-.702+.265*v-.127*t*t,b=h*t*.65
+   const half=cat?.198:.16*Math.sqrt(1-a*a)*(1-.43*a)
+   const z=half*Math.sqrt(Math.max(.01,1-(b/h)**2))+.008+v*.012
+   return [a,b,side*z,v===1?.22:.7+v*.36+t*.29]
+  },cat?0x796847:body.material.color.clone())
+  lid.material.onBeforeCompile=s=>{
+   s.uniforms.pulse=uniforms.time
+   s.vertexShader='uniform float pulse;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed.z*=1.+.045*sin(pulse*3.8)*smoothstep(-.7,-.46,position.x);')
+  }
+  put(sphere,0xfffefa,-.774,.09,side*(cat?.209:.17),.012,.012,.01,f)
+  if(!cat){
+   put(sphere,0x31271b,-.896,.056,side*.098,.021,.009,.008,f)
+   put(sphere,0x4a3528,-.959,-.026,side*.044,.064,.009,.014,f).rotation.z=-.32
+  }
+ }
+ if(!cat)put(sphere,0xa18663,-.979,-.039,0,.041,.022,.057,f)
 }

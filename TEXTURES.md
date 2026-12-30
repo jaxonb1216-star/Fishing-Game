@@ -4,6 +4,7 @@ The game uses the following Poly Haven CC0 assets. The offline texture pack stor
 
 | Material | Asset | Creator |
 | --- | --- | --- |
+| Grass detail | [Aerial Grass Rock](https://polyhaven.com/a/aerial_grass_rock) | Rob Tuytel |
 | Grass | [Grass Path 3](https://polyhaven.com/a/grass_path_3) | Poly Haven |
 | Vehicle tracks | [Grass Path 2](https://polyhaven.com/a/grass_path_2) | Rob Tuytel |
 | Tree trunks | [Bark Brown 01](https://polyhaven.com/a/bark_brown_01) | Poly Haven |
