@@ -26,7 +26,7 @@ const server=http.createServer((req,res)=>{
    saveCatchPhoto('sample')
    catches.push({name:fish[1].name,kg:1.2,cm:30,photoId:'sample',coins:21})
    selectItem('Bait',2)
-   trips.garage.push(fleet[0].name)
+   trips.garage.push(fleet[0].name);trips.kit.push('Field glasses');trips.harvests=trips.bucks=1;trips.bestRack=12
    trips.photos.push({name:'Magpie',photoId:'sample'})
    visited.add('South Camp')
   })
@@ -46,6 +46,7 @@ const server=http.createServer((req,res)=>{
   await tablet.waitForSelector('#applyTrip',{state:'visible'})
   await Promise.all([tablet.waitForEvent('load'),tablet.tap('#applyTrip')])
   await tablet.waitForFunction(()=>document.querySelector('#clock').textContent)
+  assert.deepEqual(await tablet.evaluate(()=>[trips.kit[0],trips.bestRack,trips.bucks]),['Field glasses',12,1])
   const result=await tablet.evaluate(async()=>[catches.length,kit.selected.Bait,trips.garage.length,visited.has('South Camp'),(await photoStore(false,catches[0].photoId)).length,(await photoStore(false,trips.photos[0].photoId)).length])
   assert.deepEqual(result,[1,2,1,true,data.pictures[0].length,data.pictures[1].length])
   await tablet.setViewportSize({width:768,height:1024})

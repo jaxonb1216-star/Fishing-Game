@@ -109,7 +109,7 @@ function makeCountryside(){
    const h=4+rand()*10
    group.push({x:a,z:b,y:ground(a,b),rad:.27+h*.017,h,spin:rand()*6})
   }
-  forestGrid.set(i*100+j,group)
+  forestGrid.set(i*100+j,group.filter(p=>Math.abs(p.x+9)>3.6||Math.abs(p.z-25)>4.6))
  }
  // Broken stands of gums conceal the water, with gaps between the trunks.
  const groveSeed=fieldSeed(74,22)
@@ -256,6 +256,7 @@ function createFields(){
    const rand=fieldSeed(i+900,j)
    for(let k=0;k<110*density;k++){
     const a=i*8+rand()*8,b=j*8+rand()*8,r=radiusAt(a,b)
+    if(Math.abs(a+9)<3.2&&Math.abs(b-26)<2.8)continue
     if(r<(a< -34?1.065:1.24)||trail(a,b)||nearTrack(a,b,1.45)||Math.hypot(a,b-campZ)<4||atCounter(a,b))continue
     const y=ground(a,b),h=.19+rand()*.36,w=.23+rand()*.39,spin=rand()*6
     if(k<6&&r>1.35&&bushDensity(a,b)>.15&&!nearTrack(a,b,2.5)){

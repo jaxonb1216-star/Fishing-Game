@@ -6,6 +6,12 @@
 
 This plan combines the original 28-section design, the first-carp story and subsequent playtesting. It uses the published Fernwater build (7f632b5) as its baseline. Checked items describe playable features. Open items describe remaining work. The order below is a suggested way to group updates. The graphics pass has its own section at the end.
 
+## Gumtree Hunting Store
+
+- [x] Build a timber store with a lit entrance and display shelves south of Boat Sales.
+- [x] Add field glasses and quiet boots, with purchases saved per mode.
+- [x] Add larger 8-point and 12-point bucks with branching antlers, textured coats, distinct rewards and a best-rack record. Include equipment and buck records in transfers.
+
 ## Outdoors and deep water
 
 - [x] Add two dealerships south of the jetty, three boats, two utes, saved ownership and fishing from anchored boats.

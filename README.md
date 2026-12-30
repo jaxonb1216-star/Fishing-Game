@@ -6,6 +6,8 @@ Open index.html in Chrome or Edge with WebGL enabled. No server or install neede
 
 Press G or stow the rod and tap Outdoors. Press E at either display bay south of Gumtree Jetty. Buy with game coins and select vehicles in Garage. Face open water at the shore to launch. Use WASD or the movement stick to drive. Equip your rod to anchor and stow it to move again.
 
+Walk south past Boat Sales to the Hunting Store or press G and choose Hunting store. Field glasses cost 35 coins and enable distance readings and extra zoom in Wildlife mode. Quiet boots cost 45 coins. Both apply automatically. Wildlife shows your best rack and total bucks across this save. A buck earns 100 coins and a doe earns 55.
+
 On foot, select Wildlife and choose Deer hunt or Photo challenge. Centre the animal within 45 metres and click or tap the action button. Only fallow deer can be harvested. The album rewards the first photo of each of five species.
 
 In Trip, use Save transfer to export the current mode before changing devices. Open that same mode on the destination, select the file and review before replacing the save. Undo restores the save from before the last import. Keep your own backup file outside the browser.

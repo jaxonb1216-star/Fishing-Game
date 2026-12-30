@@ -706,7 +706,7 @@ function pan(dx,dy){
  targetYaw+=dx
  targetPitch=clamp(targetPitch+dy,-1.12,.85)
 }
-function zoomBy(d){fov=clamp(fov+d,32,78)}
+function zoomBy(d){fov=clamp(fov+d,fieldMode&&trips.kit.includes('Field glasses')?17:32,78)}
 function centre(){
  if(diving)setDive(false)
  follow=activeLine()
@@ -1713,9 +1713,9 @@ function showMap(){
 }
 
 // Painted trail markers beside both lakes.
-function trailMarker(px,pz,heading,label){
+function trailMarker(px,pz,heading,label,height=1.51){
  const y0=ground(px,pz)
- put(box,0x6c4b30,px,y0+.83,pz,.11,1.7,.11).castShadow=true
+ if(height===1.51)put(box,0x6c4b30,px,y0+.83,pz,.11,1.7,.11).castShadow=true
  const panel=document.createElement('canvas');panel.width=512;panel.height=128
  const paint=panel.getContext('2d')
  paint.fillStyle='#123931';paint.fillRect(0,0,512,128)
@@ -1724,9 +1724,9 @@ function trailMarker(px,pz,heading,label){
  const tex=new T.CanvasTexture(panel);tex.colorSpace=T.SRGBColorSpace
  const sign=mesh(new T.PlaneGeometry(1.66,.415),new T.MeshBasicMaterial({map:tex}))
  sign.rotation.y=heading
- sign.position.set(px+.08*sin(heading),y0+1.51,pz+.08*cos(heading))
- const back=sign.clone();back.rotation.y+=PI;back.position.set(px-.08*sin(heading),y0+1.51,pz-.08*cos(heading));scene.add(back)
- obstacles.push([px,pz,.29])
+ sign.position.set(px+.08*sin(heading),y0+height,pz+.08*cos(heading))
+ const back=sign.clone();back.rotation.y+=PI;back.position.set(px-.08*sin(heading),y0+height,pz-.08*cos(heading));scene.add(back)
+ if(height===1.51)obstacles.push([px,pz,.29])
 }
 trailMarker(20.25,-17.1,-PI/2,'FERNWATER')
 trailMarker(143.8,-14.4,PI/2,'GUMTREE BEND')

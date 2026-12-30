@@ -30,7 +30,9 @@ function validateTransfer(data){
   const n=gear.selected?.[type]
   check(Number.isInteger(n)&&list[n]&&(list[n].price===0||gear.owned.includes(list[n].name)))
  }
- const extra=trip.trips||expeditionData()
+ const extra=expeditionData(trip.trips)
+ check(Array.isArray(extra.kit)&&extra.kit.every(name=>fieldKit.some(k=>k.name===name)))
+ check(Number.isSafeInteger(extra.bucks)&&extra.bucks>=0&&extra.bucks<=extra.harvests&&[0,8,12].includes(extra.bestRack))
  check(Array.isArray(extra.garage)&&extra.garage.every(name=>fleet.some(v=>v.name===name)))
  check(Number.isSafeInteger(extra.harvests)&&extra.harvests>=0&&extra.harvests<1e7)
  check(Array.isArray(extra.photos)&&extra.photos.length<=challenges.length&&extra.photos.every(p=>p&&challenges.includes(p.name)))
