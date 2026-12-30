@@ -36,6 +36,7 @@ function storeBeachBoat(){
  ride=null
 }
 function visitBeach(v){
+ if(diving)setDive(false)
  if(state!=='ready'||v&&(v.kind!=='boat'||!trips.garage.includes(v.name)))return
  if(!coast)coast=makeCoast()
  if(!inCoast){
@@ -57,6 +58,7 @@ function visitBeach(v){
  coastAction.textContent=v?'Go ashore':fleet.some(b=>b.kind==='boat'&&trips.garage.includes(b.name))?'Choose boat':'Worlds'
 }
 function returnReserve(){
+ if(diving)setDive(false)
  if(!inCoast)return
  storeBeachBoat()
  coastGear(scene)
@@ -88,7 +90,7 @@ function makeCoast(){
  world.add(dome,fill,key,key.target)
  const u={...uniforms,boat:{value:new T.Vector4()}}
  const waterMesh=mesh(new T.PlaneGeometry(620,410,440,420).rotateX(-PI/2).translate(0,0,-195),new T.ShaderMaterial({
-  uniforms:u,side:T.DoubleSide,
+  uniforms:u,side:T.DoubleSide,transparent:true,depthWrite:false,
   vertexShader:`
   uniform float time;
   varying vec3 pos;
@@ -130,11 +132,13 @@ function makeCoast(){
    foam+=boat.w*smoothstep(-1.,1.,aft)*(1.-smoothstep(1.,12.,aft))*(1.-smoothstep(.01,.35,wake-.12*grit));
    col=mix(col,vec3(.91,.99,1.),clamp(foam*grit*1.5,0.,1.));
    col=mix(col,vec3(.75,.86,.89),smoothstep(48.,158.,distance(eye,pos)));
-   gl_FragColor=vec4(col*day*(1.-.34*overcast),1.);
+   float trans=(1.-fres)*exp(-max(0.,depth)*.32);
+   if(eye.y<pos.y){col=mix(vec3(.025,.28,.32),vec3(.38,.77,.78),abs(view.y));trans=0.;}
+   gl_FragColor=vec4(col*day*(1.-.34*overcast),1.-.72*trans*(1.-clamp(foam,0.,1.)));
   }`
  }),world)
  waterMesh.frustumCulled=false
- const sand=new T.PlaneGeometry(510,98,320,100).rotateX(-PI/2).translate(0,0,39)
+ const sand=new T.PlaneGeometry(510,260,320,190).rotateX(-PI/2).translate(0,0,-42)
  const pts=sand.attributes.position,colors=[]
  for(let i=0;i<pts.count;i++){
   const a=pts.getX(i),b=pts.getZ(i)
@@ -143,7 +147,14 @@ function makeCoast(){
   colors.push(c.r,c.g,c.b)
  }
  sand.setAttribute('color',new T.Float32BufferAttribute(colors,3));sand.computeVertexNormals()
- mesh(sand,new T.MeshStandardMaterial({vertexColors:true,roughness:1}),world).receiveShadow=true
+ const seabed=new T.MeshStandardMaterial({vertexColors:true,roughness:1,map:maps.earth,bumpMap:maps.soil,bumpScale:.04})
+ const uv=sand.attributes.uv
+ for(let j=0;j<uv.count;j++)uv.setXY(j,pts.getX(j)*.42,pts.getZ(j)*.42)
+ seabed.onBeforeCompile=s=>{
+  s.uniforms.tide=uniforms.time
+  s.fragmentShader='uniform float tide;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n vec2 q=vMapUv*12.;float ray=sin(q.x+sin(q.y+tide))+cos(q.y*1.4+sin(q.x-tide*.65));diffuseColor.rgb*=.93+.46*pow(max(0.,1.-abs(ray)),7.);')
+ }
+ mesh(sand,seabed,world).receiveShadow=true
  const rand=fieldSeed(48,72)
  function scatter(geometry,count,place){
   const batch=new T.InstancedMesh(geometry,new T.MeshLambertMaterial(),count),o=new T.Object3D()
@@ -178,7 +189,7 @@ function makeCoast(){
   return i%3?0xf9e6be:0xc27c52
  })
  world.add(...fish.slice(7))
- return {scene:world,waterMesh,dome,fill,key,u,...surfSchools(world)}
+ return {reef:makeReef(world),scene:world,waterMesh,dome,fill,key,u,...surfSchools(world)}
 }
 function renderCoast(dt,day){
 
@@ -193,7 +204,20 @@ function renderCoast(dt,day){
  coastAction.hidden=state!=='ready'||!stowed
  renderer.shadowMap.needsUpdate=t-lastShadow>shadowInterval||shadowDirty
  if(renderer.shadowMap.needsUpdate){lastShadow=t;shadowDirty=false}
- renderer.render(coast.scene,cam)
+ const wet=!!swimPoint,world=coast.scene
+ if(wet)for(const s of coast.groups)for(const m of [...s.ripples,...s.bubbles])m.visible=false
+ coast.dome.visible=!wet
+ if(!wet)world.background=null
+ world.fog.density=wet?.092+.004*(-swimPoint.y):.008
+ if(wet){
+  world.fog.color.set(0x14636b).multiplyScalar(day);world.background=world.fog.color
+  cam.position.copy(swimPoint);cam.rotation.set(pitch,-yaw,0,'YXZ');cam.updateMatrixWorld()
+  angler.visible=rain.visible=rod.visible=guides.visible=reelRig.visible=line.visible=hanger.visible=false
+  landing.hidden=true;hint.textContent=swimLabel();spot.textContent='Breakwater Reef · Swimming'
+  aimLamp(world,cam)
+ }
+ marineLife()
+ renderer.render(world,cam)
 }
 
 // Keep the coastal species in the journal even before the first trip to the beach.
@@ -201,7 +225,9 @@ function registerSeaFish(){
  const species=[
   ['Yellowfin bream',2,0xa2b5b5,0xdab34d,{speed:1.85,period:3.7,pull:1,ideal:19,depth:1.6,length:[23,46],peak:8,weight:.000021}],
   ['Australian salmon',1,0x639c99,0x426b78,{speed:2.52,period:4.5,pull:1.22,ideal:17,depth:2.4,length:[35,73],peak:7,weight:.000013}],
-  ['Tailor',5,0x7ca8bf,0x3d7983,{speed:2.32,period:4.1,pull:1.14,ideal:20,depth:2,length:[29,63],peak:18,weight:.000012}]
+  ['Tailor',5,0x7ca8bf,0x3d7983,{speed:2.32,period:4.1,pull:1.14,ideal:20,depth:2,length:[29,63],peak:18,weight:.000012}],
+  ['Pink snapper',2,0xf3a18c,0xa34643,{speed:1.86,period:5,pull:1.18,ideal:18,depth:3,length:[27,68],peak:6,weight:.000019}],
+  ['Yellowtail kingfish',1,0x739697,0xe4b941,{speed:2.6,period:4,pull:1.3,ideal:19,depth:2,length:[44,83],peak:8,weight:.000011}]
  ]
  for(const [name,source,body,fin,profile] of species){
   const model=fish[source].clone()
@@ -235,11 +261,11 @@ function surfSchools(world){
 function positionSchools(){
  // Recycle the outer rows as the player walks. Never move a school during a cast.
  if(state!=='ready')return
- const ix=Math.round(x/10),iz=Math.min(-5,Math.round(z/10))
+ const ix=Math.round((swimPoint?.x??x)/10),iz=Math.min(-5,Math.round((swimPoint?.z??z)/10))
  for(let a=ix-4;a<=ix+4;a++)for(let b=iz-4;b<=iz+4;b++){
   const f=coast.shoal[((a%9+9)%9)*9+(b%9+9)%9],s=f.school
   if(s.a===a&&s.b===b)continue
-  s.a=a;s.b=b;s.index=7+((a*2+b)%3+3)%3
+  s.a=a;s.b=b;s.index=7+((a*2+b)%5+5)%5
   s.sx=a*10+1.7*sin(a*13+b*7)
   s.sz=b*10+2+1.6*sin(a*17+b*3)
   s.prey.set(s.sx,0,s.sz)
@@ -273,5 +299,78 @@ function walkCoast(){
   visitBeach(null);reserveTripWalk=true
   x=a;z=12.9;feet=sandHeight(x,z);yaw=targetYaw=heading;pitch=targetPitch=-.16
   waypoint=null
+ }
+}
+
+function makeReef(world){
+ const reef=new T.Group();world.add(reef)
+ const rand=fieldSeed(31,67),parts=[],plants=[],fauna=[]
+ const pebble=new T.IcosahedronGeometry(1,1)
+ function patch(geo,items){
+  const m=new T.InstancedMesh(geo,new T.MeshStandardMaterial({map:maps.earth,roughness:.83}),items.length)
+  const dummy=new T.Object3D()
+  items.forEach(([a,h,b,w,y,d,angle,color],i)=>{
+   dummy.position.set(a,h,b);dummy.scale.set(w,y,d);dummy.rotation.z=angle
+   dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);m.setColorAt(i,new T.Color(color))
+  })
+  reef.add(m);return m
+ }
+ for(let i=0;i<360;i++){
+  const a=i===0?1:rand()*130-65,b=i===0?-16:-7-rand()*91,h=sandHeight(a,b)
+  const r=.22+rand()*.68
+  parts.push([a,h,b,r,r*.62,r*.73,.19,0x877768])
+  for(let j=-3;j<=3;j++){
+   plants.push([a+r+j*.08,h+.32,b+.17*sin(j),.052,.32+rand()*.42,.039,j*.15,[0x589749,0x41723b,0x789344][i%3]])
+   if(i%3===0){
+    const y=.14+rand()*.22
+    parts.push([a+j*.085,h+.42*r+y,b,.075,y,.09,-j*.18,i%2?0xe88054:0xe5aa78])
+    parts.push([a+j*.09,h+.42*r+1.8*y,b,.092,.067,.11,0xffcfa2])
+   }
+  }
+ }
+ patch(pebble,parts)
+ const weeds=patch(pebble,plants)
+ weeds.material.onBeforeCompile=s=>{
+  s.uniforms.tide=uniforms.time
+  s.vertexShader='uniform float tide;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed.x+=1.35*pow(.5+.5*position.y,2.)*sin(tide*1.7+instanceMatrix[3].z);')
+ }
+ for(let i=0;i<18;i++){
+  const g=new T.Group();reef.add(g)
+  const turtle=i%3===0,base=turtle?0x75884a:0xcf6940
+  put(sphere,base,0,0,0,.31,.135,.39,g)
+  put(sphere,turtle?0x4c6243:0xc05239,0,.065,0,.29,.122,.35,g)
+  put(sphere,base,0,.04,-.395,.11,.095,.14,g)
+  const flippers=[]
+  for(const side of [-1,1]){
+   put(sphere,0x141a1c,.068*side,.073,-.493,.023,.021,.018,g)
+   for(let k=0;k<(turtle?2:4);k++){
+    const fin=put(sphere,base,side*.33,0,-.2+k*(turtle?.43:.135),turtle?.26:.19,.034,turtle?.085:.023,g)
+    fin.rotation.y=side*(k?.55:-.68);flippers.push(fin)
+   }
+  }
+  if(!turtle)g.scale.setScalar(.44)
+  fauna.push({g,turtle,flippers})
+ }
+ return fauna
+}
+function marineLife(){
+ for(const [i,{g,turtle,flippers}] of coast.reef.entries()){
+  const a=i?sin(i*34)*29:0,b=-16-i*2.8
+  g.position.set(a+3*sin(t*.32+i),turtle?-.93+.23*sin(t*.6+i):sandHeight(a,b)+.13,b+1.2*cos(t*.32+i))
+  g.rotation.y=Math.atan2(-3*cos(t*.32+i),1.2*sin(t*.32+i))
+  flippers.forEach((m,k)=>m.rotation.z=.47*sin(t*(turtle?2:7)+k*.7))
+ }
+ for(const f of coast.shoal){
+  const p=f.position,i=f.school.index
+  if(!Number.isFinite(i)||!f.lengthCm)continue
+  if(f.model)f.model.visible=false
+  if(Math.hypot(cam.position.x-p.x,cam.position.z-p.z)>26||f===feeding&&state==='fight')continue
+  if(f.model?.name!==fish[i].name){
+   f.model?.removeFromParent();f.model=fish[i].clone();coast.scene.add(f.model)
+  }
+  const m=f.model
+  m.visible=true;m.scale.setScalar(f.lengthCm/232)
+  m.position.set(p.x,max(sandHeight(p.x,p.z)+.24,-.95-.55*sin(t*.75+f.phase)),p.z)
+  m.rotation.y=-f.phase;m.children[7].rotation.y=.31*sin(t*8+f.phase)
  }
 }
