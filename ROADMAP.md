@@ -13,7 +13,9 @@ This plan combines the original 28-section design, the first-carp story and subs
 - [x] Save parked vehicles, board them nearby, call them from Garage and jump on foot.
 - [x] Replace overlapping road strips with one distance field applied directly to terrain. Layer two grass photos, tint blade roots and use curved leaf clusters and forked branches.
 - [x] First fish pass adds ray-supported fins, gill covers, shading and eye highlights.
-- [ ] Refine fish silhouettes, scales and swimming motion. Improve underwater light scattering and animal density.
+- [x] Refine fish silhouettes, scale relief, mouth and eye details, gill plates and fin motion. Add close and distant mesh detail levels.
+- [x] Add depth-based ocean lighting, drifting silt, light shafts, bubble streams, reef clusters and four shoals of ambient baitfish. Face a school on entering lake swimming when there is room.
+- [ ] Match the new runtime geometry in the editable Blender assets and check sustained underwater performance on real tablets.
 
 ## Field journal, exploration and career progression
 

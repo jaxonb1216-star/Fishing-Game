@@ -19,6 +19,7 @@ const server=http.createServer((req,res)=>{
  const response=await page.goto(url)
  if(!response.ok())throw Error('HTTP '+response.status())
  await page.waitForFunction(()=>navigator.serviceWorker.controller&&document.querySelector('canvas')&&document.getElementById('clock').textContent.length>0,null,{timeout:20000})
+ if(typeof await page.evaluate(()=>window.sculptFish?.name)!=='string')throw Error('Missing fish profiles')
  if(await page.locator('#bearingTape').count()!==1)throw Error('Missing compass update')
  if(await page.locator('#talkBtn').count()!==1)throw Error('Older deployment')
  await page.locator('#weather summary').click()

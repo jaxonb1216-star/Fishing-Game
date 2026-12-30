@@ -1,6 +1,12 @@
 # Fish Hunt 2027 • Gippsland Reserve
 
-Open index.html in Chrome or Edge with WebGL enabled. No server or install needed. Keep three.js, fish.js, world.js, expedition.js, transfer.js, coast.js, reserve.js, terrain-pack.js, menu-art.js, menus.js and game.js next to index.html.
+Open index.html in Chrome or Edge with WebGL enabled. No server or install needed. Keep three.js, fish.js, world.js, expedition.js, transfer.js, coast.js, reserve.js, terrain-pack.js, menu-art.js, menus.js, aquatic.js and game.js next to index.html.
+
+## Fish and underwater detail
+
+The runtime uses cross sections to build species-specific profiles, with raised scales on the eleven scaled species. Catfish retain smooth skin and whiskers. Close fish use denser geometry. Fin rays, flexing tails, moving gill covers, irises, lips and carp barbels are rendered directly in the game. These runtime refinements are separate from the original Blender and GLB source models.
+
+While swimming, look for shallow baitfish schools, rising bubbles and moving shafts of daylight. The small ambient fish are scenery. The larger fish in the journal remain catchable. The reef is brightest near shore and darkens with depth. Press L or use the backpack for the flashlight.
 
 ## Photo menu, controls and parking
 

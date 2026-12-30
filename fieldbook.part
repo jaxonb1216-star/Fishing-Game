@@ -5,6 +5,11 @@ function check(ok,msg){if(!ok)throw Error(msg)}
 const tick=()=>frame(last+50)
 const click=(parent,label)=>[...parent.querySelectorAll('button')].find(b=>b.textContent===label).click()
 tick()
+check(fishProfiles.length===12&&fishProfiles[0].near.attributes.position.count>10000,'scale geometry')
+for(const [i,f] of fish.entries()){
+ if(i===6)continue
+ check(f.children[7].position.x>.7&&f.children[8].geometry.attributes.position.count>100,'articulated fins')
+}
 const gamepad={buttons:Array.from({length:16},()=>({pressed:false})),axes:[0,0,0,0]}
 Object.defineProperty(navigator,'getGamepads',{value:()=>[gamepad]})
 gamepad.buttons[9].pressed=true;tick();check(shop.open,'gamepad menu');shop.close()
@@ -29,7 +34,7 @@ check(payout===120&&trips.jobsDone===1,'job only pays once')
 visitBeach(null);tick();toggleDive();tick()
 check(swimPoint&&cam.position.distanceTo(swimPoint)<.01&&coast.reef.length,'reef')
 keys.KeyW=true;tick();keys.KeyW=false
-check(stats.swim>0&&cam.position.y<0,'swimming')
+check(stats.swim>0&&cam.position.y<0&&coast.scene.userData.column.parent===coast.scene&&!targetRing.visible,'swimming')
 toggleDive();returnReserve();tick()
 renderer.render=()=>{}
 x=4;z=179;feet=ground(x,z);tick()
