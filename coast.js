@@ -41,7 +41,7 @@ function visitBeach(v){
  if(!inCoast){
   setDive(false);setFieldMode('')
   reserveTrip={x,z,feet,yaw,pitch,third,ride,stowed,fov}
-  saveTrip()
+  visited.add('Beach access');saveTrip()
   ride=null;inCoast=true
   coastGear(coast.scene)
   document.body.classList.add('beach')
@@ -65,6 +65,7 @@ function returnReserve(){
  viewBtn.setAttribute('aria-checked',String(third))
  inCoast=false;reserveTrip=null;shadowDirty=true
  document.body.classList.remove('beach')
+ if(reserveTripWalk){z=473;feet=ground(x,z);yaw=targetYaw=0;reserveTripWalk=false}
  messageField('Back in Gippsland')
 }
 function sandHeight(a,b){
@@ -94,11 +95,12 @@ function makeCoast(){
   void main(){
    pos=position;
    pos.y=.36*sin(pos.z*.52+.12*pos.x-time*1.67)+.14*sin(.91*pos.z-.18*pos.x-time*2.14)+.07*cos(pos.x*.52+pos.z*.31-time*1.3);
-   gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);
+   gl_Position=projectionMatrix*modelViewMatrix*vec4(pos,1.);
   }`,
   fragmentShader:`
   uniform float time,day,overcast;
   uniform vec3 light;
+  uniform mat4 modelMatrix;
   uniform vec4 boat;
   varying vec3 pos;
   float noise2(vec2 p){
@@ -113,11 +115,12 @@ function makeCoast(){
    vec3 n=normalize(cross(dFdx(pos),dFdy(pos)));
    if(n.y<0.)n=-n;
    n=normalize(n+vec3(.09*(grit-.75),0.,.055*sin(14.*p.y+grit*5.-time*2.)));
-   vec3 view=normalize(cameraPosition-pos);
+   vec3 eye=(cameraPosition-modelMatrix[3].xyz)*mat3(modelMatrix);
+   vec3 view=normalize(eye-pos);
    float fres=pow(1.-max(0.,dot(view,n)),3.);
    vec3 col=mix(vec3(.13,.74,.7),vec3(.014,.22,.36),smoothstep(0.,6.,depth));
    col=mix(col,vec3(.56,.8,.93),.62*fres);
-   float glint=pow(max(0.,dot(reflect(-view,n),light)),180.);
+   float glint=pow(max(0.,dot(reflect(-view,n),light*mat3(modelMatrix))),180.);
    col+=vec3(1.,.86,.54)*glint*1.6*(1.-overcast);
    float foam=1.-smoothstep(.02,.23,depth-.18*grit);
    foam+=smoothstep(.42,.58,pos.y+.12*(grit-.6))*(1.-smoothstep(0.,2.5,depth));
@@ -126,7 +129,7 @@ function makeCoast(){
    float wake=abs(side-.55-max(0.,aft)*.31);
    foam+=boat.w*smoothstep(-1.,1.,aft)*(1.-smoothstep(1.,12.,aft))*(1.-smoothstep(.01,.35,wake-.12*grit));
    col=mix(col,vec3(.91,.99,1.),clamp(foam*grit*1.5,0.,1.));
-   col=mix(col,vec3(.75,.86,.89),smoothstep(48.,158.,distance(cameraPosition,pos)));
+   col=mix(col,vec3(.75,.86,.89),smoothstep(48.,158.,distance(eye,pos)));
    gl_FragColor=vec4(col*day*(1.-.34*overcast),1.);
   }`
  }),world)
@@ -175,7 +178,7 @@ function makeCoast(){
   return i%3?0xf9e6be:0xc27c52
  })
  world.add(...fish.slice(7))
- return {scene:world,dome,fill,key,u,...surfSchools(world)}
+ return {scene:world,waterMesh,dome,fill,key,u,...surfSchools(world)}
 }
 function renderCoast(dt,day){
 
@@ -244,3 +247,31 @@ function positionSchools(){
  }
 }
 function surfHeight(p){return swell(p.x,p.z)+.074}
+
+let reserveTripWalk=false,coastPreview
+function walkCoast(){
+ if(inCoast){
+  if(!ride&&z>16&&state==='ready'){
+   const a=-x,heading=yaw+PI
+   returnReserve()
+   if(ride)leaveRide()
+   x=a;z=473;feet=ground(x,z);yaw=targetYaw=heading;pitch=targetPitch=-.12
+   visited.add('Beach access');saveTrip()
+  }
+  return
+ }
+ if(z>360&&!coastPreview){
+  coast??=makeCoast()
+  coastPreview=coast.waterMesh.clone()
+  coastPreview.geometry=new T.PlaneGeometry(256,156,180,154).rotateX(-PI/2).translate(0,0,-70)
+  coastPreview.rotation.y=PI;coastPreview.position.z=488
+  scene.add(coastPreview)
+ }
+ if(coastPreview){coastPreview.visible=z>360;coast.u.boat.value.w=0}
+ if(z>475&&Math.abs(x)<109&&!ride&&state==='ready'){
+  const a=-x,heading=yaw-PI
+  visitBeach(null);reserveTripWalk=true
+  x=a;z=12.9;feet=sandHeight(x,z);yaw=targetYaw=heading;pitch=targetPitch=-.16
+  waypoint=null
+ }
+}

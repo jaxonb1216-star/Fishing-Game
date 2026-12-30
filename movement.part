@@ -35,7 +35,7 @@ for(let k=1;k<=128;k++){
   yaw=targetYaw=Math.atan2(-x,z+16)
   tick(5);check(canFish(),'bank cast')
   const origin=new V(x,0,z),expected=previewPoint()
-  press();key('KeyW');tick(20);release();tick(24)
+  press();key('KeyW');tick(15);release();tick(24)
   check(state==='wait'&&Math.hypot(expected.x-bob.position.x,expected.z-bob.position.z)<.01,'bank splash')
   check(origin.distanceTo(new V(x,0,z))<.001,'cast moved')
   key('KeyW',false)

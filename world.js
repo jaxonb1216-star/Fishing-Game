@@ -1,14 +1,24 @@
 // Seeded Gippsland reserve. One world unit is one metre.
 const campZ=184
 const tracks=[
- [[0,6],[0,19],[-8,40],[-6,57],[9,82],[13,104],[0,133],[-6,152],[0,170],[0,182]],
- [[-6,57],[-80,90],[-157,72],[-238,120],[-307,204],[-264,291],[-138,335],[0,309],[0,184]],
+ [[0,8.5],[0,19],[-8,40],[-6,57],[9,82],[13,104],[0,133],[-6,152],[0,170],[0,178]],
+ [[-6,57],[-80,90],[-157,72],[-238,120],[-307,204],[-264,291],[-138,335],[0,309],[-12,218],[-10,183],[0,170]],
  [[13,104],[90,90],[160,132],[220,194],[295,181],[372,82],[330,-65],[262,-154],[165,-206],[82,-197],[38,-176],[38,-50]],
  [[38,-176],[-95,-230],[-221,-194],[-287,-100],[-406,-102],[-416,23],[-238,120]],
  [[0,309],[90,384],[210,409],[295,181]],
  [[-6,57],[-36,32],[-68,16],[-124,7],[-161,-2],[-210,-12],[-257,-13],[-303,-1],[-345,-6],[-382,11]],
  [[-257,-13],[-257,-36]],
- [[18,-16],[145,-16]],[[158,-32],[158,-164]],[[90,90],[100,35],[114,-16]],
+ [[20,-16],[143,-16]],[[158,-35],[158,-161]],[[90,90],[100,35],[114,-16]],
+ [[-8,40],[-26,36],[-32,5],[-34,-30],[-19,-54],[20,-68],[38,-50],[44,-16]],
+ [[-34,-30],[-79,-62],[-99,-92],[-143,-109],[-192,-105],[-221,-194]],
+ [[-99,-92],[-92,-39],[-99,-5],[-124,7]],
+ [[38,-50],[86,-77],[131,-91],[158,-88],[203,-67],[229,-29],[207,30],[160,132]],
+ [[-80,90],[-67,138],[-44,167],[0,170],[48,158],[90,90]],
+ [[0,19],[17,31],[42,26],[77,33],[100,35]],
+ [[38,-176],[18,-238],[-21,-281],[-95,-230]],
+ [[0,309],[-12,339],[4,378],[-6,412],[0,445],[0,465]],
+ [[-264,291],[-220,359],[-143,395],[-71,421],[-6,412]],
+ [[210,409],[150,433],[75,422],[0,445]],
  [[-287,-100],[-402,-184],[-418,-302],[-323,-399],[-95,-230]]
 ]
 const paths=tracks.flatMap(route=>route.slice(1).map(([b,d],i)=>{
@@ -22,6 +32,10 @@ function nearTrack(px,pz,width=2){
  })
 }
 function hills(a,b){
+ if(b>438&&Math.abs(a)<145){
+  const m=T.MathUtils.smoothstep(b,438,474)*(1-T.MathUtils.smoothstep(Math.abs(a),108,145))
+  return hills(a,438)*(1-m)+sandHeight(-a,488-b)*m
+ }
  const s=Math.min(1,Math.max(0,(Math.hypot(a,b+16)-41)/85))
  const h=9+4*Math.sin(a*.031+b*.013)+3*Math.cos(b*.038)+1.3*Math.sin(a*.075)*Math.sin(b*.069)
  const k=Math.min(1,Math.max(0,(Math.hypot(a,b-campZ)-9)/28))
@@ -43,16 +57,19 @@ function forestCollision(a,b){
  }
  return false
 }
-function inTent(a,b){return Math.abs(a)<2.3&&Math.abs(b-campZ)<2.6}
+function inTent(a,b){return campPads.some(([,A,B],i)=>(!i||trips.pitchSite===i)&&Math.abs(a-A)<2.3&&Math.abs(b-B)<2.6)}
 function blockedField(a,b){
- if(Math.max(Math.abs(a),Math.abs(b))>500)return true
- const dx=Math.abs(a),dz=b-campZ
+ if(Math.abs(a)<143&&b>477||Math.max(Math.abs(a),Math.abs(b))>500)return true
+ for(const [i,[,A,B]] of campPads.entries()){
+ if(i!==0&&i!==trips.pitchSite)continue
+ const dx=Math.abs(a-A),dz=b-B
  if(dx<2.55&&Math.abs(dz)<2.85&&(dx>2.06||dz>2.32||dz< -2.3&&dx>.78))return true
  if(Math.abs(b-campZ)<2&&dx>1&&dx<2.2)return true
+ }
  return rails.some(([px,lo,hi])=>Math.abs(a-px)<.32&&b>lo-.2&&b<hi+.2)||forestCollision(a,b)
 }
 function makeCountryside(){
- const earth=new T.MeshStandardMaterial({vertexColors:true,map:maps.earth,roughness:.94,bumpMap:maps.earth,bumpScale:.034})
+ const earth=new T.MeshStandardMaterial({vertexColors:true,map:maps.grass,color:new T.Color(1.92,1.98,1.91),roughness:.94,bumpMap:maps.soil,bumpScale:.018})
  for(let bx=-720;bx<720;bx+=120)for(let bz=-720;bz<720;bz+=120){
   const step=bx===240&&bz===0?180:bx===120&&(bz===-120||bz===-240||bz===0)?180:bx<0&&bx>=-480&&bz===-120?120:60
   const geo=new T.PlaneGeometry(120,120,step,step)
@@ -66,6 +83,7 @@ function makeCountryside(){
    c.lerp(new T.Color(0x9b8261),clamp((slope-.22)*1.8,0,.76))
    c.multiplyScalar(.91+.06*sin(.41*a+.15*b)+.05*cos(.28*a-.31*b))
    if((a< -34||a>90)&&radiusAt(a,b)<1.09)c.setHex(radiusAt(a,b)<1?0x907653:0xb59e6b)
+   if(b>448&&Math.abs(a)<132)c.lerp(new T.Color(0xffd996),T.MathUtils.smoothstep(b,448,468))
    shade.push(c.r,c.g,c.b)
   }
   const idx=[]
@@ -85,27 +103,27 @@ function makeCountryside(){
   const d=Math.sqrt(len),steps=Math.ceil(d/.8)
   for(let i=0;i<=steps;i++){
    const k=i/steps,A=a+u*k,B=c+v*k
-   for(const side of [-1,-.75,0,.75,1]){
-    const w=side*(1.43+.12*sin(A*.7+B*.4))
+   for(const side of [-1,-.82,-.54,-.36,0,.36,.54,.82,1]){
+    const w=side*(2.63+.13*sin(A*.7+B*.4))
     const px=A+w*v/d,pz=B-w*u/d
     const n=verts.length/3
     verts.push(px,ground(px,pz)+.048,pz);uvs.push(px*.54,pz*.54)
-    const tint=new T.Color(Math.abs(side)===1?0x908848:side===0?0xaf935c:0xc7ac79)
+    const tint=new T.Color(Math.abs(side)===1?0x908848:side===0?0xcbb280:Math.abs(side)<.6?0xffe0ad:0xddc488)
     tints.push(tint.r,tint.g,tint.b)
-    if(i&&side!==-1)idx.push(n-6,n-1,n,n-6,n,n-5)
+    if(i&&side!==-1)idx.push(n-10,n-1,n,n-10,n,n-9)
    }
   }
  }
  const path=new T.BufferGeometry()
  path.setAttribute('position',new T.Float32BufferAttribute(verts,3));path.setAttribute('uv',new T.Float32BufferAttribute(uvs,2))
  path.setAttribute('color',new T.Float32BufferAttribute(tints,3));path.setIndex(idx);path.computeVertexNormals()
- mesh(path,new T.MeshLambertMaterial({map:maps.earth,vertexColors:true,side:T.DoubleSide})).receiveShadow=true
+ mesh(path,new T.MeshStandardMaterial({color:new T.Color(1.65,1.6,1.56),map:maps.road,bumpMap:maps.road,bumpScale:.022,vertexColors:true,side:T.DoubleSide})).receiveShadow=true
  // Independent seeds keep neighbouring cells stable when changing graphics quality.
  for(let i=-32;i<32;i++)for(let j=-32;j<32;j++){
   const rand=fieldSeed(i,j),group=[]
   for(let k=0;k<17;k++){
    const a=(i+rand())*20,b=(j+rand())*20
-   if(rand()>.043+.84*clamp((bushDensity(a,b)+.25)*.61,0,1)||radiusAt(a,b)<(a< -34?1.16:1.72)||trail(a,b)||nearTrack(a,b,3.1)||Math.hypot(a,b-campZ)<13)continue
+   if(padNear(a,b,8)>0||b>459&&Math.abs(a)<142||rand()>.043+.84*clamp((bushDensity(a,b)+.25)*.61,0,1)||radiusAt(a,b)<(a< -34?1.16:1.72)||trail(a,b)||nearTrack(a,b,3.65)||Math.hypot(a,b-campZ)<13)continue
    const h=4+rand()*10
    group.push({x:a,z:b,y:ground(a,b),rad:.27+h*.017,h,spin:rand()*6})
   }
@@ -121,13 +139,17 @@ function makeCountryside(){
  }
  westernBed()
  buildPaddocks()
- buildTent()
- trailMarker(1.85,15,PI,'CAMP  180 m')
- trailMarker(-8.3,56,PI,'CAMP  135 m')
- trailMarker(15,103,PI,'CAMP  88 m')
- trailMarker(2,170,PI,'SOUTH CAMP')
- trailMarker(-2,168,0,'LAKES  175 m')
- trailMarker(160,-116,0,'RIDGE WALK')
+ campPads.forEach(([,a,b],i)=>{buildTent(a,b);if(i)trailMarker(a+3.4,b-4,PI,'CAMPSITE')});adjustCamp()
+ trailMarker(2.68,14,PI,'CAMP  180 m')
+ trailMarker(-3.25,54,PI,'CAMP  135 m')
+ trailMarker(16.4,101,PI,'CAMP  88 m')
+ trailMarker(3,166,PI,'SOUTH CAMP')
+ trailMarker(-4,166,0,'LAKES  175 m')
+ trailMarker(161.2,-116,0,'RIDGE WALK')
+ trailMarker(-13,212,PI,'BEACH  265 m')
+ trailMarker(3.6,307,PI,'BEACH  170 m')
+ trailMarker(3.35,461,PI,'PARK & WALK')
+ trailMarker(-3.1,470,PI,'BEACH   ↓')
  scene.add(sun.target)
 }
 function buildPaddocks(){
@@ -135,7 +157,7 @@ function buildPaddocks(){
  for(const [a,start,end] of [[-17,21,106],[24,27,92],[24,112,181],[-24,91,167],[64,42,145],[-110,-79,152],[205,-211,202],[-203,20,256],[43,205,391]]){
   let last
   for(let b=start;b<=end;b+=3){
-   if(nearTrack(a,b,3.1)||radiusAt(a,b)<1.2){last=null;continue}
+   if(nearTrack(a,b,3.65)||radiusAt(a,b)<1.2){last=null;continue}
    const y=ground(a,b)
    planks.push([a,y+.62,b,.14,1.38,.14,0])
    if(last){
@@ -152,8 +174,15 @@ function buildPaddocks(){
  })
  fence.castShadow=fence.receiveShadow=true;scene.add(fence)
 }
-function buildTent(){
- const home=new T.Group();home.position.set(0,ground(0,campZ),campZ);scene.add(home)
+function buildTent(A,B){
+ const home=new T.Group();home.position.set(A,ground(A,B),B);scene.add(home)
+ home.userData.fixture=true;campModels.push(home)
+ const flame=new T.Group();home.add(flame);flame.position.set(4,.37,-5);home.userData.flame=flame;flame.visible=false
+ for(let i=0;i<5;i++){
+  const f=put(trunk,0xffac32,.22*sin(i*4),.24,.17*cos(i*4),.12,.46+.18*sin(i),.11,flame)
+  f.material.emissive.setHex(i%2?0xf75818:0xffb132)
+ }
+ const glow=new T.PointLight(0xff8031,7,5);glow.position.y=.72;flame.add(glow)
  const canvas=0xd28b39,trim=0x365448,wood=0x8a5838
  function block(c,a,y,b,w,h,d){
   const m=put(box,c,a,y,b,w,h,d,home)
@@ -201,7 +230,7 @@ function scatter(obj,a,y,b,w,h,d,heading,color,tilt=0){
  obj.setMatrixAt(obj.count,dummy.matrix);obj.setColorAt(obj.count++,new T.Color(color))
 }
 function createFields(){
- const trunks=fieldPool(new T.CylinderGeometry(.46,1,1,6),new T.MeshLambertMaterial({map:maps.bark}),3500)
+ const trunks=fieldPool(new T.CylinderGeometry(.46,1,1,6),new T.MeshLambertMaterial({color:new T.Color(1.9,1.9,1.9),map:maps.bark}),3500)
  const crowns=fieldPool(leaves,canopy.material,7300)
  crowns.customDepthMaterial=canopy.customDepthMaterial
  const shrubGeo=new T.DodecahedronGeometry(1,1)
@@ -256,10 +285,10 @@ function createFields(){
    const rand=fieldSeed(i+900,j)
    for(let k=0;k<110*density;k++){
     const a=i*8+rand()*8,b=j*8+rand()*8,r=radiusAt(a,b)
-    if(Math.abs(a+9)<3.2&&Math.abs(b-26)<2.8)continue
-    if(r<(a< -34?1.065:1.24)||trail(a,b)||nearTrack(a,b,1.45)||Math.hypot(a,b-campZ)<4||atCounter(a,b))continue
+    if(padNear(a,b,5)>0||b>461&&Math.abs(a)<142||Math.abs(a+9)<3.2&&Math.abs(b-26)<2.8)continue
+    if(r<(a< -34?1.065:1.24)||trail(a,b)||nearTrack(a,b,2.42)||Math.hypot(a,b-campZ)<4||atCounter(a,b))continue
     const y=ground(a,b),h=.19+rand()*.36,w=.23+rand()*.39,spin=rand()*6
-    if(k<6&&r>1.35&&bushDensity(a,b)>.15&&!nearTrack(a,b,2.5)){
+    if(k<6&&r>1.35&&bushDensity(a,b)>.15&&!nearTrack(a,b,3.25)){
      scatter(shrubs,a,y+.19,b,w*1.6,h*1.5,w*1.35,spin,k%3?0x61773a:0x73674e)
     }
     scatter(grass,a,y-.034,b,w,h,w,spin,k%4===0?0xc0ac52:k%3?0x869342:0x637937)
@@ -337,17 +366,23 @@ function createWildlife(){
  }
 }
 function reserveMap(){
- let svg='<svg viewBox="-530 -530 1060 1060" aria-label="One kilometre reserve"><rect x="-500" y="-500" width="1000" height="1000" fill="#bcc58a"/>'
- for(let a=-475;a<500;a+=50)for(let b=-475;b<500;b+=50)if(bushDensity(a,b)>.25)svg+='<circle cx="'+a+'" cy="'+b+'" r="34" fill="#657f50" opacity=".6"/>'
- for(const route of tracks)svg+='<polyline fill="none" stroke="#80542e" stroke-width="7" points="'+route.map(p=>p.join(',')).join(' ')+'"/>'
+ let svg='<svg viewBox="-520 -520 1040 1040" aria-label="Reserve roads and numbered destinations, north up"><rect x="-500" y="-500" width="1000" height="1000" rx="18" fill="#b9bf8b"/>'
+ for(let a=-475;a<500;a+=50)for(let b=-475;b<500;b+=50)if(bushDensity(a,b)>.25)svg+='<circle cx="'+a+'" cy="'+b+'" r="36" fill="#53704f" opacity=".47"/>'
+ svg+='<rect x="-120" y="477" width="240" height="23" fill="#238995"/>'
+ for(const route of tracks)svg+='<polyline fill="none" stroke="#835c37" stroke-linecap="round" stroke-linejoin="round" stroke-width="6" points="'+route.map(p=>p.join(',')).join(' ')+'"/>'
  svg+='<path d="M-307 -48 Q-278 -59 -257 -48 T-206 -48" stroke="#135c76" stroke-width="14" fill="none"/>'
  for(const l of lakes)svg+='<ellipse fill="#135c76" cx="'+l.cx+'" cy="'+l.cz+'" rx="'+l.rx+'" ry="'+l.rz+'"/>'
- for(const [a,b,name] of [[-350,-110,'West lakes'],[-36,-76,'Jetty'],[98,-211,'Silver Reach'],[202,-38,'Fernwater'],[-97,230,'South Camp'],[-400,-340,'Bush trail'],[206,46,'Paddocks'],[372,-425,'N ↑'],[-458,463,'1 km × 1 km']]){
-  svg+='<text style="font:bold 35px system-ui;fill:#182f25;paint-order:stroke;stroke:#eee4bb;stroke-width:5" x="'+a+'" y="'+b+'">'+name+'</text>'
+ const offsets=[[-25,-80],[64,72],[0,53],[76,-25],[61,-55],[-6,64],[-65,-84],[0,-82],[0,-41]]
+ destinations.forEach(([name,a,b],i)=>{
+  const A=a+offsets[i][0],B=b+offsets[i][1],color=visited.has(name)?'#15554e':'#584e39'
+  svg+='<path d="M'+a+' '+b+' L'+A+' '+B+'" stroke="#243734" stroke-width="4"/><circle cx="'+A+'" cy="'+B+'" r="29" fill="'+color+'" stroke="#f4efda" stroke-width="4"/><text x="'+A+'" y="'+(B+12)+'" text-anchor="middle" style="font-size:34px">'+(i+1)+'</text>'
+ })
+ for(const [,a,b] of campPads)svg+='<path d="M'+a+' '+b+'l-14 25h28z" fill="#ffe08c" stroke="#613e26" stroke-width="4"/>'
+ for(const [a,b,name] of [[-448,-335,'West lakes'],[94,-295,'Silver Reach'],[-112,305,'South Camp'],[362,-406,'N ↑'],[-455,452,'1 km × 1 km'],[45,467,'Breakwater Beach']]){
+  svg+='<text style="font:bold 37px system-ui;fill:#192f2c;stroke:#f1edce;stroke-width:6" x="'+a+'" y="'+b+'">'+name+'</text>'
  }
- return svg+'<rect x="-9" y="176" width="18" height="18" fill="#b65423"/><path transform="translate('+x+' '+z+') rotate('+yaw*180/PI+')" d="M0 -29L19 22L0 11L-19 22Z" stroke="#20302c" stroke-width="5" fill="#ffda45"/></svg>'
+ return svg+'<path transform="translate('+x+' '+z+') rotate('+yaw*180/PI+')" d="M0 -30L19 22L0 12L-19 22Z" stroke="#20302c" stroke-width="5" fill="#ffda45"/></svg>'
 }
-
 // Keep the familiar jetty shoals, then draw a different set of feeding grounds per trip.
 function populateWaters(spots){
  for(const p of spots){
@@ -417,7 +452,7 @@ function westernBed(){
   if(Math.abs(sin(a*9))<.57||radiusAt(A,B)<.98)continue
   scatter(reeds,A,.18,B,.03,.63+rand()*.67,.03,rand()*6,0x91954b,rand()*.31)
  }
- trailMarker(-8.2,59,0,'WEST LAKES')
+ trailMarker(-11.5,62,0,'WEST LAKES')
  trailMarker(-159,-5,0,'LAKE WATTLE')
  trailMarker(-343,-9,0,'BLACKWOOD')
  trailMarker(-255,-35,0,'REED CREEK')
@@ -425,28 +460,40 @@ function westernBed(){
 function travelMenu(){
  const panel=document.createElement('div');panel.id='travelPanel'
  const title=document.createElement('p')
- title.textContent=state==='ready'?'Quick travel · Visit a place to unlock it':'Quick travel · Finish fishing first'
+ title.textContent=state==='ready'?'Tap a visited place to travel. Guide points to any location.':'Quick travel · Finish fishing first'
  panel.append(title)
- for(const [name,a,b,heading] of destinations){
+ for(const [index,[name,a,b,heading]] of destinations.entries()){
   const btn=document.createElement('button')
-  btn.textContent=name
+  const distance=Math.round(Math.hypot(a-x,b-z))
+  const headingText=['N','NE','E','SE','S','SW','W','NW'][(8+Math.round(Math.atan2(a-x,z-b)*4/PI))%8]
+  btn.textContent=(index+1)+'  '+name
+  const small=document.createElement('span')
+  small.textContent=(visited.has(name)?'Travel':'Locked')+' · '+distance+' m '+headingText
+  btn.append(small)
   btn.disabled=!visited.has(name)||state!=='ready'||!walkable(a,b)
   btn.onclick=()=>{
    if(state!=='ready'||!visited.has(name)||!walkable(a,b))return
    if(ride)leaveRide();setFieldMode('');stopStick();setDive(false);follow=false
-   x=a;z=b;feet=ground(x,z);vertical=0;pace=0
+   waypoint=null;x=a;z=b;feet=ground(x,z);vertical=0;pace=0
    yaw=targetYaw=heading;pitch=targetPitch=-.13
    shop.close();shadowDirty=true;saveTrip()
    notice='Arrived · '+name;until=t+2.5
   }
-  panel.append(btn)
+  const row=document.createElement('div')
+  const pin=document.createElement('a')
+  pin.textContent='Guide';pin.href='#'
+  pin.setAttribute('aria-label','Guide me to '+name)
+  pin.onclick=ev=>{ev.preventDefault();waypoint=index;shop.close()}
+  row.append(btn,pin)
+  panel.append(row)
  }
- shop.querySelector('#chart').before(panel)
+ shop.querySelector('#chart').after(panel)
 }
 function discoverTravel(){
  if(state!=='ready')return
  let location
- if(atCamp())location='South Camp'
+ if(z>=455&&Math.abs(x)<110)location='Beach access'
+ else if(atCamp())location='South Camp'
  else if(atStore())location='Tackle counter'
  else if(radiusAt(x,z)<1.25||deckAt(x,z))location=lakeFor(x,z).name
  if(location&&location!==backwater.name&&!visited.has(location)){

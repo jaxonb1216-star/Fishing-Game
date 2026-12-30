@@ -6,6 +6,17 @@
 
 This plan combines the original 28-section design, the first-carp story and subsequent playtesting. It uses the published Fernwater build (7f632b5) as its baseline. Checked items describe playable features. Open items describe remaining work. The order below is a suggested way to group updates. The graphics pass has its own section at the end.
 
+## Reserve, competitions and casting
+
+- [x] Add seven bank anglers and three free timed formats with live scores, tie handling, results and saved winnings.
+- [x] Keep the reserve at 1 km². Widen the tracks, link additional districts, mark nine travel stops, add guide arrows and connect the south edge to Breakwater Beach on foot.
+- [x] Add adjustable depth, short and long casts, a release band, surface leaps and optional sales of carp and coastal catches.
+- [x] Add a trail bike, three launch ramps, docking, wind drift, cargo meals, tyre debris and wakes. Park to continue onto the beach.
+- [x] Add Wattle Grove and Dune Camp, a portable tent, meals, cooking and selected sleep hours.
+- [x] Add scope controls, automatic reload, debris, water impacts and temporary surface marks. Preserve the protected species.
+- [x] Dress the shops, adjust daylight and cloud lighting, and bundle five offline Poly Haven textures.
+- [ ] Add varied resident schedules, persistent tournament seasons, more vehicle cargo, physical line snags and aquarium transfers. Profile the new textures and particles on physical iPad hardware.
+
 ## Controls and camera fixes
 
 - [x] Keep Space releases working across map open and close. Cancel the cast if released in the map and stop winding when the map opens.
@@ -80,12 +91,12 @@ This batch advances five milestones. The unchecked items below remain planned.
 
 | Area | Playable today | Next milestone |
 |---|---|---|
-| Fishing | Aim, charge, cast, strike, fight, net, release and photograph | Physical snags, adjustable depth and catch choices |
+| Fishing | Aim, charge, cast, strike, fight, net, release and photograph | Physical snags, aquarium transfers and additional species |
 | Ecosystem | 10 playable species including 6 from the original 15, 51 freshwater schools and coastal fishing | Connect river, creek and estuary habitats to the other nine species |
 | World | Five lakes, creek, 1 km² reserve, South Camp, tackle counter and Breakwater Beach | Riverside camp, first town, winding river and discoverable waypoints |
 | Progress | Two saved modes, career bonuses, gear purchases, records and photos | Named saves, tutorial, missions and achievements |
-| Transport | Walking, running, boats, utes and dealerships | Bike, boat ramps and cargo |
-| Life around fishing | Weather, day and night, journal, deer hunting and wildlife photography | Camping, residents, events, homes, aquarium and trophy room |
+| Transport | Walking, running, bike, boats, ramps, utes and dealerships | Vehicle upgrades and additional cargo |
+| Life around fishing | Weather, day and night, journal, deer hunting and wildlife photography | Residents, seasonal events, homes, aquarium and trophy room |
 | Platforms | Installable offline web app, PC and touch controls, portable saves | Storage recovery and physical iPad validation |
 
 ## 1. The first morning and saved games
@@ -103,7 +114,7 @@ This batch advances five milestones. The unchecked items below remain planned.
 
 ## 2. Fishing from first nibble to landing
 
-- [x] Right-drag to aim. The water marker shows distance, depth and nearby fish. Hold left mouse or Cast to lock the marker. Power changes flight speed while the target stays fixed. Keep this playtest decision when changing casting physics.
+- [x] Right-drag to aim. The water marker shows distance, depth and nearby fish. Hold left mouse or Cast to lock the marker. The target stays fixed while release timing changes flight speed and landing distance.
 - [x] Animated rod and spinning reel, visible line, float, lure flight, ripples and school clues. Strike a bite, adjust drag, reel in bursts, monitor stamina and tension, avoid snapping the line, then scoop with the net. F starts a slow retrieve, finishes a retrieve or gives up an active fight.
 - [ ] Add adjustable rig depth, weighted casts, floating and sinking tackle, lure retrieves, entry splashes, subtle nibbles, false takes and full float dips. Add rod lifts alongside slow retrieval.
 - [ ] Let fish make sharp runs, break the surface, change direction and seek snags. Let rod angle steer fish away from branches. Model line strength, abrasion, remaining condition, slack and sensitivity. Show elapsed fight time and distance alongside the compact tension and stamina indicators.

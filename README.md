@@ -1,6 +1,17 @@
 # Fish Hunt 2027 • Gippsland Reserve
 
-Open index.html in Chrome or Edge with WebGL enabled. No server or install needed. Keep three.js, fish.js, world.js, expedition.js, transfer.js, coast.js and game.js next to index.html.
+Open index.html in Chrome or Edge with WebGL enabled. No server or install needed. Keep three.js, fish.js, world.js, expedition.js, transfer.js, coast.js, reserve.js, terrain-pack.js and game.js next to index.html.
+
+## Reserve guide
+
+- **Competitions** — In Trip choose Competitions, then Longest fish, Most fish or Heaviest bag. Each round lasts three minutes of gameplay. There are three simulated rivals and no entry cost. Land fish in any water and tap the timer for standings. First place or a tie for first with a catch pays 100 in-game credits.
+- **Casting** — Aim at the water. Hold left, Space or Cast and release in the green band to match the marker. An early release falls short, a late release goes long, up to the bank or rod limit. Set fishing depth in Tackle under Rig. Zero selects automatic depth. The bottom rig follows the bed. After landing a carp or a coastal fish, choose Sell or Release.
+- **Getting around** — Open Map for a north-up reserve view. Brown tracks are roads. Numbers correspond to the travel list. Choose Guide to show a direction and distance or tap a visited name to travel. Travel stores your vehicle. The bike is in the Ute shop. Boat ramps at Fernwater, Wattle and Blackwood let you dock close to land.
+- **Beach walk** — Follow the trail south past South Camp and the beach sign. Park at the dunes and continue on foot. Walk inland from the beach to return to the southern trail. Worlds remains available as a shortcut.
+- **Camping** — Look for triangle markers. South Camp is permanent. Walk into the clearing at Wattle Grove or Dune Camp and open Trip to pitch or pack your tent. Cooking a meal improves running speed for six minutes. Restock at South Camp. Transfer meals in Trip when driving a ute. Sleep to a selected hour outside competitions.
+- **Wildlife** — In Deer hunt, use Q or Scope to toggle the sight. Fire triggers a one-second automatic reload. Only fallow deer are harvestable. Impacts and marks are temporary. The photo challenge is available for all five wildlife subjects.
+
+[Terrain texture credits](TEXTURES.md)
 
 ## Worlds
 
@@ -51,7 +62,7 @@ Camera controls — right-drag, swipe or use arrow keys to look. Scroll, pinch o
 
 Press T or select Tackle before casting. Free Roam starts with 120 coins. Land a fish for 15 coins plus 12 per kg rounded to the nearest coin, with another 10 for a species weight record. Earlier catches are preserved without retroactive rewards. Rods improve range and reduce tension from runs. Reels increase retrieve speed. Baits attract different species. Inventory and selections save locally and all purchases are reusable.
 
-Aim before charging. Right-drag down for a shorter cast or up for a longer one. Holding left locks the water marker. Power changes flight speed only.
+Aim before charging. Right-drag down for a shorter cast or up for a longer one. Holding left locks the water marker. Power changes the actual distance and flight time.
 
 movement-test.html uses simulated input in a test browser profile to walk the perimeter, catch fish on three banks and check simultaneous touch gestures. Test pages write to their own browser storage when opened via local file in Chrome. Do not run tests in your play profile.
 

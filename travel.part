@@ -8,7 +8,7 @@ function check(ok,msg){if(!ok)throw Error(msg+' '+state+' '+x+' '+z)}
 tick()
 const buttons=()=>[...shop.querySelectorAll('#travelPanel button')]
 showMap()
-check(buttons().length===8&&buttons().filter(b=>!b.disabled).length===1,'unvisited lock')
+check(buttons().length===9&&buttons().filter(b=>!b.disabled).length===1,'unvisited lock')
 shop.close()
 for(const [name,a,b] of destinations){
  check(walkable(a,b),'blocked destination '+name)
@@ -16,7 +16,7 @@ for(const [name,a,b] of destinations){
  check(visited.has(name),'discovery '+name)
 }
 showMap();check(buttons().every(b=>!b.disabled),'unlocked')
-buttons().at(-1).click();tick()
+buttons()[7].click();tick()
 check(!shop.open&&canFish()&&x===-257,'creek travel')
 setDive(true);bedBtn.click();renderer.render=realRender;tick()
 check(bedView&&hint.textContent.includes('crayfish'),'creek animal')
@@ -27,6 +27,6 @@ check(hint.textContent.includes('shrimp'),'lake animals')
 setDive(false)
 press();showMap();check(buttons().every(b=>b.disabled),'live cast lock')
 shop.close();reset()
-check(JSON.parse(localStorage.getItem('fh27-trip')).visited.length===8,'persistence')
+check(JSON.parse(localStorage.getItem('fh27-trip')).visited.length===9,'persistence')
 document.title='PASS visited destinations, quick travel, fishing lock and both lakebed views'
 </script>

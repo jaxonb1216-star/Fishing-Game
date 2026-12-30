@@ -1,0 +1,62 @@
+<script>
+window.onerror=(m,u,l)=>document.title='Uncaught '+m+' '+l
+window.requestAnimationFrame=()=>{}
+
+renderer.render=()=>{}
+const tick=(n=1)=>{while(n--)frame(last+50)}
+function check(ok,msg){if(!ok)throw Error(msg+' '+state+' '+x+' '+z)}
+function clickText(label){
+ const btn=[...shop.querySelectorAll('button')].find(b=>b.textContent===label)
+ check(btn&&!btn.disabled,label);btn.click()
+}
+tick()
+for(const n of [6,15,28]){
+ press();tick(n);const intended=dist
+ check(!castGauge.hidden,'gauge')
+ release();check(n===6?dist<intended:n===15?dist===intended:dist>intended,'power '+n)
+ reset();tick()
+}
+openTrip();clickText('Competitions');clickText('Start · Longest fish')
+check(trips.event.left===180,'entry')
+updateContest(49);check(trips.event.scores.slice(1).every(s=>s>0),'rivals')
+feeding=swimmers[0];profile=traits[0];hook=fish[0];cm=68;kg=5
+land();check(trips.event.scores[0]===68,'score')
+const firstSale=marketValue(),beforeSale=balance()
+sellCatch();sellCatch();check(firstSale>0&&balance()===beforeSale+firstSale,'single sale')
+const oldMoney=balance();updateContest(132);updateContest(1)
+check(balance()===oldMoney+100&&!trips.event&&trips.lastEvent.prize===100,'payout')
+showMap();shop.querySelector('#travelPanel a:last-child').click()
+check(!shop.open&&waypoint===0,'guide')
+x=-157;z=9;feet=ground(x,z);openTrip();clickText('Pitch tent here');tick()
+check(campModels[1].visible&&inTent(-157,12),'tent')
+openTrip();clickText('Cook dinner');check(trips.meals===2&&trips.fedUntil>t,'dinner')
+openTrip();clickText('Sleep to 18:00');check((7+t/300)%24===18,'sleep')
+x=0;z=464;yaw=targetYaw=PI;feet=ground(x,z);stowed=true
+keys.KeyW=true;tick(70);keys.KeyW=false
+check(inCoast&&visited.has('Beach access'),'walk into beach')
+keys.KeyS=true;tick(62);keys.KeyS=false
+check(!inCoast&&z<475&&z>444,'walk back')
+x=0;z=33;feet=ground(x,z);yaw=targetYaw=0;pitch=targetPitch=-.54
+setFieldMode('hunt');tick();scopeBtn.click();tick(5)
+check(scopeOn&&cam.fov<22,'scope')
+for(const o of fieldAnimals)o.visible=false
+fieldAction();check(reloadAt>t&&impactCursor>0,'impact')
+const reload=reloadAt;tick(12);fieldAction();check(reloadAt===reload,'reload lock')
+tick(12);fieldAction();check(reloadAt>reload,'automatic reload')
+scopeBtn.click();setFieldMode('');tick()
+check(!scopeOn&&!document.body.classList.contains('scoped'),'scope cleanup')
+trips.garage.push('Paddock ute')
+startRide(fleet[3]);tick();check(ride,'ute')
+openTrip();clickText('Load meal into ute');check(trips.cargo===1,'cargo')
+keys.KeyW=true;tick(9);keys.KeyW=false;check(fieldFX.particles.some(p=>p.life>0),'dust')
+leaveRide();x=145;z=-16;feet=ground(x,z);yaw=targetYaw=PI/2
+trips.garage.push(fleet[0].name)
+startRide(fleet[0]);check(ride&&dockNearby(),'ramp launch')
+keys.KeyW=true;tick(6);keys.KeyW=false;check(fieldFX.waves.some(w=>w.life>0),'boat ripples')
+leaveRide();check(x===145&&z===-16,'dock')
+x=0;z=33;feet=ground(x,z);yaw=targetYaw=0
+trips.garage.push(fleet[5].name);startRide(fleet[5]);keys.KeyW=true;tick(9);keys.KeyW=false
+check(ride&&z<33&&ride.model.userData.wheels[0].rotation.x!==0,'bike')
+leaveRide()
+document.title='PASS power bands, competition, rewards, travel, beach walk, camping, cargo, scope, reload, particles'
+</script>

@@ -1,0 +1,15 @@
+<script>
+window.onerror=(m,u,l)=>document.title='Uncaught '+m+' '+l
+window.requestAnimationFrame=()=>{}
+for(const o of fieldAnimals)o.visible=false
+const problems=[]
+for(const [i,{a,c,u,v,len}] of paths.entries()){
+ const d=Math.sqrt(len)
+ for(let j=0;j<=d;j+=.45){
+ const A=a+j*u/d,B=c+j*v/d
+ if(!vehicleClear(fleet[3],A,B,Math.atan2(u,-v))){problems.push([i,Math.round(A),Math.round(B)]);break}
+ }
+}
+if(problems.length||anglers.length!==7)throw Error('Blocked roads '+JSON.stringify(problems))
+document.title='PASS all '+paths.length+' road segments and NPC clearances'
+</script>

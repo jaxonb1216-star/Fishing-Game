@@ -32,9 +32,9 @@ for(const v of fleet.slice(0,3)){
 saveTrip()
 check(JSON.parse(localStorage.getItem('fh27-trip')).z===previous.origin[1],'safe save')
 coastAction.click();tick();check(!ride&&inCoast,'land')
-choose('Return to lakes');tick()
+choose('Return to lakes')
 check(ride===previous&&from===z&&angler.parent===scene,'resume kayak')
-toggleRod();tick();press();tick()
+tick();check(Math.abs(from-z)<.01,'gentle drift');toggleRod();tick();press();tick()
 check(state==='charge'&&worldsBtn.disabled,'casting lock')
 document.title='PASS beach walk, surf, three boats, wake, home save and cast lock'
 </script>
