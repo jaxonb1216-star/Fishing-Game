@@ -589,6 +589,7 @@ function press(){
 }
 function release(){
  reel=false
+ if(state==='charge'&&shop.open){reset('Cast cancelled');return}
  if(state==='charge'){
  if(t-start<.18){reset('Hold to build power, then release to cast');return}
  follow=true
@@ -713,9 +714,13 @@ function pan(dx,dy){
 }
 function zoomBy(d){fov=clamp(fov+d,fieldMode&&trips.kit.includes('Field glasses')?17:32,78)}
 function centre(){
- if(inCoast){targetYaw=ride?.heading||0;targetPitch=-.16;fov=59;return}
  if(diving)setDive(false)
  follow=activeLine()
+ if(inCoast){
+  const aim=follow?angle:ride?.heading??0
+  targetYaw=yaw+Math.atan2(sin(aim-yaw),cos(aim-yaw))
+  targetPitch=-.16;fov=59;return
+ }
  const l=lakeFor(x,z)
  const aim=deckAt(x,z)?0:l===stream?Math.atan2(0,z-creekZ(x)):Math.atan2(l.cx-x,z-l.cz)
  targetYaw=follow?angle:yaw+Math.atan2(sin(aim-yaw),cos(aim-yaw));targetPitch=-.13;fov=59
@@ -775,7 +780,7 @@ function cameraStep(dt){
  if(dx||dy)pan(dx*dt,dy*dt)
  zoomBy((key('Minus')-key('Equal'))*35*dt)
  if(follow&&activeLine()){
- targetYaw=angle
+ targetYaw=yaw+Math.atan2(sin(angle-yaw),cos(angle-yaw))
  targetPitch=-Math.atan2(1.95,dist)
  }
  const blend=1-Math.exp(-14*dt)
@@ -1749,7 +1754,9 @@ atlas.onclick=()=>showMap()
 function showMap(){
  if(logbook.open||shop.open)return
  weather.open=false;stopStick()
- for(const k in keys)keys[k]=false
+ // Keep the cast key paired with its keyup even if the map takes focus.
+ reel=false
+ for(const k in keys)if(k!=='Space'||state!=='charge')keys[k]=false
  const mx=v=>Math.round(170+(v>90?v-120:v)*7.4),mz=v=>Math.round(219+(v<-100?v+141:v+16)*7.4)
  shop.classList.remove('trip');shop.classList.add('atlas')
  shop.innerHTML='<button id="closeMap" style="float:right">Back</button><small>Gippsland · Lake guide</small><h2>Gippsland waters</h2><button id="mapScale">Reserve map</button><div id="chart"></div><p class="mapNote">The gold arrow shows your position. Walk east to Fernwater, then north to Silver Reach. Follow the south trail to camp.</p><div id="speciesList"></div><p class="mapNote" id="fieldInfo"></p>'
