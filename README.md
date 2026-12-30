@@ -4,7 +4,7 @@ Open index.html in Chrome or Edge with WebGL enabled. No server or install neede
 
 ## Worlds
 
-Choose Worlds on the right while your line is in. At Breakwater Beach, walk the sand or launch any boat you own. The waves move your boat and it leaves a wake. Select Go ashore to walk, then Worlds and Return to lakes to resume your freshwater trip. Fishing stays at the lakes. Reloading at the beach restores your saved lake trip.
+Choose Worlds on the right while your line is in. At Breakwater Beach, walk the sand or launch any boat you own. The waves move your boat and it leaves a wake. Select Go ashore to walk, then Worlds and Return to lakes to resume your freshwater trip. Choose Fish from shore to arrive with the rod equipped. Aim at ripples and hold to cast. On a boat equip the rod to anchor. Yellowfin bream, Australian salmon and tailor count towards your journal and rewards. Reloading at the beach restores your saved lake trip.
 
 ## Outdoors
 

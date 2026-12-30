@@ -10,9 +10,11 @@ This plan combines the original 28-section design, the first-carp story and subs
 
 - [x] Replace the repeating tug with runs, turns, dives, head shakes, rest periods and a possible final run at the net.
 - [x] Connect fish size, species, stamina, drag and tackle to line payout, slack, rod bend and spool sounds.
-- [x] Check line breaks, slack escapes and landing all seven species at three simulation time steps.
+- [x] Check line breaks, slack escapes and landing all ten species at three simulation time steps.
 
 ## Breakwater Beach
+
+- [x] Fish from shore and anchored boats. Follow surf ripples, land three saltwater species and save catch photos, rewards and records.
 
 - [x] Add Worlds to the side controls, with round trips between the lakes and a coastal walking and boating area.
 - [x] Add sand dunes, shell scatter, offshore rocks, moving surf, breaking foam, boat pitch and roll and wakes for all three boats.

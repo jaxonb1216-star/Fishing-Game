@@ -10,7 +10,7 @@ function choose(label){
 }
 tick()
 const origin=[x,z,stowed]
-choose('Walk on the beach');tick()
+choose('Fish from shore');tick()
 check(inCoast&&!ride&&angler.parent===coast.scene,'shore')
 renderer.render=()=>{}
 keys.KeyW=true;tick(45);keys.KeyW=false

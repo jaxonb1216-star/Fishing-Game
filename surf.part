@@ -1,0 +1,34 @@
+<script>
+window.onerror=(m,u,l)=>document.title='Uncaught '+m+' '+l
+window.requestAnimationFrame=()=>{}
+const realRender=renderer.render.bind(renderer)
+function tick(n=1){while(n--)frame(last+50)}
+function check(ok,msg){if(!ok)throw Error(msg+' '+state+' '+notice)}
+tick();visitBeach(null);tick()
+renderer.render=()=>{}
+check(!stowed&&canFish()&&rod.parent===coast.scene&&!landing.hidden,'beach ready')
+function surfCatch(){
+ const count=catches.length
+ check(canFish(),'cast allowed')
+ press();tick(15);release();tick(24)
+ check(state==='wait'&&!coastAction.offsetWidth&&Math.abs(bob.position.y-swell(bob.position.x,bob.position.z))<.1,'floating')
+ for(let i=0;i<360&&state==='wait';i++)tick()
+ check(state==='bite'&&feeding.school.index>=7,'salt bite')
+ press()
+ for(let i=0;i<800&&state==='fight';i++){
+  if(tension>.64)release();else if(tension<.39)press()
+  tick()
+ }
+ check(state==='net'&&net.visible,'landing')
+ release();press();tick(15)
+ renderer.render=realRender;tick(2);renderer.render=()=>{}
+ check(state==='caught'&&hook.visible&&catches.length===count+1&&catches.at(-1).water==='Breakwater Beach','journal')
+ press();tick()
+}
+surfCatch()
+yaw=targetYaw=Math.PI;tick();check(!canFish(),'inland')
+trips.garage.push(fleet[0].name);visitBeach(fleet[0]);tick()
+toggleRod();tick();surfCatch()
+returnReserve();tick();check(rod.parent===scene&&canFish(),'freshwater restore')
+document.title='PASS beach cast, swell, marine bites, net, journal, kayak and lakes'
+</script>

@@ -150,7 +150,7 @@ summary::-webkit-details-marker{display:none}summary:after{content:"⌄";color:#
 .destination{border-radius:16px;background:#214448;padding:12px 16px;margin:10px 0;color:#fff}
 .destination h3{color:#ffdf99;margin:4px 0}
 .destination button{margin:3px}
-body.beach footer>:not(#coastAction),body:not(.beach) #coastAction,body.beach :is(#diveBtn,#bedBtn,#tripBtn,#atlas,#landing,#reticle,#tripStatus,#tag,#bar){display:none!important}
+body.beach :is(#fieldButton,#outdoors),body:not(.beach) #coastAction,body.beach :is(#diveBtn,#bedBtn,#tripBtn,#atlas,#reticle,#tripStatus){display:none!important}
 @media(max-height:600px){nav{max-height:65vh;overflow:auto}#worldsBtn{padding:4px}}
 </style>
 <header><div><b>FISH HUNT <em>2027</em></b><small id="spot">Gippsland · Gumtree Bend</small></div><details id="weather"><summary><span id="skyIcon"></span><span id="temp"></span><span id="clock"></span></summary><div id="forecast"><small>Lake conditions</small><strong id="conditions"></strong><p>Wind <span id="windText"></span></p><p>Gusts <span id="gust"></span></p><p>Water <span id="waterTemp"></span></p><p>Visibility <span id="visibilityText"></span></p><label for="quality">Graphics</label><select id="quality"><option>Low</option><option>Medium</option><option>High</option><option>Ultra</option></select></div></details><button id="viewBtn" role="switch" aria-checked="false" title="Switch camera (V)">Third person</button><button id="book">Journal</button></header>
