@@ -1,6 +1,10 @@
 # Fish Hunt 2027 • Gippsland Reserve
 
-Open index.html in Chrome or Edge with WebGL enabled. No server or install needed. Keep three.js, fish.js, world.js, expedition.js, transfer.js and game.js next to index.html.
+Open index.html in Chrome or Edge with WebGL enabled. No server or install needed. Keep three.js, fish.js, world.js, expedition.js, transfer.js, coast.js and game.js next to index.html.
+
+## Worlds
+
+Choose Worlds on the right while your line is in. At Breakwater Beach, walk the sand or launch any boat you own. The waves move your boat and it leaves a wake. Select Go ashore to walk, then Worlds and Return to lakes to resume your freshwater trip. Fishing stays at the lakes. Reloading at the beach restores your saved lake trip.
 
 ## Outdoors
 

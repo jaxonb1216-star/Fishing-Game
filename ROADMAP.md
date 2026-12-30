@@ -6,6 +6,12 @@
 
 This plan combines the original 28-section design, the first-carp story and subsequent playtesting. It uses the published Fernwater build (7f632b5) as its baseline. Checked items describe playable features. Open items describe remaining work. The order below is a suggested way to group updates. The graphics pass has its own section at the end.
 
+## Breakwater Beach
+
+- [x] Add Worlds to the side controls, with round trips between the lakes and a coastal walking and boating area.
+- [x] Add sand dunes, shell scatter, offshore rocks, moving surf, breaking foam, boat pitch and roll and wakes for all three boats.
+- [ ] Test wave rendering and frame rate on physical iPad hardware.
+
 ## Kayak handling
 
 - [x] Seat the player in the Reed kayak, animate two-handed paddle strokes with movement, lower the camera and stow the paddle while fishing.

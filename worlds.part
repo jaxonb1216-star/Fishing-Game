@@ -1,0 +1,40 @@
+<script>
+window.onerror=(m,u,l)=>document.title=m+' '+l
+window.requestAnimationFrame=()=>{}
+function check(ok,msg){if(!ok)throw Error(msg)}
+function tick(n=1){while(n--)frame(last+50)}
+function choose(label){
+ worldsBtn.click()
+ const b=[...shop.querySelectorAll('button')].find(o=>o.textContent===label)
+ check(b&&shop.open,'menu '+label);b.scrollIntoView({block:'nearest'});const r=b.getBoundingClientRect();check(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===b,'visible '+label);b.click()
+}
+tick()
+const origin=[x,z,stowed]
+choose('Walk on the beach');tick()
+check(inCoast&&!ride&&angler.parent===coast.scene,'shore')
+renderer.render=()=>{}
+keys.KeyW=true;tick(45);keys.KeyW=false
+check(z>=.95&&z<1.1,'walk to surf')
+choose('Return to lakes');tick()
+check(!inCoast&&x===origin[0]&&z===origin[1]&&stowed===origin[2],'home')
+trips.garage.push(...fleet.slice(0,3).map(v=>v.name))
+startRide(fleet[0]);tick()
+const previous=ride,from=z
+choose('Bring Reed kayak');tick()
+const h=ride.model.position.y
+tick(9)
+check(Math.abs(h-ride.model.position.y)>.02,'wave motion')
+for(const v of fleet.slice(0,3)){
+ if(ride.v!==v)choose('Launch '+v.name)
+ keys.KeyW=true;tick(22);keys.KeyW=false
+ check(z< -12&&coast.u.boat.value.w>0&&ride.v===v,'boat and wake')
+}
+saveTrip()
+check(JSON.parse(localStorage.getItem('fh27-trip')).z===previous.origin[1],'safe save')
+coastAction.click();tick();check(!ride&&inCoast,'land')
+choose('Return to lakes');tick()
+check(ride===previous&&from===z&&angler.parent===scene,'resume kayak')
+toggleRod();tick();press();tick()
+check(state==='charge'&&worldsBtn.disabled,'casting lock')
+document.title='PASS beach walk, surf, three boats, wake, home save and cast lock'
+</script>

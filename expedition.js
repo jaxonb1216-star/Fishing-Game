@@ -187,6 +187,7 @@ function dealerAt(){
  return ''
 }
 function vehicleClear(v,a,b,heading){
+ if(inCoast)return v.kind==='boat'&&Math.abs(a)<110&&b< -5&&b> -125
  const boat=v.kind==='boat',r=boat&&v===fleet[0]?.54:.97
  for(const side of [-r,0,r])for(const d of [-1.72,0,1.72]){
   const A=a+cos(heading)*side+sin(heading)*d,B=b+sin(heading)*side-cos(heading)*d
@@ -230,6 +231,7 @@ function positionRide(){
  if(!ride)return
  ride.model.position.set(x,ride.v.kind==='boat'?.012*sin(t*2):feet,z)
  ride.model.userData.row?.pose(ride)
+ if(inCoast){floatBoat();return}
  ride.model.rotation.y=-ride.heading
  ride.model.rotation.z=ride.v.kind==='boat'?.012*sin(t*1.65):0
 }
