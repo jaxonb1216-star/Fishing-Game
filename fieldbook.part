@@ -1,0 +1,41 @@
+<script>
+window.onerror=(m,u,l)=>document.title='Uncaught '+m+' '+l
+window.requestAnimationFrame=()=>{}
+function check(ok,msg){if(!ok)throw Error(msg)}
+const tick=()=>frame(last+50)
+const click=(parent,label)=>[...parent.querySelectorAll('button')].find(b=>b.textContent===label).click()
+tick()
+const gamepad={buttons:Array.from({length:16},()=>({pressed:false})),axes:[0,0,0,0]}
+Object.defineProperty(navigator,'getGamepads',{value:()=>[gamepad]})
+gamepad.buttons[9].pressed=true;tick();check(shop.open,'gamepad menu');shop.close()
+gamepad.buttons[9].pressed=false;tick()
+worldsBtn.click()
+const nameBox=shop.querySelector('input')
+nameBox.value='Reef Ranger';nameBox.oninput()
+click(shop,'Backpack');click(shop,'Flashlight');tick()
+check(torch.intensity&&torch.parent===scene,'lamp')
+toggleLamp();openShop('Outfits');click(shop,'Beanie');click(shop,'Workshop');click(shop,'Pencil');shop.close()
+check(!angler.children[4].visible&&bob.scale.y>1,'custom gear')
+book.click();click(logbook,'Stats');check(logbook.textContent.includes('Reef Ranger'),'name')
+click(logbook,'Hunting');click(logbook,'Species');check(logbook.textContent.includes('Pink snapper'),'new fish');logbook.close()
+jobsMenu();click(shop,'Accept');shop.close()
+payout=0
+for(const f of ['a','a','b','c','d'])advanceJob(f,'lake',34)
+check(payout===120&&trips.jobsDone===1,'job only pays once')
+visitBeach(null);tick();toggleDive();tick()
+check(swimPoint&&cam.position.distanceTo(swimPoint)<.01&&coast.reef.length,'reef')
+keys.KeyW=true;tick();keys.KeyW=false
+check(stats.swim>0&&cam.position.y<0,'swimming')
+toggleDive();returnReserve();tick()
+renderer.render=()=>{}
+x=4;z=179;feet=ground(x,z);tick()
+check(!campUse.hidden,'ring');campUse.click();tick();check(campModels[0].userData.flame.visible,'fire')
+campUse.click();tick();check(!campModels[0].userData.flame.visible,'extinguish')
+x=.84;z=183.4;feet=ground(x,z);yaw=targetYaw=2.43;pitch=targetPitch=-.74;tick()
+check(!campUse.hidden,'bed');campUse.click();check(t===7200,'sleep')
+trips.prizes+=2800
+const prior=balance()
+tentStudio();click(shop,'Buy upgrade · '+currency(2500));click(shop,'Check');shop.close()
+check(balance()===prior-2500&&trips.tent.pattern===2,'upgrade')
+document.title='PASS menu, outfit, workshop, lamp, journal, jobs, swimming, bed, fire and tent'
+</script>

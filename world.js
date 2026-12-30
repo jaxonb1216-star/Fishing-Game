@@ -64,7 +64,7 @@ function blockedField(a,b){
  if(i!==0&&i!==trips.pitchSite)continue
  const dx=Math.abs(a-A),dz=b-B
  if(dx<2.55&&Math.abs(dz)<2.85&&(dx>2.06||dz>2.32||dz< -2.3&&dx>.78))return true
- if(Math.abs(b-campZ)<2&&dx>1&&dx<2.2)return true
+ if(Math.abs(dz)<2&&dx>1&&dx<2.2)return true
  }
  return rails.some(([px,lo,hi])=>Math.abs(a-px)<.32&&b>lo-.2&&b<hi+.2)||forestCollision(a,b)
 }
@@ -186,6 +186,7 @@ function buildTent(A,B){
  const canvas=0xd28b39,trim=0x365448,wood=0x8a5838
  function block(c,a,y,b,w,h,d){
   const m=put(box,c,a,y,b,w,h,d,home)
+  if(c===canvas)m.userData.fabric=true
   if(!c.isMaterial){
    m.material.map=c===wood?maps.plank:maps.earth;m.material.bumpMap=m.material.map;m.material.bumpScale=.007
   }
@@ -197,7 +198,7 @@ function buildTent(A,B){
  for(const side of [-1,1]){
   block(canvas,side*2.34,1.18,0,.09,2.36,5.3)
   block(canvas,side*1.69,1.18,-2.62,1.35,2.36,.09)
-  block(trim,side*1.26,2.76,0,2.75,.12,5.84).rotation.z=-side*.36
+  const roof=block(trim,side*1.26,2.76,0,2.75,.12,5.84);roof.rotation.z=-side*.36;roof.userData.roof=side
   block(0xf8bb5f,side*1.05,1.15,-2.71,.18,2.3,.22)
   for(const b of [-2.66,2.66])block(wood,side*2.36,1.18,b,.1,2.46,.1)
   block(wood,side*1.62,.24,.6,1.13,.32,2.37)
@@ -205,8 +206,20 @@ function buildTent(A,B){
   block(0xf7dfb4,side*1.62,.61,1.38,.85,.18,.5)
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute([-2.38,2.31,0,2.38,2.31,0,0,3.27,0],3));g.computeVertexNormals()
-  mesh(g,canvas,home).position.z=side*2.62
+  const panel=mesh(g,canvas,home);panel.position.z=side*2.62;panel.userData.gable=true
  }
+ // Folding table, kettle, mugs, field notes and storage.
+ block(wood,0,.78,2.04,1.76,.085,.62)
+ for(const side of [-1,1]){
+  block(trim,side*.74,.41,2.05,.075,.79,.44)
+  block(0xe7d5a1,side*1.62,.59,-.21,1.09,.06,.18)
+  put(tube,0xbba075,side*.32,.89,1.96,.06,.14,.06,home)
+  block(wood,side*1.64,.32,-1.61,.88,.52,.68)
+  block(trim,side*1.64,.61,-1.61,.9,.08,.7)
+ }
+ put(sphere,0x67716a,-.62,.956,2.03,.16,.15,.16,home)
+ block(0xe9d4a8,.58,.84,2.02,.31,.037,.34).rotation.y=.29
+ for(let j=0;j<4;j++)block(wood,4,.19+j*.05,-5,.13,.12,1.05).rotation.y=j*1.2
  block(trim,0,2.21,-2.63,2.12,.32,.12)
  block(wood,0,2.96,-.3,.035,.57,.035)
  block(new T.MeshBasicMaterial({color:0xffdf90}),0,2.6,-.3,.24,.28,.24)
@@ -343,8 +356,8 @@ function createWildlife(){
    const a=t*.22+i*.19,r=17+i%4*3
    if(!bird.userData.home||Math.hypot(bird.userData.home.x-x,bird.userData.home.z-z)>85)bird.userData.home={x,z}
    const origin=bird.userData.home
-   bird.position.set(origin.x+r*cos(a),hills(origin.x,origin.z)+13+i*.6+1.5*sin(a*2),origin.z+r*sin(a))
-   bird.rotation.y=PI-a
+   bird.position.set(origin.x+1.65*r*cos(a),hills(origin.x,origin.z)+12+i*.6+4*sin(a*.83),origin.z+r*sin(a*1.73+i))
+   bird.rotation.y=Math.atan2(1.65*sin(a),-1.73*cos(a*1.73+i));bird.rotation.z=.31*cos(a)
    wings.forEach((w,k)=>w.rotation.z=(k?1:-1)*(.21+sin(t*10+i)*max(0,cos(a*3))*.75))
   })
   rabbits.forEach((o,i)=>{

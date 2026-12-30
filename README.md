@@ -2,20 +2,37 @@
 
 Open index.html in Chrome or Edge with WebGL enabled. No server or install needed. Keep three.js, fish.js, world.js, expedition.js, transfer.js, coast.js, reserve.js, terrain-pack.js and game.js next to index.html.
 
+## Field menu and progression
+
+Press Escape or tap Menu with your line in. Set your player name here. Use Map for visited stops and directions, Outdoors for dealerships, Garage and wildlife, and Trip for saves, settings and camping. Select Beach to visit the coast or return to the lakes.
+
+- **Fishing jobs** pay 120–210 extra for a mixed bag, visiting different waters, sea fishing or trophy catches. Accept one at a time. The last qualifying catch pays the bonus. Jobs can be repeated. Canceling clears progress.
+- **Career** prices are A$650 for the kayak, A$2,250 for the tinny, A$5,900 for the tournament boat, A$1,850 for the ute, A$4,700 for the 4WD and A$180 for the bike. Older purchases keep their previous cost. Free Roam retains the original prices.
+- **Tackle** includes Workshop for rod, reel, eyelets, line and float finishes. Outfits changes hats, jackets and boots. Appearance changes are included. Upgrade performance separately in the gear tabs.
+- **Journal** groups catches by species. Select a caught species, then a catch to read its notes. Hunting records deer and wildlife photos. Stats shows in-game day, fishing time, casts, catch count, weight and kilometers by travel type. New counters start with this release.
+- **Camp** beside a fire ring, press E or tap its prompt to light or extinguish it. Cooking lights the fire. Approach either bed, look down and press E to sleep until 07:00 outside competitions. At a pitched tent, open Trip to buy a permanent 2,500 upgrade and change roof profile, pattern and color.
+- **Backpack** opens with I or from Menu. Choose equipment or toggle the light. L switches the flashlight directly.
+- **Swimming** starts near a school or offshore at the reef. Press U or Swim with the line in. Use WASD or the stick and aim up or down to change depth. Surface returns to your original spot. With a freshwater cast out U follows your bait instead.
+- **Controller** uses standard gamepad mapping. Left stick moves, right stick looks, A handles casting, reeling and selection, B swims or goes back, X stows, Y switches view, LB opens the backpack and RB switches the light. Start opens Menu. Use the D-pad to cycle buttons. Text entry and some settings require touch or keyboard.
+
+## Shop staff
+
+Walk up to a counter and press E or tap Talk. Mia sells tackle, Finn handles boats, Riley sells vehicles and Hazel runs the hunting store. Each shopkeeper offers advice and confirms purchases. T and G still work away from the counters.
+
 ## Reserve guide
 
 - **Competitions** — In Trip choose Competitions, then Longest fish, Most fish or Heaviest bag. Each round lasts three minutes of gameplay. There are three simulated rivals and no entry cost. Land fish in any water and tap the timer for standings. First place or a tie for first with a catch pays 100 in-game credits.
 - **Casting** — Aim at the water. Hold left, Space or Cast and release in the green band to match the marker. An early release falls short, a late release goes long, up to the bank or rod limit. Set fishing depth in Tackle under Rig. Zero selects automatic depth. The bottom rig follows the bed. After landing a carp or a coastal fish, choose Sell or Release.
 - **Getting around** — Open Map for a north-up reserve view. Brown tracks are roads. Numbers correspond to the travel list. Choose Guide to show a direction and distance or tap a visited name to travel. Travel stores your vehicle. The bike is in the Ute shop. Boat ramps at Fernwater, Wattle and Blackwood let you dock close to land.
-- **Beach walk** — Follow the trail south past South Camp and the beach sign. Park at the dunes and continue on foot. Walk inland from the beach to return to the southern trail. Worlds remains available as a shortcut.
+- **Beach walk** — Follow the trail south past South Camp and the beach sign. Park at the dunes and continue on foot. Walk inland from the beach to return to the southern trail. Menu → Beach remains available as a shortcut.
 - **Camping** — Look for triangle markers. South Camp is permanent. Walk into the clearing at Wattle Grove or Dune Camp and open Trip to pitch or pack your tent. Cooking a meal improves running speed for six minutes. Restock at South Camp. Transfer meals in Trip when driving a ute. Sleep to a selected hour outside competitions.
 - **Wildlife** — In Deer hunt, use Q or Scope to toggle the sight. Fire triggers a one-second automatic reload. Only fallow deer are harvestable. Impacts and marks are temporary. The photo challenge is available for all five wildlife subjects.
 
 [Terrain texture credits](TEXTURES.md)
 
-## Worlds
+## Beach
 
-Choose Worlds on the right while your line is in. At Breakwater Beach, walk the sand or launch any boat you own. The waves move your boat and it leaves a wake. Select Go ashore to walk, then Worlds and Return to lakes to resume your freshwater trip. Choose Fish from shore to arrive with the rod equipped. Aim at ripples and hold to cast. On a boat equip the rod to anchor. Yellowfin bream, Australian salmon and tailor count towards your journal and rewards. Reloading at the beach restores your saved lake trip.
+Choose Menu → Beach on the right while your line is in. At Breakwater Beach, walk the sand or launch any boat you own. The waves move your boat and it leaves a wake. Select Go ashore to walk, then Menu → Beach and Return to lakes to resume your freshwater trip. Choose Fish from shore to arrive with the rod equipped. Aim at ripples and hold to cast. On a boat equip the rod to anchor. Yellowfin bream, Australian salmon, tailor, pink snapper and yellowtail kingfish count towards your journal and rewards. Reloading at the beach restores your saved lake trip.
 
 ## Outdoors
 
@@ -41,7 +58,7 @@ Walk at 3.65 m/s or run at 7.6 m/s. Fernwater is about 158 m east of the jetty. 
 
 Visit any lake, Reed Creek, South Camp or the jetty tackle counter to unlock it. Between casts, open Map and choose a lit destination to travel immediately. Each mode remembers its own visits. Old catch records with a water name also count. Old saves without location history require a return visit. If terrain changes block a saved position, the game looks for a nearby safe arrival point.
 
-Stand near water with no cast out. Select Dive and then Lakebed, or press U then B. Watch freshwater shrimp in the lakes and Gippsland spiny crayfish at Reed Creek. These animals are for observation. Press B to return to the school or U to surface. All textures are generated locally.
+Stand near water with no cast out. Select Swim and then Lakebed, or press U then B. Watch freshwater shrimp in the lakes and Gippsland spiny crayfish at Reed Creek. These animals are for observation. Press B to return to the school or U to surface. See TEXTURES.md for bundled asset credits.
 
 ## Gippsland Reserve
 
@@ -68,7 +85,7 @@ movement-test.html uses simulated input in a test browser profile to walk the pe
 
 ## Lake update
 
-Click the time and temperature to expand simulated conditions. Switch third person with V or the header switch. Press F during flight or a fight to recall the line immediately. Retrieval gives up a hooked fish and awards nothing. Use U or Dive to see a school, or switch while the float is out to watch the bait. The camera returns to the surface for landing.
+Click the time and temperature to expand simulated conditions. Switch third person with V or the header switch. Press F during flight or a fight to recall the line immediately. Retrieval gives up a hooked fish and awards nothing. Use U or Swim to see a school, or switch while the float is out to watch the bait. The camera returns to the surface for landing.
 
 New catch photos are saved in the browser's IndexedDB. Old records show a field illustration. The photo button also downloads an image. Browser data belongs to the current file or server origin. Keep the same address to preserve progress.
 

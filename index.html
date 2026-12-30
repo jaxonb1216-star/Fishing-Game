@@ -127,7 +127,7 @@ summary::-webkit-details-marker{display:none}summary:after{content:"⌄";color:#
 @media(max-width:550px){#shop.atlas{padding:12px}#speciesList button{font-size:12px}}
 
 #tripBtn{font:600 13px system-ui;border-top:1px solid #ffffff40;padding:9px}
-#shop .tabs{flex-wrap:wrap}#shop .tabs button{min-width:65px;padding:9px}
+#shop .tabs{flex-wrap:wrap}#shop .tabs button{min-width:max-content;padding:9px}
 #shop.trip .item{gap:10px}#shop.trip .item div{flex:1}
 #shop.trip label{display:block;font-size:14px;padding:8px 0}
 #shop.trip input{vertical-align:middle;max-width:50%;accent-color:#ffdc83}
@@ -150,7 +150,7 @@ summary::-webkit-details-marker{display:none}summary:after{content:"⌄";color:#
 .destination{border-radius:16px;background:#214448;padding:12px 16px;margin:10px 0;color:#fff}
 .destination h3{color:#ffdf99;margin:4px 0}
 .destination button{margin:3px}
-body.beach :is(#fieldButton,#outdoors),body:not(.beach) #coastAction,body.beach :is(#diveBtn,#bedBtn,#tripBtn,#atlas,#reticle,#tripStatus){display:none!important}
+body.beach :is(#fieldButton,#outdoors),body:not(.beach) #coastAction,body.beach :is(#bedBtn,#tripBtn,#atlas,#reticle,#tripStatus){display:none!important}
 @media(max-height:600px){nav{max-height:65vh;overflow:auto}#worldsBtn{padding:4px}}
 
 #scoreBtn{position:fixed;left:4%;top:23%;background:#175744;color:#fff3c6;font-size:13px;padding:10px;z-index:3}
@@ -176,10 +176,27 @@ body.beach :is(#fieldButton,#outdoors),body:not(.beach) #coastAction,body.beach 
 #castGauge i:after{content:'';position:absolute;left:var(--charge);top:-4px;width:4px;height:20px;background:white;box-shadow:0 1px 4px #142625}
 .scoped #reticle{width:72vmin;box-shadow:0 0 0 150vmax #030a0de8;background:linear-gradient(#0009,#0009) center/1px 100% no-repeat,linear-gradient(#0009,#0009) center/100% 1px no-repeat}
 .scoped footer,.scoped nav,.scoped #reloadInfo{z-index:4}
+
+footer button#talkBtn{background:#ffdf90;color:#173731}
+.clerkCard{background:#224c47;border-left:3px solid #ffce77;border-radius:8px;padding:11px 14px;font:500 14px/1.4 system-ui;color:#fff9ed;margin:10px 0}
+.clerkCard strong{display:block;color:#ffdc93;margin-bottom:4px}
+
+#shop .hub button,#helpPanel button{margin-top:0}
+#helpPanel button[aria-pressed=false]{background:#214943;color:#d4e8e0}
+#shop .hub{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:16px 0}
+#shop .hub button{text-align:left;padding:13px;background:#21514b;color:white;border-left:3px solid #7aeac3;border-radius:6px}
+dialog button:focus-visible{outline:3px solid #f5aa32}
+#shop input[type=text]{padding:9px;border-radius:6px;width:60%}
+#logbook .pages{display:flex;gap:5px;flex-wrap:wrap;padding:10px 45px 8px 12px}
+#logbook :is(.pages,.entries) button{background:#23554b;color:white;padding:8px;border-radius:5px}
+#logbook .entries h3{color:#22534b}
+#logbook .entries{padding:16px;overflow:auto;max-height:60vh}
+#logbook .entries button{display:block;width:100%;margin:5px 0;text-align:left}
+#logbook{overflow:auto}
 </style>
 <header><div><b>FISH HUNT <em>2027</em></b><small id="spot">Gippsland · Gumtree Bend</small></div><details id="weather"><summary><span id="skyIcon"></span><span id="temp"></span><span id="clock"></span></summary><div id="forecast"><small>Lake conditions</small><strong id="conditions"></strong><p>Wind <span id="windText"></span></p><p>Gusts <span id="gust"></span></p><p>Water <span id="waterTemp"></span></p><p>Visibility <span id="visibilityText"></span></p><label for="quality">Graphics</label><select id="quality"><option>Low</option><option>Medium</option><option>High</option><option>Ultra</option></select></div></details><button id="viewBtn" role="switch" aria-checked="false" title="Switch camera (V)">Third person</button><button id="book">Journal</button></header>
-<div id="walkUI"><button id="runBtn" aria-pressed="false">Run</button><div id="stick" aria-label="Movement joystick"><div id="thumb"></div></div></div><nav aria-label="Camera"><button id="plusCam" title="Zoom in (+)">+</button><span id="zoomLevel"></span><button id="minusCam" title="Zoom out (-)">−</button><button id="homeCam" title="Centre camera or track float (R)">Reset</button><button id="diveBtn" aria-pressed="false" title="Underwater camera (U)">Dive</button><button id="bedBtn" hidden title="Lakebed wildlife (B)">Lakebed</button><button id="tripBtn" title="Trips and settings (P)">Trip</button><button id="atlas" title="Lake map (M)">Map</button><button id="worldsBtn">Worlds</button></nav><div id="landing" hidden><span id="rangeText"></span></div><div id="tag"></div><section><div id="fightInfo" hidden>Fish stamina <progress id="stamina" max="1"></progress></div><div id="hint"></div><progress id="bar" max="1"></progress></section>
-<div id="tripStatus" hidden></div><div hidden id="reticle"></div><button hidden id="routeBtn" title="Clear guide" onclick="waypoint=null"></button><button id="scoreBtn" hidden></button><div id="castGauge" hidden><span></span><i></i></div><div id="reloadInfo" hidden></div><footer><button id="sellBtn" hidden>Sell</button><button id="scopeBtn" hidden>Scope</button><button id="coastAction">Choose boat</button><button id="fieldButton" hidden>End</button><button id="outdoors" hidden>Outdoors</button><button id="stowBtn" title="Stow or equip rod (H)">Stow</button><button id="tackle">Tackle <em id="wallet"></em></button><button id="bait">Worm</button><button id="act">Hold to cast</button><label id="dragBox">Drag <span id="dragValue"></span> <input id="drag" type="range" min="1" max="10" value="5" style="width:85px"></label><button id="retrieve" hidden title="Reel in and reset (F)">Reel in · F</button><button id="photo" hidden>Photo</button></footer>
+<div id="walkUI"><button id="runBtn" aria-pressed="false">Run</button><div id="stick" aria-label="Movement joystick"><div id="thumb"></div></div></div><nav aria-label="Camera"><button id="plusCam" title="Zoom in (+)">+</button><span id="zoomLevel"></span><button id="minusCam" title="Zoom out (-)">−</button><button id="homeCam" title="Centre camera or track float (R)">Reset</button><button id="diveBtn" aria-pressed="false" title="Underwater camera (U)">Swim</button><button id="bedBtn" hidden title="Lakebed wildlife (B)">Lakebed</button><button id="tripBtn" title="Trips and settings (P)">Trip</button><button id="atlas" title="Lake map (M)">Map</button><button id="worldsBtn">Menu</button></nav><div id="landing" hidden><span id="rangeText"></span></div><div id="tag"></div><section><div id="fightInfo" hidden>Fish stamina <progress id="stamina" max="1"></progress></div><div id="hint"></div><progress id="bar" max="1"></progress></section>
+<div id="tripStatus" hidden></div><div hidden id="reticle"></div><button hidden id="routeBtn" title="Clear guide" onclick="waypoint=null"></button><button id="scoreBtn" hidden></button><div id="castGauge" hidden><span></span><i></i></div><div id="reloadInfo" hidden></div><footer><button id="campUse" hidden></button><button id="talkBtn" hidden></button><button id="sellBtn" hidden>Sell</button><button id="scopeBtn" hidden>Scope</button><button id="coastAction">Choose boat</button><button id="fieldButton" hidden>End</button><button id="outdoors" hidden>Outdoors</button><button id="stowBtn" title="Stow or equip rod (H)">Stow</button><button id="tackle">Tackle <em id="wallet"></em></button><button id="bait">Worm</button><button id="act">Hold to cast</button><label id="dragBox">Drag <span id="dragValue"></span> <input id="drag" type="range" min="1" max="10" value="5" style="width:85px"></label><button id="retrieve" hidden title="Reel in and reset (F)">Reel in · F</button><button id="photo" hidden>Photo</button></footer>
 <dialog id="shop"></dialog><dialog id="logbook"></dialog><script src="three.js"></script><script src="fish.js"></script><script src="world.js"></script><script src="expedition.js"></script><script src="transfer.js"></script><script src="coast.js"></script><script src="terrain-pack.js"></script><script src="reserve.js"></script><script src="game.js"></script>
 
 

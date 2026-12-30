@@ -277,11 +277,17 @@ function campPanel(){
   messageField('Camp set · Trip to cook or sleep')
  })
  if(ready){
+  const upgrade=document.createElement('button')
+  upgrade.textContent=trips.tent?'Customise tent':'Upgrade tent · '+currency(2500)
+  upgrade.disabled=!trips.tent&&balance()<2500
+  upgrade.onclick=()=>{shop.close();tentStudio()}
+  actions.append(upgrade)
+  button(trips.fires[index]?'Extinguish fire':'Light fire',()=>trips.fires[index]=!trips.fires[index])
   if(!trips.event)for(const hour of [12,18,22])button('Sleep to '+hour+':00',()=>rest(hour))
   if(trips.meals>0)button('Cook dinner',()=>{
-   trips.meals--;trips.fedUntil=t+360;messageField('Dinner cooked · Run faster for 6 min')
+   trips.fires[index]=true;trips.meals--;trips.fedUntil=t+360;messageField('Dinner cooked · Run faster for 6 min')
   })
-  if(index>0)button('Pack tent',()=>{trips.pitchSite=0})
+  if(index>0)button('Pack tent',()=>{trips.fires[index]=false;trips.pitchSite=0})
   else button('Restock meals',()=>{trips.meals=3})
  }
  if(ride?.v.kind==='ute'){
@@ -293,7 +299,7 @@ function campGlow(){
  for(const [i,g] of campModels.entries()){
   if(!g.visible)continue
   const flame=g.userData.flame
-  flame.visible=trips.fedUntil>t&&padNear(x,z,35)===i
+  flame.visible=trips.fires[i]&&padNear(x,z,35)===i
   if(flame.visible)flame.scale.y=.8+.21*sin(14*t)+.11*cos(24*t)
  }
 }
@@ -424,7 +430,7 @@ function trailBike(){
  bar(fork,V3(0,1.14,-.39),.026,metal)
  bar(V3(-.32,1.14,-.39),V3(.32,1.14,-.39),.022,tyre)
  put(sphere,tyre,0,.936,.19,.116,.051,.166,g)
- const rider=angler.clone();rider.traverse(o=>{if(o.isMesh)o.material=o.material.clone()});g.add(rider);rider.visible=true;rider.position.set(0,.136,.39);rider.rotation.x=-.23
+ const rider=angler.clone();rider.traverse(o=>{if(o.isMesh)o.material=o.material.clone()});g.add(rider);rider.visible=true;rider.position.set(0,.136,.39);rider.rotation.set(-.23,0,0);rider.scale.setScalar(1)
  const knees=[]
  for(const {leg,arm,sign} of limbs){
   for(const part of [arm,leg])rider.children[angler.children.indexOf(part)].visible=false
@@ -444,4 +450,118 @@ function trailBike(){
  g.userData.pedal=()=>knees.forEach(move=>move())
  g.userData.wheels=wheels
  return g
+}
+
+// Staff stand behind their own counters. Remote shopping stays available on the trail.
+const shopTeam=[
+ {id:'tackle',name:'Mia',role:'Gumtree Tackle',a:4.8,b:10.49,y:.02,shirt:0x337e77,cap:0xe9b352,skin:0xd49369,hair:0x4c3023},
+ {id:'boat',name:'Finn',role:'Bend Marine',a:-4.6,b:14.44,y:.21,shirt:0x306998,cap:0xf5e6b4,skin:0x985637,hair:0x302520},
+ {id:'ute',name:'Riley',role:'Ridge Motors',a:4.6,b:14.44,y:.21,shirt:0xa64029,cap:0x26343b,skin:0xe3ab80,hair:0x754427},
+ {id:'store',name:'Hazel',role:'Gumtree Field',a:-9,b:26.09,y:.2,shirt:0x686b36,cap:0xcb6936,skin:0xad704e,hair:0x292622}
+]
+function buildShopTeam(){
+ for(const [i,p] of shopTeam.entries()){
+  const g=p.model=new T.Group(),head=p.head=new T.Group()
+  scene.add(g);g.add(head)
+  g.name=p.name+' · '+p.role
+  const h=p.floor=ground(i===0?5:i===3?-9:Math.sign(p.a)*6,i===0?10.5:i===3?26:16)+p.y
+  g.position.set(p.a,h,p.b)
+  const oval=(color,a,b,c,w,d,l,parent=g)=>part(parent,sphere,color,a,b,c,w,d,l)
+  const dark=0x203032
+  oval(p.shirt,0,1.16,0,.29,.385,.17)
+  oval(dark,0,.88,0,.238,.157,.158)
+  oval(p.skin,0,1.485,0,.093,.117,.1)
+  head.position.y=1.65
+  oval(p.skin,0,0,0,.157,.2,.151,head)
+  oval(p.hair,0,.03,.055,.166,.19,.134,head)
+  oval(p.skin,0,-.033,-.145,.027,.033,.024,head)
+  oval(0x7c3f35,0,-.095,-.131,.043,.008,.01,head)
+  if(i===0||i===3)oval(p.hair,0,-.121,.139,.157,.222,.088,head)
+  if(i===1)oval(p.hair,0,-.131,-.042,.128,.088,.097,head)
+  oval(p.cap,0,.132,.004,.18,.116,.183,head)
+  oval(p.cap,0,.103,-.137,.168,.023,.158,head)
+  part(head,box,0xffefcc,0,.157,-.171,.064,.041,.015)
+  part(g,box,0xffe9ad,.128,1.337,-.145,.109,.05,.019)
+  part(g,box,dark,.128,1.338,-.156,.071,.009,.006)
+  if(i===0)part(g,box,0x213e43,0,1.03,-.163,.391,.424,.036)
+  p.arms=[]
+  for(const side of [-1,1]){
+   oval(p.skin,side*.152,-.016,0,.028,.055,.027,head)
+   oval(0x28211e,side*.064,.009,-.14,.016,.019,.013,head)
+   oval(p.hair,side*.065,.052,-.142,.035,.008,.009,head)
+   oval(dark,side*.12,.49,0,.107,.46,.12)
+   oval(0x342923,side*.12,.075,-.045,.116,.079,.18)
+   const arm=new T.Group();arm.position.set(side*.249,1.386,0);g.add(arm)
+   oval(p.shirt,0,-.133,0,.099,.202,.098,arm)
+   const fore=new T.Group();fore.position.y=-.284;arm.add(fore)
+   oval(p.skin,0,-.141,0,.068,.183,.069,fore)
+   oval(p.skin,0,-.33,0,.071,.091,.052,fore)
+   p.arms.push({arm,fore,side})
+  }
+  if(i===1||i===2){
+   const desk=put(box,0x997454,p.a,h+.476,p.b-.54,1.35,.95,.52)
+   desk.material.map=maps.plank;desk.castShadow=true
+   put(box,dark,p.a,h+.983,p.b-.54,1.49,.074,.61)
+   obstacles.push([p.a,p.b-.54,.68])
+  }
+  obstacles.push([p.a,p.b,.42])
+  const top=h+(i===0?1.023:i===3?1.096:1.02)
+  const padZ=p.b-(i===3?.67:.49)
+  put(box,0x283837,p.a-.4,top+.12,padZ,.23,.235,.07).rotation.x=-.32
+  put(box,0xefe5c6,p.a+.19,top+.016,padZ,.28,.025,.19)
+  p.waveUntil=0;p.near=false
+ }
+}
+function clerkHere(){
+ if(inCoast||ride||diving||fieldMode||state!=='ready')return null
+ return shopTeam.find(p=>z<p.b+.17&&Math.hypot(x-p.a,z-p.b)<3.5)||null
+}
+function updateClerks(){
+ const current=clerkHere()
+ talkBtn.hidden=!current
+ if(current){
+  talkBtn.textContent='Talk to '+current.name
+  outdoors.hidden=tackle.hidden=true
+  if(t>=until)hint.textContent=current.role+' · '+(desktop.matches?'E to talk':'Tap to talk')
+ }
+ for(const [i,p] of shopTeam.entries()){
+  const g=p.model,near=p===current
+  g.visible=!inCoast&&Math.hypot(x-p.a,z-p.b)<52
+  if(!g.visible){p.near=false;continue}
+  if(near&&!p.near)p.waveUntil=t+1.55
+  p.near=near
+  const phase=t*2+i,hello=near&&t<p.waveUntil
+  g.position.y=p.floor+.006*sin(phase)
+  p.head.rotation.y=near?clamp(Math.atan2(p.a-x,p.b-z),-.82,.82):.24*sin(.7*phase)
+  p.head.rotation.x=near?.05*sin(phase*2):-.23+.07*sin(phase)
+  for(const {arm,fore,side} of p.arms){
+   const waving=hello&&side===1
+   arm.rotation.z=side*(waving?1.2:.06)
+   arm.rotation.x=waving?.28:.32+.065*sin(phase+side)
+   fore.rotation.x=waving?.3:1.17+.19*sin(phase*1.73+side)
+   fore.rotation.z=waving?1.61+.41*sin(phase*5):-.21*side
+  }
+ }
+}
+function talkToClerk(){
+ const p=clerkHere()
+ if(!p||shop.open||logbook.open)return
+ if(p.id==='tackle')openShop()
+ else openOutdoors(p.id)
+}
+function clerkGreeting(id,receipt){
+ const p=clerkHere()
+ if(!p||p.id!==id)return
+ const greeting={
+  tackle:catches.length?'Welcome back! Your last catch was a '+catches.at(-1).cm+' cm '+catches.at(-1).name+'. Need anything for the next one?':'First trip? Try a worm by the jetty. Release in the green band to hit your mark.',
+  boat:trips.garage.some(n=>fleet.some(v=>v.kind==='boat'&&v.name===n))?'Head to a boat ramp and choose Launch from your garage.':'The Reed kayak is a good first boat. Equip your rod to anchor it.',
+  ute:'The trail bike is handy for short trips. Take a ute to carry meals to camp.',
+  store:trips.photos.length?'You have '+trips.photos.length+' of the five wildlife photos. The field glasses help with the rest.':'Try the photo challenge. Each new species earns '+currency(25)+'.'
+ }
+ const card=document.createElement('div')
+ card.className='clerkCard';card.setAttribute('role','status')
+ const title=document.createElement('strong')
+ title.textContent=p.name+' · '+p.role
+ card.append(title,document.createTextNode(receipt||greeting[id]))
+ shop.querySelector('.tabs').before(card)
 }

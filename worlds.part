@@ -4,7 +4,7 @@ window.requestAnimationFrame=()=>{}
 function check(ok,msg){if(!ok)throw Error(msg)}
 function tick(n=1){while(n--)frame(last+50)}
 function choose(label){
- worldsBtn.click()
+ worldsBtn.click();[...shop.querySelectorAll('button')].find(b=>b.textContent.startsWith('Beach ·')).click()
  const b=[...shop.querySelectorAll('button')].find(o=>o.textContent===label)
  check(b&&shop.open,'menu '+label);b.scrollIntoView({block:'nearest'});const r=b.getBoundingClientRect();check(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===b,'visible '+label);b.click()
 }

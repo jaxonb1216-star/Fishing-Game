@@ -1,0 +1,26 @@
+<script>
+window.onerror=(m,u,l)=>document.title='Uncaught '+m+' '+l
+window.requestAnimationFrame=()=>{}
+renderer.render=()=>{}
+const tick=()=>frame(last+50)
+function check(ok,msg){if(!ok)throw Error(msg)}
+tick()
+check(talkBtn.hidden,'remote prompt')
+catches.push({name:fish[0].name,cm:42,coins:500})
+for(const [i,p] of shopTeam.entries()){
+ x=p.a;z=p.b-2.1;feet=ground(x,z);yaw=targetYaw=PI;stowed=i%2===0;tick()
+ check(atStore()===(p.id==='tackle'),'shop boundary '+p.id)
+ check(walkable(x,z)&&clerkHere()===p&&p.waveUntil>t&&!talkBtn.hidden,'counter '+p.name)
+ if(i%2)talkBtn.click()
+ else window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE'}))
+ const card=()=>shop.querySelector('.clerkCard')?.textContent||''
+ check(shop.open&&card().includes(p.name)&&card().includes(p.role),'greeting '+p.name)
+ const before=balance()
+ const buy=[...shop.querySelectorAll('.item button')].find(b=>!b.disabled&&b.textContent.startsWith('Buy'))
+ check(buy,'stock '+p.id);buy.click()
+ check(balance()<before&&/purchased|yours/.test(card()),'sale '+p.id)
+ shop.close()
+}
+x=0;z=0;tick();openShop();check(!shop.querySelector('.clerkCard')&&talkBtn.hidden,'remote shop')
+document.title='PASS four working counters, E and Talk controls, purchases and remote shopping'
+</script>

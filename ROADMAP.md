@@ -6,6 +6,20 @@
 
 This plan combines the original 28-section design, the first-carp story and subsequent playtesting. It uses the published Fernwater build (7f632b5) as its baseline. Checked items describe playable features. Open items describe remaining work. The order below is a suggested way to group updates. The graphics pass has its own section at the end.
 
+## Field journal, exploration and career progression
+
+- [x] Add player names, a main menu, input guides, standard gamepad support, backpack, flashlight and separate journal pages for species, hunting and statistics.
+- [x] Track fishing time and distance by travel mode. Add four repeatable fishing jobs, higher Career vehicle prices and a permanent tent upgrade with shape, color and pattern options.
+- [x] Add fires that can be extinguished, bed prompts, tableware and storage. Add outfit and tackle customization and ten more performance items.
+- [x] Introduce first-person swimming, ocean seabed, coral, seaweed, turtles, crabs, snapper and kingfish. Add false taps, a longer strike buildup, slower winding, articulated rod grips and shallows visibility.
+- [x] Add seated motorboat and ute poses, bike rider alignment, vehicle lean, hill pitch, steering inertia and braking. Update CC0 terrain materials and bird flight paths.
+- [ ] Continue with full-body swimming and seamless shore entry, distinct sculpted species meshes, detailed character rigs, wheel suspension, more surface wear, further touch and physical controller testing and Career balance playtesting.
+
+## Staffed shops
+
+- [x] Add four animated shopkeepers with counter interactions, advice and purchase confirmations for keyboard and touch.
+- [ ] Add staff schedules and off-duty activities.
+
 ## Reserve, competitions and casting
 
 - [x] Add seven bank anglers and three free timed formats with live scores, tie handling, results and saved winnings.
