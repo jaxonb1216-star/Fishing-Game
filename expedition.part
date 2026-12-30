@@ -1,0 +1,58 @@
+<script>
+window.onerror=(m,u,l)=>document.title=m+' '+l
+window.requestAnimationFrame=()=>{}
+const realRender=renderer.render.bind(renderer)
+renderer.render=()=>{}
+const tick=(n=1)=>{while(n--)frame(last+50)}
+function check(ok,msg){if(!ok)throw Error(msg+' '+state+' '+x+' '+z)}
+tick()
+function deal(type,index){
+ openOutdoors(type)
+ const b=shop.querySelectorAll('.item button')[index]
+ check(!b.disabled,'purchase')
+ b.click();shop.close()
+}
+deal('boat',0)
+check(balance()===60,'boat purchase')
+startRide(fleet[0]);tick()
+check(ride&&ride.v.kind==='boat','launch')
+keys.KeyW=true;tick(12);keys.KeyW=false;tick(12)
+check(z< -6&&radiusAt(x,z)<1,'boat movement')
+toggleRod();tick();check(!stowed&&canFish(),'anchor')
+const anchor=z
+press();tick(15);release();tick(22);check(state==='wait'&&z===anchor,'boat cast')
+retrieveCast();tick(64);check(state==='ready','reset boat')
+leaveRide();tick()
+check(!ride&&walkable(x,z),'disembark')
+x=0;z=33;feet=ground(x,z);yaw=targetYaw=0;pitch=targetPitch=0
+setFieldMode('hunt');tick()
+for(const a of fieldAnimals)a.visible=false
+function centreAnimal(o){
+ o.visible=true;o.position.set(x,feet,z-6)
+ const h=o.name==='Fallow deer'?.94:o.name==='Swamp wallaby'?.51:o.name==='Magpie'?0:.18
+ pitch=targetPitch=Math.atan2(h-1.665,6)
+ placeCamera();t+=1
+}
+for(const o of challenges.slice(0,4).map(name=>fieldAnimals.find(a=>a.name===name))){
+ centreAnimal(o);check(findWildlife()===o,'target '+o.name)
+ fieldAction();check(o.visible&&trips.harvests===0,'protect '+o.name)
+ o.visible=false
+}
+const target=deer[0].g
+centreAnimal(target);fieldAction();check(!target.visible&&trips.harvests===1&&balance()===115,'deer only')
+setFieldMode('photo')
+const bunny=fieldAnimals.find(a=>a.name==='Rabbit')
+centreAnimal(bunny);fieldAction()
+check(trips.photos.length===1&&bunny.visible&&balance()===140,'photo challenge')
+t++;fieldAction();check(balance()===140,'repeat reward')
+setFieldMode('');deal('ute',0);tick()
+for(const animal of fieldAnimals)animal.visible=false
+startRide(fleet[3]);tick();check(ride&&ride.v.kind==='ute','ute')
+keys.KeyW=true;tick(10);keys.KeyW=false
+check(z<31&&walkable(x,z),'drive')
+bunny.visible=true;bunny.position.set(x,feet,z-2.3)
+check(!vehicleClear(fleet[3],x,z,0),'vehicle protection')
+leaveRide();saveTrip()
+check(JSON.parse(localStorage.getItem('fh27-trip')).trips.garage.length===2,'garage save')
+document.title='PASS dealers, boat fishing, ute, vehicle collision, protected species, deer hunt, wildlife photos and garage'
+</script>

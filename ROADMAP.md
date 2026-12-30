@@ -6,6 +6,15 @@
 
 This plan combines the original 28-section design, the first-carp story and subsequent playtesting. It uses the published Fernwater build (7f632b5) as its baseline. Checked items describe playable features. Open items describe remaining work. The order below is a suggested way to group updates. The graphics pass has its own section at the end.
 
+## Outdoors and deep water
+
+- [x] Add two dealerships south of the jetty, three boats, two utes, saved ownership and fishing from anchored boats.
+- [x] Add roaming fallow deer, deer-only hunting, protected wildlife and a five-species photo album.
+- [x] Deepen every basin, adjust bottom rigs and fish depths, approximate refraction near shore and add underwater shadows.
+- [x] Detail terrain, plants and animals, cache nearby vegetation and improve obstacle avoidance.
+- [x] Export and restore each mode with photos, preview imports and undo the last replacement.
+- [ ] Measure frame times and memory on a physical iPad during long drives and repeated dives. Check landscape and portrait controls and transferring files through Safari.
+
 ## Hidden water update
 
 - [x] Added a secluded, unmarked fishing spot with four additional schools, large Australian bass and freshwater catfish. The bank can be reached on foot. Neither the map nor quick travel lists the spot, including after a catch.
@@ -44,10 +53,10 @@ This batch advances five milestones. The unchecked items below remain planned.
 | Fishing | Aim, charge, cast, strike, fight, net, release and photograph | Physical snags, adjustable depth and catch choices |
 | Ecosystem | 6 of 15 planned species plus one bonus species, 153 fish in 51 schools, underwater camera | Connect river, creek and estuary habitats to the other nine species |
 | World | Five lakes, creek, 1 km² reserve, South Camp and tackle counter | Riverside camp, first town, winding river and discoverable waypoints |
-| Progress | Two saved modes, career bonuses, gear purchases, records and photos | Save transfer, tutorial and achievements |
-| Transport | Walk and run in first or third person | Old ute, bike, kayak, boat ramp and dealerships |
+| Progress | Two saved modes, career bonuses, gear purchases, records and photos | Tutorial and achievements |
+| Transport | Walking, running, boats, utes and dealerships | Bike, boat ramps and cargo |
 | Life around fishing | Weather, day and night, journal | Camping, residents, events, homes, aquarium and trophy room |
-| Platforms | Installable offline web app, PC controls and touch controls | Save transfer, storage recovery and physical iPad validation |
+| Platforms | Installable offline web app, PC controls and touch controls and save transfers | Storage recovery and physical iPad validation |
 
 ## 1. The first morning and saved games
 

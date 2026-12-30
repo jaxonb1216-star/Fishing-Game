@@ -1,0 +1,27 @@
+<script>
+window.onerror=(m,u,l)=>document.title=m+' '+l
+window.requestAnimationFrame=()=>{}
+const realRender=renderer.render.bind(renderer)
+renderer.render=()=>{}
+const tick=(n=1)=>{while(n--)frame(last+50)}
+function check(ok,msg){if(!ok)throw Error(msg+' '+state+' '+x+' '+z)}
+tick()
+kit.selected.Rig=2
+castAt=t;t+=10
+for(const l of [...lakes,backwater]){
+ const {cx:a,cz:b,maxDepth:d}=l
+ check(d>=5&&depthAt(a,b)===d,'depth '+l.name)
+ check(Math.abs(baitDepth(a,b)-(d-.28))<.01,'bottom rig '+l.name)
+ check(depthAt(a+l.rx*.6,b)>3&&depthAt(a,b+l.rz)<.4,'shelf '+l.name)
+ check(walkable(a,b+l.rz*1.1)&&!walkable(a,b),'shore '+l.name)
+}
+check(depthAt(stream.cx,stream.cz)<4,'creek')
+x=lakes[4].cx;z=-12;feet=ground(x,z)
+setDive(true);bedBtn.click();renderer.render=realRender;tick()
+check(depthCam.position.y>-depthAt(depthCam.position.x,depthCam.position.z),'lakebed camera')
+bedBtn.click()
+state='wait';bob.position.set(x,0,-48);renderDepth(1)
+check(leaderLine.scale.y>11&&Math.abs(leaderLine.scale.y+lureModel.position.y)<.001,'leader length')
+check(depthCam.position.y>-depthAt(depthCam.position.x,depthCam.position.z),'bottom camera')
+document.title='PASS six deeper basins, banks, shallow creek, bottom rig and underwater cameras'
+</script>

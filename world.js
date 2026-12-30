@@ -52,7 +52,7 @@ function blockedField(a,b){
  return rails.some(([px,lo,hi])=>Math.abs(a-px)<.32&&b>lo-.2&&b<hi+.2)||forestCollision(a,b)
 }
 function makeCountryside(){
- const earth=new T.MeshLambertMaterial({vertexColors:true,map:maps.earth})
+ const earth=new T.MeshStandardMaterial({vertexColors:true,map:maps.earth,roughness:.94,bumpMap:maps.earth,bumpScale:.034})
  for(let bx=-720;bx<720;bx+=120)for(let bz=-720;bz<720;bz+=120){
   const step=bx===240&&bz===0?180:bx===120&&(bz===-120||bz===-240||bz===0)?180:bx<0&&bx>=-480&&bz===-120?120:60
   const geo=new T.PlaneGeometry(120,120,step,step)
@@ -62,7 +62,9 @@ function makeCountryside(){
    const a=p.getX(i),b=p.getZ(i)
    p.setY(i,bankHeight(a,b));uv.setXY(i,a*.4,b*.4)
    const c=new T.Color(0xb5a659).lerp(new T.Color(0x526539),clamp(.48+.26*bushDensity(a,b),0,1))
-   c.multiplyScalar(.93+.06*sin(.41*a+.15*b))
+   const slope=Math.hypot(hills(a+1,b)-hills(a-1,b),hills(a,b+1)-hills(a,b-1))
+   c.lerp(new T.Color(0x9b8261),clamp((slope-.22)*1.8,0,.76))
+   c.multiplyScalar(.91+.06*sin(.41*a+.15*b)+.05*cos(.28*a-.31*b))
    if((a< -34||a>90)&&radiusAt(a,b)<1.09)c.setHex(radiusAt(a,b)<1?0x907653:0xb59e6b)
    shade.push(c.r,c.g,c.b)
   }
@@ -202,7 +204,14 @@ function createFields(){
  const trunks=fieldPool(new T.CylinderGeometry(.46,1,1,6),new T.MeshLambertMaterial({map:maps.bark}),3500)
  const crowns=fieldPool(leaves,canopy.material,7300)
  crowns.customDepthMaterial=canopy.customDepthMaterial
- const shrubs=fieldPool(new T.IcosahedronGeometry(1,0),new T.MeshLambertMaterial(),1600)
+ const shrubGeo=new T.DodecahedronGeometry(1,1)
+ const bp=shrubGeo.attributes.position
+ for(let i=0;i<bp.count;i++){
+  const a=bp.getX(i),b=bp.getY(i),c=bp.getZ(i),r=1+.19*sin(5*a+3*b)*cos(6*c-2*a)
+  bp.setXYZ(i,a*r,b*r,c*r)
+ }
+ shrubGeo.computeVertexNormals()
+ const shrubs=fieldPool(shrubGeo,new T.MeshLambertMaterial({map:maps.leaves}),1600)
  const grassMat=new T.MeshLambertMaterial({side:T.DoubleSide})
  grassMat.onBeforeCompile=s=>{
   s.uniforms.breeze=uniforms.time
@@ -210,15 +219,19 @@ function createFields(){
  }
  const tuft=new T.BufferGeometry(),points=[]
  for(let k=0;k<7;k++){
-  const a=k*2.4,u=cos(a),v=sin(a),r=.25+.14*sin(k)
-  points.push(r*u-.08*v,0,r*v+.08*u,r*u+.08*v,0,r*v-.08*u,u*.65,.72+.27*cos(k),v*.65)
+  const a=k*2.4,u=cos(a),v=sin(a),r=.24+.12*sin(k)
+  const h=.65+.31*cos(k),tip=[u*.79,h,v*.79]
+  const left=[r*u-.056*v,0,r*v+.056*u],right=[r*u+.056*v,0,r*v-.056*u]
+  const bend=[u*.4,h*.69,v*.4]
+  points.push(...left,...right,...bend,...left,...bend,...tip,...bend,...right,...tip)
  }
  tuft.setAttribute('position',new T.Float32BufferAttribute(points,3));tuft.computeVertexNormals()
- const grass=fieldPool(tuft,grassMat,9600)
+ const grass=fieldPool(tuft,grassMat,13400)
  const petals=fieldPool(new T.IcosahedronGeometry(.04,0),new T.MeshLambertMaterial(),1800)
  trunks.castShadow=crowns.castShadow=shrubs.castShadow=true
  grass.receiveShadow=trunks.receiveShadow=shrubs.receiveShadow=true
- const all=[trunks,crowns,shrubs,grass,petals]
+ const patchPool=[shrubs,grass,petals],cache=new Map()
+ const all=[trunks,crowns,...patchPool]
  let old=''
  return function(){
   const cx=Math.round(x/8),cz=Math.round(z/8),key=[cx,cz,quality.value].join()
@@ -239,6 +252,7 @@ function createFields(){
    }
   }
   for(let i=cx-5;i<=cx+5;i++)for(let j=cz-5;j<=cz+5;j++){
+   cachedPatch(patchPool,cache,[i,j,density].join(),()=>{
    const rand=fieldSeed(i+900,j)
    for(let k=0;k<110*density;k++){
     const a=i*8+rand()*8,b=j*8+rand()*8,r=radiusAt(a,b)
@@ -250,6 +264,7 @@ function createFields(){
     scatter(grass,a,y-.034,b,w,h,w,spin,k%4===0?0xc0ac52:k%3?0x869342:0x637937)
     if(k%9===0)scatter(petals,a,y+h*.78,b,1,.64,1,spin,k%2?0xffc342:0xfff7d3)
    }
+   })
   }
   for(const m of all){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
   shadowDirty=true
@@ -268,6 +283,9 @@ function createWildlife(){
    put(sphere,0xf5efd6,.29*side,.012,.018,.135,.022,.084,wing)
    return wing
   })
+  put(sphere,0x22252b,0,.01,.238,.089,.027,.16,bird)
+  put(sphere,0xf3f0d6,0,.065,.092,.079,.028,.083,bird)
+  for(const side of [-1,1])put(sphere,0x1a1513,.053*side,.067,-.194,.014,.014,.014,bird)
   flock.push({bird,wings})
  }
  for(let i=0;i<10;i++){
@@ -281,6 +299,13 @@ function createWildlife(){
    put(sphere,0x171813,s*.085,.29,-.235,.018,.018,.018,bunny)
    put(sphere,coat,s*.087,.05,.046,.055,.042,.139,bunny)
   }
+  put(sphere,0xc59d82,0,.228,-.238,.068,.045,.063,bunny)
+  put(sphere,0x342724,0,.25,-.287,.026,.018,.02,bunny)
+  for(const side of [-1,1]){
+   put(sphere,0xc88e79,.05*side,.403,-.147,.017,.102,.013,bunny).rotation.x=.41
+   put(sphere,coat,.089*side,.15,.092,.083,.118,.103,bunny)
+  }
+  bunny.traverse(m=>{if(m.isMesh){m.material.map=maps.earth;m.castShadow=true}})
   rabbits.push(bunny)
  }
  return dt=>{
@@ -297,17 +322,16 @@ function createWildlife(){
    if(!o.userData.active||Math.hypot(x-p.x,z-p.z)>49){
     const a=i*2.4+Math.floor(t*.5)*.63
     p.set(x+(12+i*2)*cos(a),0,z+(12+i*2)*sin(a))
-    o.userData.active=!inTent(p.x,p.z)&&radiusAt(p.x,p.z)>1.32&&!blockedField(p.x,p.z)
+    o.userData.active=animalClear(p.x,p.z)
    }
    o.visible=o.userData.active
    if(!o.visible)return
    const flee=Math.hypot(x-p.x,z-p.z)<6
    const a=flee?Math.atan2(p.x-x,p.z-z):i*7+sin(t*.48+i)
    const speed=flee?3.8:sin(t*.82+i)>0?.85:0
-   const A=p.x+dt*sin(a)*speed,B=p.z+dt*cos(a)*speed
-   if(radiusAt(A,B)>1.24&&!blockedField(A,B)&&!inTent(A,B)){p.x=A;p.z=B}
-   o.rotation.y=PI+a
-   p.y=ground(p.x,p.z)+(speed?.19*Math.abs(sin(t*9+i)):0)
+   const moving=forage(o,a,speed,dt,.44)
+   o.children[1].rotation.x=moving?0:.18*sin(t*4+i)
+   p.y=ground(p.x,p.z)+(moving?.19*Math.abs(sin(t*9+i)):0)
   })
  }
 }
@@ -408,7 +432,7 @@ function travelMenu(){
   btn.disabled=!visited.has(name)||state!=='ready'||!walkable(a,b)
   btn.onclick=()=>{
    if(state!=='ready'||!visited.has(name)||!walkable(a,b))return
-   stopStick();setDive(false);follow=false
+   if(ride)leaveRide();setFieldMode('');stopStick();setDive(false);follow=false
    x=a;z=b;feet=ground(x,z);vertical=0;pace=0
    yaw=targetYaw=heading;pitch=targetPitch=-.13
    shop.close();shadowDirty=true;saveTrip()
@@ -556,6 +580,11 @@ function reserveWildlife(){
    form(roo,black,s*.091,.884,-.263,.015,.016,.015)
    joint(roo,0x383027,[s*.123,.687,-.118],[s*.094,.473,-.323],.038)
   }
+  form(roo,0xad8264,0,.616,-.202,.098,.153,.053,-.26)
+  for(const side of [-1,1]){
+   form(roo,0xbb9679,side*.079,1.01,-.181,.024,.089,.017,.34).rotation.z=-side*.31
+   form(roo,0x28231e,side*.094,.453,-.334,.027,.042,.03,.45)
+  }
   roos.push(roo)
  }
  return {
@@ -573,16 +602,15 @@ function reserveWildlife(){
     if(!o.visible||!o.userData.placed||Math.hypot(p.x-x,p.z-z)>54){
      const a=i*2.31+Math.floor(t*.6)
      p.set(x+20*cos(a),0,z+20*sin(a))
-     o.userData.placed=o.visible=radiusAt(p.x,p.z)>1.3&&!blockedField(p.x,p.z)&&!atCounter(p.x,p.z)&&!inTent(p.x,p.z)
+     o.userData.placed=o.visible=animalClear(p.x,p.z)
     }
     if(!o.visible)return
     const flee=Math.hypot(p.x-x,p.z-z)<9
     const a=flee?Math.atan2(p.x-x,p.z-z):i*2+sin(t*.32+i)
     const speed=flee?5.8:sin(t*.51+i)>.74?1.8:0
-    const A=p.x+dt*speed*sin(a),B=p.z+dt*speed*cos(a)
-    if(radiusAt(A,B)>1.22&&!blockedField(A,B)&&!inTent(A,B)){p.x=A;p.z=B}
-    p.y=ground(p.x,p.z)+(speed?.27*Math.abs(sin(t*7+i)):0)
-    o.rotation.y=PI+a;o.rotation.x=speed?.12*sin(t*14+i):-.27+.22*sin(t+i)
+    const moving=forage(o,a,speed,dt,.72)
+    p.y=ground(p.x,p.z)+(moving?.27*Math.abs(sin(t*7+i)):0)
+    o.rotation.x=moving?.12*sin(t*14+i):-.27+.22*sin(t+i)
    })
   },
   bottom(center,close){
@@ -635,7 +663,7 @@ function finishBed(mat){
 }
 
 // Keep the backwater separate from the public atlas and travel destinations.
-const backwater={name:'Hidden pond',cx:280,cz:54,rx:15,rz:12}
+const backwater={name:'Hidden pond',maxDepth:8,cx:280,cz:54,rx:15,rz:12}
 function buildCatfish(){
  const model=new T.Group()
  model.name='Freshwater catfish';model.visible=false;scene.add(model)
@@ -682,4 +710,115 @@ function buildCatfish(){
   mesh(new T.TubeGeometry(arc,12,.007,5,false),whisker,model)
  }
  return model
+}
+// A sliding window keeps patches shared between successive camera positions.
+// Only newly visible cells need sampling and matrix construction.
+function cachedPatch(pool,cache,key,generate){
+ const saved=cache.get(key)
+ if(saved){
+  cache.delete(key);cache.set(key,saved)
+  pool.forEach((m,i)=>{
+   const {matrix,color}=saved[i]
+   if(!matrix.length)return
+   m.instanceMatrix.array.set(matrix,m.count*16)
+   m.instanceColor.array.set(color,m.count*3)
+   m.count+=matrix.length/16
+  })
+  return
+ }
+ const start=pool.map(m=>m.count)
+ generate()
+ cache.set(key,pool.map((m,i)=>({
+  matrix:m.instanceMatrix.array.slice(start[i]*16,m.count*16),
+  color:m.instanceColor?.array.slice(start[i]*3,m.count*3)
+ })))
+ if(cache.size>196)cache.delete(cache.keys().next().value)
+}
+function animalClear(a,b){
+ if(ride&&Math.hypot(a-x,b-z)<2.65)return false
+ if(radiusAt(a,b)<1.18||inTent(a,b)||atCounter(a,b)||blockedField(a,b))return false
+ if(Math.abs(a)<9&&Math.abs(b-campZ)<9)return false
+ return !obstacles.some(([u,v,r])=>(u-a)**2+(v-b)**2<(r+.18)**2)
+}
+function forage(o,desired,speed,dt,radius){
+ const p=o.position,side=o.userData.turn||1
+ if(speed===0)return false
+ for(const deviation of [0,.56,-.56,1.15,-1.15,1.72,-1.72,2.4,PI]){
+  const a=desired+deviation*side,u=sin(a),v=cos(a)
+  const stride=dt*speed
+  if(!animalClear(p.x+u*stride,p.z+v*stride)||!animalClear(p.x+u*(stride+radius),p.z+v*(stride+radius)))continue
+  if(deviation<0)o.userData.turn=-side
+  p.x+=stride*u;p.z+=stride*v
+  const target=PI+a,delta=target-o.rotation.y
+  o.rotation.y+=Math.atan2(sin(delta),cos(delta))*min(1,dt*12)
+  return true
+ }
+ return false
+}
+// Bend only the above-water copy of submerged geometry. Estimate apparent
+// depth using Snell's law, then perturb the projection with the ripple phase.
+function refractBeds(){
+ const copies=new Map()
+ lakeBed.traverse(o=>{
+  if(!o.isMesh)return
+  const source=o.material
+  if(!copies.has(source)){
+   const mat=source.clone()
+   mat.customProgramCacheKey=()=>source.customProgramCacheKey()+'-surface-bend'
+   mat.onBeforeCompile=(s,r)=>{
+    source.onBeforeCompile(s,r)
+    s.uniforms.ripple=uniforms.wavePhase
+    s.vertexShader='uniform float ripple;\n'+s.vertexShader.replace('#include <project_vertex>',`
+     #include <project_vertex>
+     vec4 bedVertex=vec4(transformed,1.);
+     #ifdef USE_INSTANCING
+      bedVertex=instanceMatrix*bedVertex;
+     #endif
+     vec3 realPoint=(modelMatrix*bedVertex).xyz;
+     if(realPoint.y<0. && cameraPosition.y>0.){
+      float distanceXZ=length(realPoint.xz-cameraPosition.xz);
+      float depth=-realPoint.y;
+      float apparent=depth*.75;
+      for(int stepNo=0;stepNo<3;stepNo++){
+       float tangent=distanceXZ/(cameraPosition.y+apparent);
+       apparent=depth*inversesqrt(1.7778+.7778*tangent*tangent);
+      }
+      vec2 uvWater=mix(cameraPosition.xz,realPoint.xz,cameraPosition.y/(cameraPosition.y+apparent));
+      vec2 jitter=sin(uvWater*vec2(4.,7.)+ripple+sin(uvWater.yx*2.5-ripple*.8));
+      realPoint.xz+=jitter*min(depth,.9)*.023;
+      realPoint.y=-apparent;
+      gl_Position=projectionMatrix*viewMatrix*vec4(realPoint,1.);
+     }`)
+   }
+   copies.set(source,mat)
+  }
+  o.material=copies.get(source)
+ })
+}
+function prepareUnderwaterShadows(){
+ underwaterSun.castShadow=true
+ depthScene.add(underwaterSun.target)
+ Object.assign(underwaterSun.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:.15,far:35})
+ underwaterSun.shadow.camera.updateProjectionMatrix()
+ underwaterSun.shadow.normalBias=.012;underwaterSun.shadow.bias=-.00015
+ depthScene.traverse(o=>{
+  if(!o.isMesh||o===ceiling||o.material.transparent)return
+  o.receiveShadow=true
+  o.castShadow=o.geometry.type!=='PlaneGeometry'
+ })
+}
+let underwaterShadowTime=-1
+function updateUnderwaterShadows(center){
+ const light=underwaterSun,shadow=light.shadow
+ const size=quality.value==='Low'?512:quality.value==='Ultra'?1536:1024
+ const refresh=t-underwaterShadowTime>=max(.05,shadowInterval)||light.target.position.distanceToSquared(center)>1||shadow.mapSize.x!==size
+ renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=refresh
+ if(!refresh)return
+ if(shadow.mapSize.x!==size){
+  shadow.map?.dispose();shadow.map=null
+  shadow.mapSize.set(size,size)
+ }
+ underwaterShadowTime=t
+ light.target.position.copy(center)
+ light.position.copy(center).add(new V(-4,14,5))
 }
