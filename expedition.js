@@ -217,7 +217,7 @@ function startRide(v){
  if(state!=='ready'||ride||!trips.garage.includes(v.name))return
  const pos=findParking(v)
  if(!pos){messageField(v.kind==='boat'?'Stand on the bank and face open water':'Find a wider spot on dry land');return}
- fieldMode='';setDive(false)
+ setFieldMode('');setDive(false)
  const model=vehicleModel(v)
  scene.add(model)
  ride={v,model,heading:yaw,origin:[x,z],oldView:third,velocity:0,stroke:0,effort:0}
@@ -382,10 +382,19 @@ function updateDeer(dt){
   p.y=ground(p.x,p.z)+(walking?.045*Math.abs(sin(d.phase)):0)
  }
 }
+let fieldView=null
 function setFieldMode(mode){
  if(ride||state!=='ready')return
- if(mode&&third)toggleView();fieldMode=mode;fieldTarget=null
- if(!mode)fov=Math.max(fov,32)
+ if(mode&&!fieldMode){
+  fieldView={third,fov}
+  if(third)toggleView()
+ }
+ fieldMode=mode;fieldTarget=null
+ if(!mode&&fieldView){
+  if(third!==fieldView.third)toggleView()
+  fov=fieldView.fov
+  fieldView=null
+ }
  if(mode){
   setDive(false);stowed=true
 

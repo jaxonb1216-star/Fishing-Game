@@ -6,6 +6,12 @@
 
 This plan combines the original 28-section design, the first-carp story and subsequent playtesting. It uses the published Fernwater build (7f632b5) as its baseline. Checked items describe playable features. Open items describe remaining work. The order below is a suggested way to group updates. The graphics pass has its own section at the end.
 
+## Controls and camera fixes
+
+- [x] Keep Space releases working across map open and close. Cancel the cast if released in the map and stop winding when the map opens.
+- [x] Restore float tracking after panning at the beach and take the shortest rotation when resetting the view.
+- [x] Restore the camera perspective and zoom after wildlife photography or hunting.
+
 ## Fish fights
 
 - [x] Replace the repeating tug with runs, turns, dives, head shakes, rest periods and a possible final run at the net.
@@ -75,12 +81,12 @@ This batch advances five milestones. The unchecked items below remain planned.
 | Area | Playable today | Next milestone |
 |---|---|---|
 | Fishing | Aim, charge, cast, strike, fight, net, release and photograph | Physical snags, adjustable depth and catch choices |
-| Ecosystem | 6 of 15 planned species plus one bonus species, 153 fish in 51 schools, underwater camera | Connect river, creek and estuary habitats to the other nine species |
-| World | Five lakes, creek, 1 km² reserve, South Camp and tackle counter | Riverside camp, first town, winding river and discoverable waypoints |
-| Progress | Two saved modes, career bonuses, gear purchases, records and photos | Tutorial and achievements |
+| Ecosystem | 10 playable species including 6 from the original 15, 51 freshwater schools and coastal fishing | Connect river, creek and estuary habitats to the other nine species |
+| World | Five lakes, creek, 1 km² reserve, South Camp, tackle counter and Breakwater Beach | Riverside camp, first town, winding river and discoverable waypoints |
+| Progress | Two saved modes, career bonuses, gear purchases, records and photos | Named saves, tutorial, missions and achievements |
 | Transport | Walking, running, boats, utes and dealerships | Bike, boat ramps and cargo |
-| Life around fishing | Weather, day and night, journal | Camping, residents, events, homes, aquarium and trophy room |
-| Platforms | Installable offline web app, PC controls and touch controls and save transfers | Storage recovery and physical iPad validation |
+| Life around fishing | Weather, day and night, journal, deer hunting and wildlife photography | Camping, residents, events, homes, aquarium and trophy room |
+| Platforms | Installable offline web app, PC and touch controls, portable saves | Storage recovery and physical iPad validation |
 
 ## 1. The first morning and saved games
 
@@ -115,7 +121,7 @@ This batch advances five milestones. The unchecked items below remain planned.
 
 ### Species register
 
-The first six locations are live. The remaining habitats are proposed game placements. The original European carp is the current Common carp entry and counts once.
+The first six entries are playable. Four additional species outside the original list bring the total to ten, including yellowfin bream, Australian salmon and tailor. Black bream remains a separate planned species. The remaining habitats are proposed game placements. The original European carp is the current Common carp entry and counts once.
 
 | # | Species | Water or proposed habitat | Status |
 |---|---|---|---|

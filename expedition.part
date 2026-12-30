@@ -59,6 +59,7 @@ check(JSON.parse(localStorage.getItem('fh27-trip')).trips.garage.length===2,'gar
 x=-9;z=23;feet=ground(x,z)
 check(dealerAt()==='store','store location')
 x=0;z=33;feet=ground(x,z)
+const preHuntZoom=fov
 setFieldMode('hunt');tick()
 for(const o of fieldAnimals)o.visible=false
 const buck=deer[3].g
@@ -66,6 +67,6 @@ centreAnimal(buck);fieldAction()
 check(trips.bucks===1&&trips.bestRack===12&&balance()===125,'buck record')
 deal('store',0);deal('store',1);zoomBy(-80)
 check(balance()===45&&fov===17&&trips.kit.length===2,'field kit')
-setFieldMode('');check(fov===32,'reset zoom')
+setFieldMode('');check(fov===preHuntZoom&&fov>=32,'restore pre-hunt zoom')
 document.title='PASS dealers, boat fishing, ute, vehicle collision, protected species, deer hunt, wildlife photos and garage'
 </script>

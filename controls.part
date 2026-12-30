@@ -1,0 +1,32 @@
+<script>
+window.onerror=(m,u,l)=>document.title='Uncaught '+m+' '+l
+window.requestAnimationFrame=()=>{}
+renderer.render=()=>{}
+const tick=(n=1)=>{while(n--)frame(last+50)}
+const faults=[]
+function check(ok,msg){if(!ok)faults.push(msg)}
+function key(code,down=true,repeat=false){window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,repeat}))}
+tick()
+key('Space');tick(6);key('KeyM');key('Space',false);shop.close();tick()
+check(state==='ready','map stuck charge')
+reset()
+key('Space');tick(6);key('KeyM');key('KeyM',false);shop.close();key('Space',false);tick()
+check(state!=='charge','lost space release')
+reset()
+change('fight');reel=true;keys.Space=true;showMap();key('Space',false);shop.close()
+check(!reel,'map stuck reel')
+reset()
+visitBeach(null);tick()
+press();tick(10);release();tick(23);pan(1,.2);tick(4);homeCam.click();tick(8)
+check(state==='wait'&&follow&&Math.abs(yaw-angle)<.01,'surf track '+yaw+' '+angle+' '+follow)
+reset()
+yaw=targetYaw=6*PI+.16;homeCam.click()
+check(Math.abs(targetYaw-yaw)<PI,'reset spins')
+returnReserve();tick()
+viewBtn.click();fov=48;setFieldMode('photo');fov=17;setFieldMode('hunt');tick()
+check(!third,'photo first person')
+setFieldMode('');tick()
+check(third&&fov===48,'lost camera after photo')
+if(faults.length)throw Error(faults.join(', '))
+document.title='PASS map, cast, reel, tracking, reset and wildlife camera'
+</script>
