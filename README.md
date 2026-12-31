@@ -140,3 +140,9 @@ Touch devices target 30 fps. Medium starts at 1.25 times the viewport resolution
 At Breakwater Beach take a boat offshore and watch the distance and water depth in the HUD. Boats can travel 650 m offshore. From 300 m out, cast over the shelf for southern bluefin tuna. The largest fish are more likely in the far offshore schools. Tuna reach 2.45 m in game, with trophy status from 2 m. The size ceiling follows the [Australian Fisheries Management Authority species profile](https://www.afma.gov.au/species/southern-bluefin-tuna). Length frequencies and weights are gameplay estimates.
 
 The tackle shop’s Rig tab remembers separate freshwater and ocean settings. Ocean depth ranges from automatic to 165 m, limited by the seabed at the cast location. A bottom rig takes priority over the slider.
+
+## Life around the lakes
+
+Walk up to a fire ring at any of the seven camps, even without a tent. Use the touch prompt, E or controller A to light it or put it out. The same controls switch the post lamps at camps and jetties. Lit lamps attract flying insects after dusk. The game saves each switch separately.
+
+Nell drives from South Camp to Gumtree Tackle around dawn and returns in the evening. Look for her on the bench around 20:30. Ash also visits the tackle counter. Other anglers move along the shore, cook and sleep under their shelters. Clerks take staggered lunch breaks and finish at 20:00. You can still use the shops while they are away.

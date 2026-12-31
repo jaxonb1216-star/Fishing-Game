@@ -3,7 +3,7 @@ const {chromium}=require('playwright')
 async function run(){
  const browser=await chromium.launch({channel:'chrome',headless:true})
  try{
- for(const suite of ['livebait','tackle','legacy','career','life','fieldbook','clerks','outings','roads','controls','surf','offshore','fights','worlds','expedition','depth','pond','travel','test','waters','reserve','batch','lakes','features','movement']){
+ for(const suite of ['locals','livebait','tackle','legacy','career','life','fieldbook','clerks','outings','roads','controls','surf','offshore','fights','worlds','expedition','depth','pond','travel','test','waters','reserve','batch','lakes','features','movement']){
   if(process.argv.length>2&&!process.argv.slice(2).includes(suite))continue
   const file=path.join(__dirname,'.check-'+suite+'.html')
   fs.writeFileSync(file,fs.readFileSync(path.join(__dirname,'index.html'),'utf8')+fs.readFileSync(path.join(__dirname,suite+'.part'),'utf8'))

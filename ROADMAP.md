@@ -340,3 +340,9 @@ Keep the gameplay milestones above intact while improving the look of the game. 
 ### Live bait and fish fights
 - Added cast nets, saved livewells, auto-equipping and underwater live bait movement.
 - Added faster runs, sharper turns, deeper dives, higher jumps, rod kicks and speed feedback. Check motion comfort and touch reach on physical tablets.
+
+### Daily life and camp polish
+- Seven local anglers have individual schedules, shoreline routes, camps and rest periods. Nell drives between South Camp and Gumtree, and Ash walks to the tackle counter. Shop staff take staggered breaks.
+- New facial details, articulated knees, cooking stoves, sleeping shelters, glowing coals, smoke, sparks and animated flames.
+- Proposed two-player private trips are described in CO-OP.md. Networking remains future work.
+- Seven fire rings work independently of tents. Thirteen switchable lamp posts at camps and piers attract insects at night.

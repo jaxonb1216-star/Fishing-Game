@@ -1,8 +1,17 @@
 'use strict'
 const anglers=[],locals=[
  ['Nell',0,1.04,0xb6572c],['Ash',0,1.71,0x356189],['Jo',0,2.34,0x79823e],
- ['Nell',1,-.82,0xb6572c],['Ash',2,1.94,0x356189],['Jo',3,-.92,0x79823e],['Nell',4,.65,0xb6572c]
+ ['Dev',1,-.82,0x9d4c55],['Pip',2,1.94,0x3a847c],['Sol',3,-.92,0x875597],['Kit',4,.65,0xb28c33]
 ]
+function articulateKnee(leg){
+    const knee=new T.Group()
+    knee.position.y=-.38
+    const lower=[1,3,4].map(j=>leg.children[j])
+    for(const part of lower){part.position.y+=.38;knee.add(part)}
+    leg.add(knee);leg.knee=knee
+    leg.children[0].position.y=-.19;leg.children[0].scale.y=.39
+    put(trunk,0x374346,0,-.13,0,.101,.26,.11,knee)
+}
 function buildAnglers(){
  for(const [name,i,theta,color] of locals){
   const l=lakes[i]
@@ -22,20 +31,203 @@ function buildAnglers(){
    put(sphere,0xb58d57,0,-.11,-.21,.086,.09,.07,rodGroup)
    const float=put(sphere,0xff9963,A+(l.cx-A)*.55,.06,B+(l.cz-B)*.55,.055,.109,.055)
    const thread=put(tube,0xe4dbc4,0,0,0,.004,1,.004)
-   scene.add(g);anglers.push({g,rodGroup,float,thread,name,i})
-   obstacles.push([A,B,.46])
+   scene.add(g)
+   const joints=limbs.map(({arm,leg,sign})=>({arm:g.children[angler.children.indexOf(arm)],leg:g.children[angler.children.indexOf(leg)],sign}))
+   for(const {leg} of joints){
+    articulateKnee(leg)
+   }
+   for(const {arm} of joints){arm.children[0].material=arm.children[0].material.clone();arm.children[0].material.color.setHex(color)}
+   for(const j of [3,4]){g.children[j].material=g.children[j].material.clone();g.children[j].material.color.setHex([0x654c37,0xb99558,0x3d5450][anglers.length%3])}
+   const p={g,rodGroup,float,thread,name,i,joints,bank:[A,B],index:anglers.length}
+   setupLocal(p,color)
+   anglers.push(p)
    break
   }
  }
 }
-function updateAnglers(){
+// Measure routes once. Sampling the game clock also handles sleep and reloading.
+function localRoute(points){
+ let length=0
+ const segments=[]
+ for(let j=1;j<points.length;j++){
+  const [a,b]=points[j-1],[c,d]=points[j],len=Math.hypot(c-a,d-b)
+  if(len<.001)continue
+  segments.push({a,b,u:(c-a)/len,v:(d-b)/len,start:length,end:length+len})
+  length+=len
+ }
+ return {segments,length}
+}
+function followRoute(p,route,f,reverse=false){
+ const distance=clamp(reverse?1-f:f,0,1)*route.length
+ const s=route.segments.find(s=>distance<=s.end)||route.segments.at(-1)
+ if(!s)return
+ p.a=s.a+s.u*(distance-s.start);p.b=s.b+s.v*(distance-s.start)
+ p.yaw=Math.atan2(-s.u,-s.v)+(reverse?PI:0)
+ p.stride=sin(distance*5.1)*(reverse?-1:1)
+}
+function setupLocal(p,color){
+ const [a,b]=p.bank,l=lakes[p.i],theta=Math.atan2((a-l.cx)/l.rx,(b-l.cz)/l.rz)
+ // Pick the longest clear arc around the shore, checking the actual terrain.
+ let best=[p.bank]
+ for(const dir of [1,-1]){
+  const pts=[p.bank]
+  for(let k=1;k<=36;k++){
+   const r=theta+dir*k*.32/max(l.rx,l.rz)
+   const u=l.cx+sin(r)*l.rx*1.036,v=l.cz+cos(r)*l.rz*1.036
+   if(!walkable(u,v)||nearTrack(u,v,2.5)||deckAt(u,v)||anglers.some(q=>Math.hypot(q.bank[0]-u,q.bank[1]-v)<2))break
+   pts.push([u,v])
+  }
+  if(pts.length>best.length)best=pts
+ }
+ p.shore=localRoute(best)
+ let bed
+ if(!p.index){
+  bed=[-4.8,181]
+  p.car=vehicleModel({...fleet[3],color:0x895130})
+  scene.add(p.car)
+  p.car.userData.occupants[0].children[0].material=p.g.children[0].material
+  p.drive=localRoute([[-3.5,175],[-3.5,172],...tracks[0].slice(1,-1).reverse(),[-3,15],[-3,12]])
+  p.toCar=localRoute([bed,[-4.8,175]])
+  p.toFire=localRoute([[-4.8,175],[-4.8,177],[5.8,177],[5.8,179]])
+  p.toBed=localRoute([[5.8,179],[5.8,177],[-4.8,177],bed])
+  p.store=localRoute([[-1.7,12],[2,10],[4.9,9.55]])
+  p.toBank=localRoute([[4.9,9.55],[2,9],[1,6],[1.5,5.8],[6,4.5],[10,2.3],[13,0],p.bank])
+ }else{
+  let longest=0
+  for(const off of [0,.55,-.55,1,-1,1.35,-1.35]){
+   for(let d=.4;d<=8;d+=.4){
+    const u=a+d*sin(theta+off),v=b+d*cos(theta+off)
+    if(!walkable(u,v)||nearTrack(u,v,2.8)||deckAt(u,v))break
+    if(d>longest){bed=[u,v];longest=d}
+   }
+  }
+  bed??=best.at(-1)
+ }
+ if(p.index===1)p.errand=localRoute([p.bank,[17.5,-15],[17,-9],[16,-5],[14,0],[10,2.3],[6,4.5],[1.5,5.8],[1,6],[2,9],[5.4,9.7]])
+ p.bed=bed;p.home=localRoute([bed,p.bank])
+ const shelter=p.shelter=new T.Group()
+ const floor=max(ground(...bed),ground(bed[0],bed[1]-1.3),ground(bed[0],bed[1]+1.3))
+ shelter.position.set(bed[0],floor,bed[1]);scene.add(shelter)
+ const base=put(box,0x594632,0,-.35,0,2.24,.73,2.74,shelter)
+ base.material.map=maps.plank
+ const mat=put(box,0x364437,0,.1,0,.92,.16,2.12,shelter)
+ mat.material.map=maps.earth
+ p.quilt=put(sphere,color,0,.43,-.21,.4,.26,.8,shelter)
+ p.quilt.material.map=maps.earth
+ if(p.index){
+  const stove=p.stove=new T.Group();shelter.add(stove);stove.position.set(0,ground(bed[0],bed[1]-2.28)-floor,-2.28)
+  put(box,0x715238,0,.235,-1.08,.85,.42,.42,shelter).material.map=maps.plank
+  put(trunk,0x913721,0,.14,0,.15,.24,.15,stove)
+  p.ember=put(sphere,0xffaf47,0,.31,0,.13,.102,.13,stove)
+  p.ember.material.emissive.setHex(0xff6611)
+  put(trunk,0x535b58,0,.486,0,.175,.19,.175,stove)
+  put(trunk,0x283331,0,.59,0,.19,.032,.19,stove)
+  put(sphere,0x393838,0,.635,0,.052,.05,.052,stove)
+ }
+
+ put(sphere,0xb9ad8c,0,.21,.71,.38,.11,.24,shelter)
+ for(const side of [-1,1]){
+  const tarp=put(box,color,side*.55,1.12,0,1.57,.045,2.65,shelter)
+  tarp.rotation.z=-side*.77;tarp.material.map=maps.earth
+  put(trunk,0x564330,side*1.09,.28,0,.047,.6,.047,shelter)
+ }
+}
+function localDay(p){
+ const day=Math.floor((t+2100)/7200),now=(t+2100)%7200
+ const start=1760+p.index*75+((day*37+p.index*13)%90),finish=6000-p.index*83
+ const time=now-start,left=finish-now
+ const [a,b]=p.bank
+ p.a=a;p.b=b;p.stride=0;p.activity='Fishing'
+ const travel=(route,f,back=false)=>{p.activity='Walking';followRoute(p,route,f,back)}
+ if(p.car){
+  const car=p.car,road=p.drive
+  const outbound=time-15,returning=85-left
+  const progress=clamp(min(outbound,left-55)/30,0,1)
+  followRoute(p,road,progress)
+  const driving=progress>0&&progress<1
+  car.visible=!inCoast&&Math.hypot(x-p.a,z-p.b)<92
+  if(car.visible){
+   car.position.set(p.a,ground(p.a,p.b),p.b)
+   const target=p.yaw+(returning>0?PI:0),turn=target-car.rotation.y
+   car.rotation.y+=Math.atan2(sin(turn),cos(turn))*(p.lastDrive!=null&&t-p.lastDrive<.2?1-Math.exp(-7*(t-p.lastDrive)):1)
+   p.lastDrive=t
+   for(const w of car.userData.wheels)w.rotation.x=-progress*road.length/.42
+   occupied(car,driving)
+  }
+  if(driving){p.activity='Driving';return}
+  p.a=a;p.b=b;p.stride=0
+  if(time>=0&&time<=15)return travel(p.toCar,time/15)
+  if(time>=45&&time<55)return travel(p.store,(time-45)/10)
+  if(time>=55&&time<90||left>=95&&left<125){
+   p.activity='Buying tackle';p.a=4.9;p.b=9.55;p.yaw=PI+.28;return
+  }
+  if(time>=90&&time<115)return travel(p.toBank,(time-90)/25)
+  if(left>=125&&left<150)return travel(p.toBank,(150-left)/25,true)
+  if(left>=85&&left<95)return travel(p.store,(95-left)/10,true)
+  if(left>=45&&left<=55)return travel(p.toFire,(55-left)/10)
+  if(left<45&&left>-480){
+   p.activity='Resting by the fire';p.a=5.8;p.b=179;p.yaw=PI/2;return
+  }
+  if(left<=-480&&left>-495)return travel(p.toBed,(-left-480)/15)
+ }else{
+  if(time>=0&&time<8)return travel(p.home,time/8)
+  if(left>=0&&left<8)return travel(p.home,(8-left)/8,true)
+  if(left<0&&left>-270){p.activity='Cooking supper';p.a=p.bed[0];p.b=p.bed[1]-1.08;p.yaw=0;return}
+  if(p.errand&&time>=8&&time<112){
+   if(time<44)return travel(p.errand,(time-8)/36)
+   if(time>=76)return travel(p.errand,(time-76)/36,true)
+   p.activity='Buying tackle';p.a=5.4;p.b=9.7;p.yaw=PI+.28;return
+  }
+ }
+ if(time<0||left<0){
+  p.activity='Sleeping';p.a=p.bed[0];p.b=p.bed[1];p.yaw=0;return
+ }
+ const period=105+p.index*9+day%4*5,phase=(time-130)%period
+ if(time>=130&&left+phase>155+period&&p.shore.length>1){
+  if(phase<10)return travel(p.shore,phase/10)
+  if(phase<period*.58)followRoute(p,p.shore,1)
+  else if(phase<period*.58+10)return travel(p.shore,(phase-period*.58)/10,true)
+  else if(phase>period-14)p.activity='Checking tackle'
+ }
+ const l=lakes[p.i]
+ p.yaw=Math.atan2(p.a-l.cx,p.b-l.cz)
+}
+function updateAnglers(dt=.05){
  for(const p of anglers){
   const {g,rodGroup,float,thread}=p
-  g.visible=float.visible=thread.visible=!inCoast&&Math.hypot(x-g.position.x,z-g.position.z)<76
+  localDay(p)
+  const distance=Math.hypot(x-p.a,z-p.b)
+  p.shelter.visible=!inCoast&&Math.hypot(x-p.bed[0],z-p.bed[1])<76
+  g.visible=!inCoast&&distance<76&&p.activity!=='Driving'
+  const fishing=p.activity==='Fishing',sleep=p.activity==='Sleeping',sit=p.activity==='Resting by the fire'
+  const cooking=p.activity==='Cooking supper'
+  p.quilt.visible=sleep
+  if(p.ember)p.ember.visible=cooking
+  rodGroup.visible=thread.visible=float.visible=g.visible&&fishing
   if(!g.visible)continue
-  const phase=t+p.i*3+g.position.x
-  rodGroup.rotation.x=.29+.065*sin(phase)+.26*Math.pow(max(0,sin(phase*.39)),10)
-  float.position.y=.062+.028*sin(phase*3)
+  const phase=t+3*p.index,walk=p.activity==='Walking',swing=walk?p.stride:0
+  const greet=distance<3&&!sleep&&!walk&&!ride&&!sit
+  if(greet&&!p.near)p.wave=t+1.6
+  p.near=greet
+  const wave=greet&&t<p.wave
+  if(wave&&state==='ready'&&t>until){notice=p.name+' / '+p.activity;until=t+1.5}
+  const lift=fishing?.66*Math.pow(max(0,sin(phase*.39)),10):0
+  g.position.set(p.a,sit?fireSites[0].pit.position.y-.24:cooking?p.shelter.position.y-.37:sleep?p.shelter.position.y+.43:ground(p.a,p.b)+(walk?.032*Math.abs(swing):.005*sin(phase*2)),p.b-(sleep?.88:0))
+  const turn=p.yaw-g.rotation.y
+  const facing=p.lastFrame!=null&&t-p.lastFrame<.2&&!sleep&&!sit&&!cooking?g.rotation.y+Math.atan2(sin(turn),cos(turn))*(1-Math.exp(-dt*9)):p.yaw
+  p.lastFrame=t
+  g.rotation.set(sleep?PI/2:walk?-.075:0,facing,0,'YXZ')
+  for(const {leg,arm,sign} of p.joints){
+   leg.rotation.x=sit||cooking?1.29:swing*sign*.59
+   leg.knee.rotation.x=sit||cooking?-1.31:-max(0,sign*swing)*.42
+   const raised=wave&&sign<0
+   arm.rotation.x=raised?.4:sit?.66+.06*sin(phase):fishing?1.25+lift:walk?-.49*sign*swing:sleep?.1:1+.15*sin(phase*3+sign)
+   arm.rotation.z=sign*(raised?2.38+.28*sin(t*9):.12)
+  }
+  if(!fishing)continue
+  rodGroup.rotation.x=.29+.065*sin(phase)+lift
+  const l=lakes[p.i]
+  float.position.set(p.a+(l.cx-p.a)*.55,.062+.028*sin(phase*3),p.b+(l.cz-p.b)*.55)
   bridgePart(thread,rodGroup.localToWorld(new V(0,0,-2.56)),float.position,.004)
  }
 }
@@ -245,7 +437,7 @@ function powerDisplay(){
 
 
 const campPads=[['South Camp',0,184],['Wattle Grove',-157,12],['Dune Camp',-13,450],['Fernwater Hollow',137,-8],['Silver Pines',169,-156],['Blackwood Bank',-357,-3],['Pond Clearing',291,75]]
-const campModels=[]
+const campModels=[],fireSites=[],postLamps=[]
 function padNear(a,b,r=9){
  return campPads.findIndex(([,A,B])=>Math.hypot(a-A,b-B)<r)
 }
@@ -287,7 +479,7 @@ function campPanel(){
   if(trips.meals>0)button('Cook dinner',()=>{
    trips.fires[index]=true;trips.meals--;trips.fedUntil=t+360;messageField('Dinner cooked · Run faster for 6 min')
   })
-  if(index>0)button('Pack tent',()=>{trips.fires[index]=false;trips.pitchSite=0})
+  if(index>0)button('Pack tent',()=>{trips.pitchSite=0})
   else button('Restock meals',()=>{trips.meals=3})
  }
  if(ride?.v.kind==='ute'){
@@ -296,11 +488,13 @@ function campPanel(){
  }
 }
 function campGlow(){
- for(const [i,g] of campModels.entries()){
-  if(!g.visible)continue
-  const flame=g.userData.flame
-  flame.visible=trips.fires[i]&&padNear(x,z,35)===i
-  if(flame.visible)flame.scale.y=.8+.21*sin(14*t)+.11*cos(24*t)
+ updatePostLamps()
+ for(const [i,{pit,a,b}] of fireSites.entries()){
+  const distance=Math.hypot(a-x,b-z)
+  pit.visible=!inCoast&&distance<76
+  const flame=pit.userData.flame
+  flame.visible=pit.visible&&trips.fires[i]&&distance<35
+  if(flame.visible)flame.userData.animate()
  }
 }
 function dressStores(){
@@ -479,6 +673,7 @@ function buildShopTeam(){
   oval(p.skin,0,0,0,.157,.2,.151,head)
   oval(p.hair,0,.03,.055,.166,.19,.134,head)
   oval(p.skin,0,-.033,-.145,.027,.033,.024,head)
+  oval(p.skin,0,-.084,-.058,.113,.101,.101,head)
   oval(0x7c3f35,0,-.095,-.131,.043,.008,.01,head)
   if(i===0||i===3)oval(p.hair,0,-.121,.139,.157,.222,.088,head)
   if(i===1)oval(p.hair,0,-.131,-.042,.128,.088,.097,head)
@@ -491,7 +686,9 @@ function buildShopTeam(){
   p.arms=[]
   for(const side of [-1,1]){
    oval(p.skin,side*.152,-.016,0,.028,.055,.027,head)
-   oval(0x28211e,side*.064,.009,-.14,.016,.019,.013,head)
+   oval(0xf8e6cf,side*.064,.009,-.14,.024,.018,.013,head)
+   oval(0x28211e,side*.064,.009,-.15,.012,.015,.009,head)
+   oval(0xffffff,side*.064+.004,.015,-.158,.004,.004,.003,head)
    oval(p.hair,side*.065,.052,-.142,.035,.008,.009,head)
    oval(dark,side*.12,.49,0,.107,.46,.12)
    oval(0x342923,side*.12,.075,-.045,.116,.079,.18)
@@ -514,12 +711,16 @@ function buildShopTeam(){
   put(box,0x283837,p.a-.4,top+.12,padZ,.23,.235,.07).rotation.x=-.32
   put(box,0xefe5c6,p.a+.19,top+.016,padZ,.28,.025,.19)
   finish();p.a=g.position.x;p.b=g.position.z;p.floor=g.position.y
-  p.waveUntil=0;p.near=false
+  p.waveUntil=0;p.near=false;p.turn=g.rotation.y;p.shift=i
  }
+}
+function onDuty(p){
+ const hour=(7+t/300)%24
+ return hour>=6&&hour<20&&!(hour>=12+p.shift*.5&&hour<12.45+p.shift*.5)
 }
 function clerkHere(){
  if(inCoast||ride||diving||fieldMode||state!=='ready')return null
- return shopTeam.find(p=>z<p.b+.17&&Math.hypot(x-p.a,z-p.b)<3.5)||null
+ return shopTeam.find(p=>onDuty(p)&&z<p.b+.17&&Math.hypot(x-p.a,z-p.b)<3.5)||null
 }
 function updateClerks(){
  const current=clerkHere()
@@ -531,12 +732,16 @@ function updateClerks(){
  }
  for(const [i,p] of shopTeam.entries()){
   const g=p.model,near=p===current
-  g.visible=!inCoast&&Math.hypot(x-p.a,z-p.b)<52
+  g.visible=onDuty(p)&&!inCoast&&Math.hypot(x-p.a,z-p.b)<52
   if(!g.visible){p.near=false;continue}
   if(near&&!p.near)p.waveUntil=t+1.55
   p.near=near
   const phase=t*2+i,hello=near&&t<p.waveUntil
-  g.position.y=p.floor+.006*sin(phase)
+  const side=.52*sin(t*.37+i)
+  const task=near?0:Math.pow(max(0,sin(t*.51+i)),3)
+  g.position.set(p.a+side*cos(p.turn),p.floor+.006*sin(phase)-.1*task,p.b-side*sin(p.turn))
+  g.rotation.y=p.turn+.56*task
+  g.rotation.x=-.05*task
   p.head.rotation.y=near?clamp(Math.atan2(p.a-x,p.b-z),-.82,.82):.24*sin(.7*phase)
   p.head.rotation.x=near?.05*sin(phase*2):-.23+.07*sin(phase)
   for(const {arm,fore,side} of p.arms){
@@ -569,4 +774,49 @@ function clerkGreeting(id,receipt){
  title.textContent=p.name+' · '+p.role
  card.append(title,document.createTextNode(receipt||greeting[id]))
  shop.querySelector('.tabs').before(card)
+}
+
+function buildPostLamps(){
+ function post(a,b,h){
+  const pole=new T.Group();pole.position.set(a,h,b);scene.add(pole)
+  const iron=0x364343
+  put(box,0x987553,0,1.41,0,.145,3.02,.145,pole).material.map=maps.plank
+  put(box,iron,0,.25,0,.18,.55,.18,pole)
+  put(box,iron,.18,2.85,0,.76,.11,.15,pole)
+  put(box,iron,.088,1.25,0,.075,.19,.12,pole)
+  put(trunk,iron,.42,2.69,0,.047,.32,.047,pole)
+  put(trunk,iron,.42,2.56,0,.268,.155,.268,pole)
+  const lens=put(new T.CylinderGeometry(.13,.11,.29,8),new T.MeshStandardMaterial({color:0xbfa880}),.42,2.35,0,1,1,1,pole)
+  put(trunk,iron,.42,2.18,0,.157,.077,.157,pole)
+  for(const side of [-1,1])put(box,iron,.42+side*.118,2.36,0,.018,.35,.04,pole)
+  const light=new T.PointLight(0xffce87,10,7);light.position.set(.42,2.32,0);pole.add(light)
+  const flies=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial({color:0xffdc90}),15)
+  flies.frustumCulled=false;pole.add(flies)
+  postLamps.push({a,b,pole,lens,light,flies,matrix:new T.Matrix4()})
+ }
+ for(const [,a,b] of campPads)post(a-3.1,b-3.2,ground(a-3.1,b-3.2))
+ for(const [a,b,west] of lakePiers)post(a+(west?-1.37:1.21),b+(west?1.21:1.37),.37)
+ post(1.83,4.55,.37)
+}
+function updatePostLamps(){
+ const night=cos((7+t/300)*PI/12)>-.13
+ for(let i=0;i<postLamps.length;i++){
+  const {pole,a,b,light,lens,flies,matrix}=postLamps[i]
+  const distance=Math.hypot(x-a,z-b)
+  pole.visible=!inCoast&&distance<66
+  if(!pole.visible)continue
+  const lit=trips.lamps[i]
+  lens.material.emissive.setHex(lit?0xffc372:0)
+  light.visible=lit&&distance<20
+  flies.visible=lit&&night&&distance<12
+  if(!flies.visible)continue
+  for(let k=0;k<flies.count;k++){
+   const phase=t*(1.7+k*.16)+k*13+i
+   const radius=.32+.21*sin(phase*.56)+.09*sin(phase*3)
+   matrix.makeScale(.014+.009*sin(phase*15),.009,.013)
+   matrix.setPosition(.42+radius*cos(phase),2.33+.33*sin(phase*1.32)+.08*sin(phase*4),radius*sin(phase))
+   flies.setMatrixAt(k,matrix)
+  }
+  flies.instanceMatrix.needsUpdate=true
+ }
 }

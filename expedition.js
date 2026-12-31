@@ -50,7 +50,9 @@ function buildVehicle(v){
   driver.visible=true;driver.rotation.set(0,0,0);driver.position.set(.39,.22,-.14);driver.scale.setScalar(.83);g.add(driver);g.userData.occupants=[driver]
   for(const {arm,leg} of limbs){
    driver.children[angler.children.indexOf(arm)].rotation.set(1.14,0,0)
-   driver.children[angler.children.indexOf(leg)].rotation.set(1.43,0,0)
+   const thigh=driver.children[angler.children.indexOf(leg)]
+   articulateKnee(thigh)
+   thigh.rotation.set(1.36,0,0);thigh.knee.rotation.x=-1.16
   }
   block(paint,0,1.82,-.39,1.88,.14,1.85)
   block(dark,0,.68,1.32,1.77,.15,1.56)

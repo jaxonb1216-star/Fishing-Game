@@ -1,0 +1,41 @@
+<script>
+window.onerror=(m,u,l)=>document.title='Uncaught '+m+' '+l
+window.requestAnimationFrame=()=>{}
+renderer.render=()=>{}
+function check(ok,msg){if(!ok)throw Error(msg)}
+const everyone=new Set()
+for(const p of anglers){
+ const acts=new Set()
+ let prev
+ for(let sec=0;sec<7200;sec+=.5){
+  t=sec;localDay(p);acts.add(p.activity);everyone.add(p.activity)
+  if(prev)check(Math.hypot(p.a-prev[0],p.b-prev[1])<5,p.name+' jump '+sec)
+  prev=[p.a,p.b]
+  if(p.activity==='Walking')check(walkable(p.a,p.b),p.name+' blocked '+sec)
+ }
+ for(const a of ['Walking','Sleeping','Fishing','Checking tackle'])check(acts.has(a),p.name+' missing '+a)
+}
+for(const a of ['Buying tackle','Driving','Resting by the fire','Cooking supper'])check(everyone.has(a),a)
+x=3;z=177;t=4050;updateAnglers();trips.fires[0]=true;campGlow()
+const sitter=anglers[0],fire=campModels[0].userData.flame
+check(fire.visible&&sitter.g.visible&&sitter.joints.every(j=>j.leg.knee.rotation.x< -1),'camp seat')
+trips.fires[0]=false;campGlow();check(!fire.visible,'fire off')
+t=4800;updateAnglers()
+check(sitter.quilt.visible&&!sitter.thread.visible&&shopTeam.every(p=>!onDuty(p)),'night')
+trips.pitchSite=0;adjustCamp()
+for(const [i,p] of fireSites.entries()){
+ x=p.a;z=p.b
+ check(radiusAt(x,z)>1,'submerged hearth '+i)
+ campPrompt();check(!campUse.hidden&&campUse.textContent.includes('Light fire'),'prompt '+i)
+ campUse.click();check(trips.fires[i]&&p.pit.userData.flame.visible,'light '+i)
+ campUse.click();check(!trips.fires[i],'extinguish '+i)
+}
+for(const [i,p] of postLamps.entries()){
+ x=p.a;z=p.b;campPrompt();campGlow()
+ check(!campUse.hidden&&campUse.textContent.includes('lamp')&&p.flies.visible,'night lamp '+i)
+ campUse.click();check(!p.flies.visible&&!p.light.visible,'off '+i)
+ campUse.click();check(p.light.visible&&p.flies.visible,'on '+i)
+}
+t=1200;campGlow();check(!postLamps.at(-1).flies.visible,'day insects')
+document.title='PASS daily routes, driving, stores, cooking, seated knees, campfire and sleep'
+</script>
