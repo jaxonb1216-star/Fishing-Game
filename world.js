@@ -104,7 +104,7 @@ function makeCountryside(){
   const rand=fieldSeed(i,j),group=[]
   for(let k=0;k<17;k++){
    const a=(i+rand())*20,b=(j+rand())*20
-   if(padNear(a,b,8)>0||b>459&&Math.abs(a)<142||rand()>.043+.84*clamp((bushDensity(a,b)+.25)*.61,0,1)||radiusAt(a,b)<(a< -34?1.16:1.72)||trail(a,b)||nearTrack(a,b,3.65)||Math.hypot(a,b-campZ)<13)continue
+   if(extraStops.some(([,u,v])=>(u-a)**2+(v-b)**2<115)||padNear(a,b,8)>0||b>459&&Math.abs(a)<142||rand()>.043+.84*clamp((bushDensity(a,b)+.25)*.61,0,1)||radiusAt(a,b)<(a< -34?1.16:1.72)||trail(a,b)||nearTrack(a,b,3.65)||Math.hypot(a,b-campZ)<13)continue
    const h=4+rand()*10
    group.push({x:a,z:b,y:ground(a,b),rad:.27+h*.017,h,spin:rand()*6})
   }
@@ -378,11 +378,11 @@ function reserveMap(){
  svg+='<rect x="-120" y="477" width="240" height="23" fill="#238995"/>'
  for(const route of tracks)svg+='<polyline fill="none" stroke="#835c37" stroke-linecap="round" stroke-linejoin="round" stroke-width="6" points="'+route.map(p=>p.join(',')).join(' ')+'"/>'
  svg+='<path d="M-307 -48 Q-278 -59 -257 -48 T-206 -48" stroke="#135c76" stroke-width="14" fill="none"/>'
- for(const l of lakes)svg+='<ellipse fill="#135c76" cx="'+l.cx+'" cy="'+l.cz+'" rx="'+l.rx+'" ry="'+l.rz+'"/>'
+ for(const l of visited.has(backwater.name)?[...lakes,backwater]:lakes)svg+='<ellipse fill="#135c76" cx="'+l.cx+'" cy="'+l.cz+'" rx="'+l.rx+'" ry="'+l.rz+'"/>'
  const offsets=[[-25,-80],[64,72],[0,53],[76,-25],[61,-55],[-6,64],[-65,-84],[0,-82],[0,-41]]
  destinations.forEach(([name,a,b],i)=>{
-  const A=a+offsets[i][0],B=b+offsets[i][1],color=visited.has(name)?'#15554e':'#584e39'
-  svg+='<path d="M'+a+' '+b+' L'+A+' '+B+'" stroke="#243734" stroke-width="4"/><circle cx="'+A+'" cy="'+B+'" r="29" fill="'+color+'" stroke="#f4efda" stroke-width="4"/><text x="'+A+'" y="'+(B+12)+'" text-anchor="middle" style="font-size:34px">'+(i+1)+'</text>'
+  const [dx,dz]=offsets[i]||destinations[i].slice(5),A=a+dx,B=b+dz
+  svg+='<path d="M'+a+' '+b+' L'+A+' '+B+'" stroke="#243734" stroke-width="4"/>'+stopMarker(i,A,B,30)
  })
  for(const [,a,b] of campPads)svg+='<path d="M'+a+' '+b+'l-14 25h28z" fill="#ffe08c" stroke="#613e26" stroke-width="4"/>'
  for(const [a,b,name] of [[-448,-335,'West lakes'],[94,-295,'Silver Reach'],[-112,305,'South Camp'],[362,-406,'N ↑'],[-455,452,'1 km × 1 km'],[45,467,'Breakwater Beach']]){
@@ -467,13 +467,13 @@ function westernBed(){
 function travelMenu(){
  const panel=document.createElement('div');panel.id='travelPanel'
  const title=document.createElement('p')
- title.textContent=state==='ready'?'Tap a visited place to travel. Guide points to any location.':'Quick travel · Finish fishing first'
+ title.textContent=state==='ready'?'? Secret spot · Tap a marker for directions. Select a visited place to travel.':'Quick travel · Finish fishing first'
  panel.append(title)
  for(const [index,[name,a,b,heading]] of destinations.entries()){
   const btn=document.createElement('button')
   const distance=Math.round(Math.hypot(a-x,b-z))
   const headingText=['N','NE','E','SE','S','SW','W','NW'][(8+Math.round(Math.atan2(a-x,z-b)*4/PI))%8]
-  btn.textContent=(index+1)+'  '+name
+  btn.textContent=(index+1)+'  '+stopTitle(destinations[index])
   const small=document.createElement('span')
   small.textContent=(visited.has(name)?'Travel':'Locked')+' · '+distance+' m '+headingText
   btn.append(small)
@@ -489,7 +489,7 @@ function travelMenu(){
   const row=document.createElement('div')
   const pin=document.createElement('a')
   pin.textContent='Guide';pin.href='#'
-  pin.setAttribute('aria-label','Guide me to '+name)
+  pin.setAttribute('aria-label','Guide me to '+stopTitle(destinations[index]))
   pin.onclick=ev=>{ev.preventDefault();waypoint=index;shop.close()}
   row.append(btn,pin)
   panel.append(row)
@@ -498,12 +498,12 @@ function travelMenu(){
 }
 function discoverTravel(){
  if(state!=='ready')return
- let location
- if(z>=455&&Math.abs(x)<110)location='Beach access'
- else if(atCamp())location='South Camp'
- else if(atStore())location='Tackle counter'
- else if(radiusAt(x,z)<1.25||deckAt(x,z))location=lakeFor(x,z).name
- if(location&&location!==backwater.name&&!visited.has(location)){
+ let location=extraStops.find(([,a,b])=>Math.hypot(x-a,z-b)<10)?.[0]
+ if(!location&&z>=455&&Math.abs(x)<110)location='Beach access'
+ else if(!location&&atCamp())location='South Camp'
+ else if(!location&&atStore())location='Tackle counter'
+ else if(!location&&(radiusAt(x,z)<1.25||deckAt(x,z)))location=lakeFor(x,z).name
+ if(location&&!visited.has(location)){
   visited.add(location);saveTrip()
   notice='Quick travel unlocked · '+location;until=t+2.6
  }
@@ -717,7 +717,7 @@ function finishBed(mat){
  return mat
 }
 
-// Keep the backwater separate from the public atlas and travel destinations.
+// Reveal the pond on the atlas after discovery.
 const backwater={name:'Hidden pond',maxDepth:8,cx:280,cz:54,rx:15,rz:12}
 function buildCatfish(){
  const model=new T.Group()
@@ -919,4 +919,75 @@ function finishGround(mat,field){
   `)
  }
  mat.needsUpdate=true
+}
+
+// Appended to the original stops so old route numbers remain stable.
+const extraStops=[
+ ['Ridge fire tower',-95,-230,0,'tower',-46,-33],
+ ['Drovers picnic ground',-264,291,Math.PI,'picnic',-45,38],
+ ['Ironbark water tank',295,181,Math.PI/2,'tank',53,38],
+ ['Old windpump',210,409,Math.PI/2,'mill',68,-36],
+ ['Hidden pond',280,67,0,'secret',68,-36],
+ ['Blackwood ledge',-393,-48,Math.PI/2,'secret',-49,52],
+ ['Silver shallows',158,-180,Math.PI,'secret',-70,-75]
+]
+function stopTitle(d){return d[4]==='secret'&&!visited.has(d[0])?'? Secret spot':d[0]}
+function stopMarker(i,a,b,r){
+ const d=destinations[i],locked=d[4]==='secret'&&!visited.has(d[0])
+ const text=locked?'?':i+1
+ return '<g data-stop="'+i+'" role="button" tabindex="0" aria-label="Guide to '+stopTitle(d)+'" transform="translate('+a+' '+b+')" style="cursor:pointer"><circle r="'+(r+14)+'" fill="transparent"/><circle r="'+r+'" fill="'+(locked?'#752e46':visited.has(d[0])?'#15554e':'#584e39')+'" stroke="'+(locked?'#ffd883':'#f4efda')+'" stroke-width="4"/><text y="'+r*.4+'" text-anchor="middle" style="font:bold '+r*1.23+'px system-ui;fill:#fff8de;stroke:none">'+text+'</text></g>'
+}
+function buildLandmarks(){
+ for(const [name,a,b,angle,type] of extraStops){
+  const hidden=type==='secret'
+  const u=hidden?a+3.4*cos(angle):a+7*sin(angle),v=hidden?b+3.4*sin(angle):b-7*cos(angle)
+  const y=ground(u,v)
+  const group=new T.Group();group.position.set(u,y,v);group.rotation.y=-angle;scene.add(group)
+  function plank(px,h,pz,w,l,d,c=0xab7949){
+   const m=put(box,c,px,h,pz,w,l,d,group);m.material.map=maps.plank;m.castShadow=m.receiveShadow=true;return m
+  }
+  if(hidden){
+   plank(0,.46,0,2.2,.14,.48)
+   for(const s of [-1,1])plank(s*.82,.1,0,.18,.7,.4)
+   put(tube,0x798b78,.72,.76,0,.19,.45,.19,group)
+   obstacles.push([u,v,.94]);continue
+  }
+  trailMarker(u+3*cos(angle),v+3*sin(angle),-angle,name.toUpperCase())
+  obstacles.push([u,v,1.86])
+  if(type==='picnic'){
+   for(const s of [-1,1]){
+    plank(s,.22,0,.18,1.1,1.9)
+    plank(0,.42,s,3,.13,.44)
+   }
+   plank(0,.82,0,3,.15,1.15)
+   for(const s of [-1,1])plank(0,2.85,s*.9,4,.14,2.1,0x487677).rotation.x=s*.31
+   for(const s of [-1,1])plank(s*1.65,1.2,0,.19,4,.19)
+   continue
+  }
+  const h=type==='tower'?8:4
+  for(const s of [-1,1])for(const j of [-1,1]){
+   plank(s,h/2-.5,j,.23,h+1,.23)
+   plank(0,h/2,s,.12,Math.hypot(2,h),.13).rotation.z=j*Math.atan2(2,h)
+  }
+  plank(0,h,0,3.4,.22,3.4)
+  if(type==='tank'){
+   put(tube,0x7a9b94,0,h+1.32,0,1.65,2.56,1.65,group)
+   for(let i=0;i<6;i++)put(tube,0x404e4d,0,h+.15+i*.48,0,1.69,.07,1.69,group)
+  }else if(type==='mill'){
+   plank(0,h+1.3,0,.26,2.6,.2)
+   for(let i=0;i<12;i++){
+    const r=i*PI/6
+    plank(1.19*sin(r),h+2.6+1.19*cos(r),.2,.31,2,.09,0xb87851).rotation.z=-r
+   }
+   put(tube,0x556566,0,h+2.6,.24,.38,.36,.38,group).rotation.x=PI/2
+  }else{
+   for(const s of [-1,1]){
+    plank(0,h+.52,s*1.42,3,.99,.11,0x426558)
+    for(const j of [-1,1])plank(s*1.4,h+1.2,j*1.4,.12,2.4,.12)
+   }
+   plank(0,h+2.44,0,3.85,.21,3.85,0x98452c)
+   for(let i=0;i<20;i++)plank(0,i*.39,1.17,.95,.083,.09)
+   for(const s of [-1,1])plank(.48*s,4,1.17,.12,8,.12)
+  }
+ }
 }

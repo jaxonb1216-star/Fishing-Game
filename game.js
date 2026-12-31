@@ -573,7 +573,7 @@ function showWaterSigns(){
 let stowed=false,windingIn=false,attract=0,castAt=0,fightAt=0,condition=100,lastTurn=0,wear=0
 const activeSlot=localStorage.getItem('fh27-mode')==='career'?'career':'free'
 const career=activeSlot==='career'
-const priceMode=career?'Career prices':'Free Roam prices'
+const priceMode=career?'Career':'Free Roam'
 const saveId=localStorage.getItem('fh27-profile')||''
 const slotKey=k=>k+(career?'-career':'')+(saveId?'-'+saveId:'')
 const slotInfo=JSON.parse(localStorage.getItem(slotKey('fh27-trip'))||'null')
@@ -716,12 +716,13 @@ catalog.Bait.forEach((item,i)=>item.appeal.push([1.68,.7,.8,1.12,.65,1.08,2.14,.
 const kit=JSON.parse(localStorage.getItem(slotKey('fh27-kit'))||'null')||{owned:[],selected:{Rods:0,Reels:0,Bait:0}}
 kit.selected.Line??=0;kit.selected.Rig??=0
 const equipped=k=>catalog[k][kit.selected[k]]
-if(career)for(const item of Object.values(catalog).flat()){
+for(const item of Object.values(catalog).flat()){
  const old=item.price
- item.price=kit.paid?.[item.name]??(kit.owned.includes(item.name)?old:Math.round(old*(old>=200?2.35:1.5)/5)*5)
+ item.originalPrice=old
+ item.price=Math.round(old*(old>=200?2.35:1.5)/5)*5
 }
 const owned=item=>item.price===0||kit.owned.includes(item.name)
-const balance=()=>expeditionBalance()-(trips.estate?.spent||0)+(career?250:120)+catches.reduce((sum,c)=>sum+(c.coins||0),0)-Object.values(catalog).flat().filter(owned).reduce((sum,item)=>sum+item.price,0)
+const balance=()=>expeditionBalance()-(trips.estate?.spent||0)+(career?250:120)+catches.reduce((sum,c)=>sum+(c.coins||0),0)-Object.values(catalog).flat().filter(owned).reduce((sum,item)=>sum+(kit.paid?.[item.name]??item.originalPrice),0)
 const castDistance=()=>state==='charge'?dist:min(farWater(yaw),clamp((feet+1.625)/Math.tan(Math.max(.01,-pitch)),8,equipped('Rods').range))
 const flightTime=()=>1.1-.5*power
 function refreshKit(){
@@ -992,9 +993,16 @@ function battleStep(dt){
  return state==='ready'?notice:text
 }
 
+// Cap touch rendering without dropping simulation time or accumulating RAF drift.
+let nextTabletFrame=0
+function tabletFrame(now){
+ if(now<nextTabletFrame-1.5){requestAnimationFrame(tabletFrame);return}
+ nextTabletFrame=(nextTabletFrame&&now-nextTabletFrame<16?nextTabletFrame:now)+1000/30
+ frame(now)
+}
 function frame(now){
  worldsBtn.disabled=state!=='ready'
- requestAnimationFrame(frame)
+ requestAnimationFrame(tabletRender?tabletFrame:frame)
  const elapsed=now-last
  let dt=clamp(elapsed/1000,0,.08);last=now;pollPad(dt);if((logbook.open||shop.open))return
  if(tabletRender)adaptTablet(elapsed)
@@ -1147,7 +1155,7 @@ function frame(now){
  drawNet();if(net.visible)rod.visible=line.visible=bob.visible=ring.visible=false;rain.visible=rainAmount>.04&&!houseInside(x,z)&&!inTent(x,z);if(stowed)rod.visible=line.visible=hanger.visible=false;guides.visible=reelRig.visible=rod.visible;renderer.render(scene,cam)
  if(caught&&pendingPhoto){saveCatchPhoto(pendingPhoto);pendingPhoto=null}
 }
-requestAnimationFrame(frame)
+requestAnimationFrame(tabletRender?tabletFrame:frame)
 
 const fill=new T.PointLight(0xffefda,1.65,3)
 fill.position.set(-.45,.57,-.85);cam.add(fill)
@@ -1275,6 +1283,8 @@ function movementHint(){
  return touch?'Drag to look · Hold Cast to fish':'WASD walk · Shift run · V camera · Right-drag to aim'
 }
 function spotName(){
+ const stop=extraStops.find(([,a,b])=>Math.hypot(x-a,z-b)<11)
+ if(stop&&stop[4]!=='secret')return stop[0]
  if(pierAt(x,z))return lakeFor(x,z).name+' jetty'
  const staff=clerkHere()
  if(staff)return staff.role
@@ -1941,10 +1951,10 @@ function adaptTablet(ms){
  const mean=sampleTime/sampleFrames
  sampleFrames=sampleTime=0
  const current=renderer.getPixelRatio()
- fastWindows=mean<17.3?fastWindows+1:0
+ fastWindows=mean<34.5?fastWindows+1:0
  let ratio=current
- if(mean>18.5)ratio=max(.7,current-(mean>24?.15:.075))
- else if(fastWindows>=5){ratio=min(ratioLimit,current+.075);fastWindows=0}
+ if(mean>38)ratio=max(min(ratioLimit,quality.value==='Low'?.8:1),current-.075)
+ else if(fastWindows>=3){ratio=min(ratioLimit,current+.075);fastWindows=0}
  if(Math.abs(ratio-current)>.001)renderer.setPixelRatio(ratio)
 }
 
@@ -1958,9 +1968,9 @@ let shadowDirty=true,lastShadow=-1,shadowInterval=0
 function applyQuality(name){
  let [ratio,width,shadow,interval,density]=presets[name]
  if(tabletRender){
-  width=Math.round(width*.75)
+  if(name==='Medium')ratio=1.25
+  width=Math.round(width*.85)
   interval=max(interval,.16)
-  if(name==='Medium')shadow=768
  }
  sampleFrames=sampleTime=fastWindows=0;reflectedAt=-1
  ratioLimit=min(devicePixelRatio,ratio)
@@ -1994,6 +2004,13 @@ function showMap(){
  shop.innerHTML='<button id="closeMap" style="float:right">Back</button><small>Gippsland · Lake guide</small><h2>Gippsland waters</h2><button id="mapScale">Reserve map</button><div id="chart"></div><p class="mapNote">The gold arrow shows your position. Walk east to Fernwater, then north to Silver Reach. Follow the south trail to camp.</p><div id="speciesList"></div><p class="mapNote" id="fieldInfo"></p>'
  shop.querySelector('#closeMap').onclick=()=>shop.close()
  const chart=shop.querySelector('#chart'),list=shop.querySelector('#speciesList')
+ function guideToStop(e){
+  const marker=e.target.closest('[data-stop]')
+  if(!marker)return
+  e.preventDefault();waypoint=Number(marker.dataset.stop);shop.close()
+ }
+ chart.onclick=guideToStop
+ chart.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')guideToStop(e)}
  function selectSpecies(i){
   let drawing='<svg viewBox="0 -120 620 580" aria-label="Three fishing areas joined by trails, north up"><path stroke="#d2bd8c" stroke-width="6" stroke-dasharray="8 4" d="M305 219H357 M451 99V51"/>'
   for(const l of lakes.slice(0,3)){
@@ -2008,6 +2025,7 @@ function showMap(){
    const px=mx(s.sx),pz=mz(s.sz)
    drawing+='<circle cx="'+px+'" cy="'+pz+'" r="13" fill="'+(s.index===i?'#f1ae40':'#123a44')+'" stroke="#c6f7e8"/><text text-anchor="middle" x="'+px+'" y="'+(pz+5)+'">'+(s.index+1)+'</text>'
   }
+  drawing+=stopMarker(destinations.findIndex(d=>d[0]==='Silver shallows'),mx(158)+62,mz(-180)+8,21)
   chart.innerHTML=drawing+'<path transform="translate('+mx(x)+' '+mz(z)+') rotate('+yaw*180/PI+')" d="M0 -16L10 11L0 6L-10 11Z" stroke="#1f2620" stroke-width="2" fill="#ffdc62"/></svg>'
   const profile=traits[i],l={name:[...new Set(schools.filter(s=>!s.hidden&&s.index===i).map(s=>lakeFor(s.sx,s.sz).name))].join(' / ')}
   const caught=catches.filter(c=>c.name===fish[i].name)
@@ -2039,6 +2057,7 @@ function showMap(){
   for(const s of schools.filter(s=>s.sx< -34)){
    map+='<circle cx="'+(s.sx+410)*1.92+'" cy="'+(170+(s.sz+48)*1.92)+'" r="6" fill="#adf6dd"/>'
   }
+  map+=stopMarker(destinations.findIndex(d=>d[0]==='Blackwood ledge'),33,170,20)
   if(x< -34)map+='<path transform="translate('+(x+410)*1.92+' '+(170+(z+48)*1.92)+') rotate('+yaw*180/PI+')" d="M0 -15L10 12L0 6L-10 12Z" fill="#ffd770" stroke="#243d36" stroke-width="2"/>'
   chart.innerHTML=map+'<text x="310" y="120" text-anchor="middle">Reed Creek</text></svg>'
   shop.querySelector('.mapNote').textContent='Mint dots show feeding grounds. The creek joins the two lakes. Follow the western fork on the camp trail.'
@@ -2048,7 +2067,7 @@ function showMap(){
   toggle.textContent=wide?'East lakes':'Reserve map'
   shop.querySelector('h2').textContent=wide?'Gippsland Reserve':'Gippsland waters'
   chart.classList.toggle('wide',wide)
-  shop.querySelector('.mapNote').textContent=wide?'Gold arrow = you · Triangles = camps · Brown tracks connect the numbered stops.':'Lake detail · Distances compressed. Walk 158 m east to Fernwater, then 156 m north to Silver Reach.'
+  shop.querySelector('.mapNote').textContent=wide?'Gold arrow = you · Triangles = camps · ? = secret spot. Tap a marker to guide you there.':'Lake detail · Distances compressed. Walk 158 m east to Fernwater, then 156 m north to Silver Reach.'
   list.style.display=wide?'none':''
   shop.querySelector('#fieldInfo').hidden=wide
   if(wide)chart.innerHTML=reserveMap()
@@ -2176,8 +2195,9 @@ buildDealers();dressStores();buildShopTeam();launchRamps();buildAnglers()
 const destinations=[
  ['Gumtree Bend',0,0,0],['Tackle counter',4.9,9.1,PI],['South Camp',0,178,PI],
  ['Fernwater',145,-16,PI/2],['Silver Reach',158,-164.4,0],
- ['Lake Wattle',-161,-7,0],['Blackwood Dam',-345,-12,0],['Reed Creek',-257,-40,0],['Beach access',0,465,PI]
+ ['Lake Wattle',-161,-7,0],['Blackwood Dam',-345,-12,0],['Reed Creek',-257,-40,0],['Beach access',0,465,PI],...extraStops
 ]
+buildLandmarks()
 const visited=new Set(slotInfo?.visited||[])
 for(const c of catches)if(destinations.some(d=>d[0]===c.water))visited.add(c.water)
 const updateFields=createFields(),updateAnimals=createWildlife(),wildlife=reserveWildlife();createDeer()

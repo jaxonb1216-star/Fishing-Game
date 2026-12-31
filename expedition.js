@@ -17,7 +17,7 @@ function expeditionData(saved){
  return {garage:[],photos:[],harvests:0,kit:[],bucks:0,bestRack:0,prizes:0,event:null,lastEvent:null,depth:0,meals:3,cargo:0,pitchSite:0,fedUntil:0,...saved}
 }
 function vehiclePrice(v){
- return career?[1250,4800,12500,3900,9500,440][fleet.indexOf(v)]:v.cost
+ return [1250,4800,12500,3900,9500,440][fleet.indexOf(v)]
 }
 function expeditionBalance(){
  return trips.prizes-(trips.tent?2500:0)+trips.harvests*55+trips.bucks*45-fieldKit.reduce((sum,k)=>sum+(trips.kit.includes(k.name)?k.cost:0),0)+trips.photos.length*25-fleet.reduce((sum,v)=>sum+(trips.garage.includes(v.name)?(trips.paid?.[v.name]??v.cost):0),0)
