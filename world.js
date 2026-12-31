@@ -650,6 +650,9 @@ function reserveWildlife(){
     if(!bird.visible)return
     const a=t*.045+i*.26,r=.71-i*.055
     bird.position.set(l.cx+cos(a)*l.rx*r,.012*sin(t*3+i),l.cz+sin(a)*l.rz*r)
+    const lift=ride?.v.kind==='boat'&&escapeLane(bird.position)!=null
+    bird.userData.lift=clamp((bird.userData.lift||0)+dt*(lift?8:-2),0,4)
+    bird.position.y+=bird.userData.lift
     bird.rotation.y=Math.atan2(l.rx*sin(a),-l.rz*cos(a))
    })
    roos.forEach((o,i)=>{
@@ -789,19 +792,34 @@ function cachedPatch(pool,cache,key,generate){
  })))
  if(cache.size>196)cache.delete(cache.keys().next().value)
 }
-function animalClear(a,b){
- if(ride&&Math.hypot(a-x,b-z)<2.65)return false
+function animalClear(a,b,escaping=false){
+ if(ride&&!escaping&&Math.hypot(a-x,b-z)<2.65)return false
  if(radiusAt(a,b)<1.18||inTent(a,b)||atCounter(a,b)||blockedField(a,b))return false
  if(Math.abs(a)<9&&Math.abs(b-campZ)<9)return false
  return !obstacles.some(([u,v,r])=>(u-a)**2+(v-b)**2<(r+.18)**2)
 }
+// Project into the vehicle's lane, including when it is reversing.
+function escapeLane(p){
+ if(!ride||inCoast)return null
+ const dx=p.x-x,dz=p.z-z,s=sin(ride.heading),c=cos(ride.heading)
+ const across=dx*c+dz*s,forward=(dx*s-dz*c)*(ride.velocity<0?-1:1)
+ if(Math.abs(across)>4.3||forward< -3||forward>6+Math.abs(ride.velocity)*1.1)return null
+ return PI/2-ride.heading+(across<0?PI:0)
+}
 function forage(o,desired,speed,dt,radius){
  const p=o.position,side=o.userData.turn||1
+ const escape=escapeLane(p)
+ if(escape!=null){
+  desired=escape
+  speed=max(speed,5.5+radius*2)
+ }
+ o.userData.strideSpeed=speed
  if(speed===0)return false
  for(const deviation of [0,.56,-.56,1.15,-1.15,1.72,-1.72,2.4,PI]){
   const a=desired+deviation*side,u=sin(a),v=cos(a)
   const stride=dt*speed
-  if(!animalClear(p.x+u*stride,p.z+v*stride)||!animalClear(p.x+u*(stride+radius),p.z+v*(stride+radius)))continue
+  if(escape!=null&&cos(deviation)<0)continue
+  if(!animalClear(p.x+u*stride,p.z+v*stride,escape!=null)||!animalClear(p.x+u*(stride+radius),p.z+v*(stride+radius),escape!=null))continue
   if(deviation<0)o.userData.turn=-side
   p.x+=stride*u;p.z+=stride*v
   const target=PI+a,delta=target-o.rotation.y

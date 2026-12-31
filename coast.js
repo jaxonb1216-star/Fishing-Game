@@ -21,7 +21,7 @@ function worldsMenu(){
  }
  const home=place('Gippsland Lakes',inCoast?'Resume your freshwater trip where you left it.':'Here now · Fishing, wildlife and dealerships')
  if(inCoast)option(home,'Return to lakes',returnReserve)
- const beach=place('Breakwater Beach',(inCoast?'Here now · ':'')+'Fish from the sand or your boat for bream, Australian salmon and tailor.')
+ const beach=place('Breakwater Beach',(inCoast?'Here now · ':'')+'Fish from the sand or your boat for bream, Australian salmon and tailor. Take a boat out and cast beyond 75 m offshore for pink snapper or 105 m for yellowtail kingfish.')
  const boats=fleet.filter(v=>v.kind==='boat'&&trips.garage.includes(v.name))
  if(!inCoast||ride)option(beach,inCoast?'Go ashore':'Fish from shore',()=>visitBeach(null))
  for(const v of boats)if(v!==ride?.v||!inCoast)option(beach,(!inCoast&&ride?.v===v?'Bring ':'Launch ')+v.name,()=>visitBeach(v))
@@ -211,7 +211,7 @@ function renderCoast(dt,day){
  coast.scene.fog.color.set(0xb9d9dd).multiplyScalar(day)
  rain.visible=rainAmount>.04
  u.boat.value.set(x,z,ride?.heading||0,ride?min(1,Math.abs(ride.velocity)/4):0)
- spot.textContent='Breakwater Beach · '+(ride?ride.v.name:'Sand dunes')
+ spot.textContent='Breakwater Beach · '+(ride?Math.round(-z)+' m offshore':'Sand dunes')
  coastAction.hidden=state!=='ready'||!stowed
  renderer.shadowMap.needsUpdate=t-lastShadow>shadowInterval||shadowDirty
  if(renderer.shadowMap.needsUpdate){lastShadow=t;shadowDirty=false}
@@ -272,16 +272,25 @@ function surfSchools(world){
  }
  return {groups,shoal}
 }
+function seaBiteAllowed(s,p){
+ if(s.index<10)return true
+ const limit=s.index===10?75:105
+ return ride?.v.kind==='boat'&&s.sz<=-limit&&p.z<=-limit
+}
 function positionSchools(){
  // Recycle the outer rows as the player walks. Never move a school during a cast.
  if(state!=='ready')return
- const ix=Math.round((swimPoint?.x??x)/10),iz=Math.min(-5,Math.round((swimPoint?.z??z)/10))
+ const ahead=swimPoint?0:Math.max(0,equipped('Rods').range-36)
+ const ix=Math.round((swimPoint?.x??x+ahead*sin(yaw))/10)
+ const iz=Math.min(-5,Math.round((swimPoint?.z??z-ahead*cos(yaw))/10))
  for(let a=ix-4;a<=ix+4;a++)for(let b=iz-4;b<=iz+4;b++){
   const f=coast.shoal[((a%9+9)%9)*9+(b%9+9)%9],s=f.school
   if(s.a===a&&s.b===b)continue
-  s.a=a;s.b=b;s.index=7+((a*2+b)%5+5)%5
+  s.a=a;s.b=b
   s.sx=a*10+1.7*sin(a*13+b*7)
   s.sz=b*10+2+1.6*sin(a*17+b*3)
+  const kinds=s.sz<=-105?5:s.sz<=-75?4:3
+  s.index=7+((a*3+b*7)%kinds+kinds)%kinds
   s.prey.set(s.sx,0,s.sz)
   f.position.copy(s.prey);f.interest=0;f.mode='school';f.lengthCm=fishLength(s.index)
  }

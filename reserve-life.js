@@ -12,7 +12,12 @@ function itemPicture(row,type,i,item){
    i<3?body('M6 30L94 26 78 45H21Z')+line('M16 36H82',3,'white')+(i?line('M19 31V19H10',7):line('M23 50L72 14'))+(i===2?body('M42 29V13H59L70 29Z'):''):
    body('M6 45V26H39V13H64L76 28 93 31V45Z')+line('M46 21H62L66 25',7)+wheels;break
  case 'Field':art=i?body('M26 9H54V32L79 43V53H25Z')+line('M25 52H80M42 20H54M42 26H54',4):line('M27 43L36 17H64L73 43',15)+disc(27,43,14)+disc(73,43,14)+disc(27,43,9,'#23516a')+disc(73,43,9,'#23516a');break
- case 'Rods':art=line('M8 53Q51 21 93 '+(7+i),4,c)+line('M8 53L26 40',8)+disc(34,44,8)+disc(34,44,4,'white')+line('M34 44L93 '+(7+i),1);break
+ case 'Rods':
+  if(item.offshore){
+   art=line('M8 54L38 32Q67 10 93 11',6,c)+line('M8 54L32 36',9)+disc(41,40,11,'#193342')+disc(41,40,8,'#e9ae50')+disc(41,40,4,c)+line('M41 40L54 46H59',3)+line('M41 32L65 20L93 11',1)
+   break
+  }
+  art=line('M8 53Q51 21 93 '+(7+i),4,c)+line('M8 53L26 40',8)+disc(34,44,8)+disc(34,44,4,'white')+line('M34 44L93 '+(7+i),1);break
  case 'Reels':art=line('M27 10H52L40 32M50 37L75 48H86',6)+disc(44,36,20)+disc(44,36,13,'#dae1db')+disc(44,36,8)+line('M44 36L63 21H72',4);break
  case 'Line':art=line('M31 14V50M66 14V50',8)+line('M32 32H65',30,c)+line('M32 23H65M32 29H65M32 35H65M32 41H65Q87 38 86 56',1,'#fff');break
  case 'Hat':art=body('M22 39Q28 0 65 21L73 38 92 45H16Z')+line('M24 37H73');break
@@ -37,7 +42,7 @@ function itemPicture(row,type,i,item){
 let homeFloor=0,houseModel,tankFish
 function anglerLevel(){return 1+Math.floor(Math.sqrt(catches.length))}
 function requiredLevel(item){
- const n={'Breaker 360':3,'Offshore braid':4,'Sprint 6000':5}[item.name]
+ const n={'Breaker 360':3,'Offshore braid':4,'Sprint 6000':5,'Summit Carbon 285':5,'Headland Pro 420':6,'Shelf Hunter 240':6,'Bluewater Elite 330':8}[item.name]
  return career&&!owned(item)&&anglerLevel()<n?n:0
 }
 function seasonResult(prize){
@@ -64,10 +69,10 @@ function rewardCatch(water){
  if(!career)return {}
  const day=lifeDay(),week=Math.floor(day/7),waters=new Set(catches.filter(a=>a.week===week).map(a=>a.water))
  const awards=[]
- if(catches.filter(a=>a.day===day).length===2){payout+=60;awards.push('Daily +60')}
- if(waters.size===2&&!waters.has(water)){payout+=240;awards.push('Weekly +240')}
+ if(catches.filter(a=>a.day===day).length===2){payout+=60;awards.push('Daily +$60')}
+ if(waters.size===2&&!waters.has(water)){payout+=240;awards.push('Weekly +$240')}
  const legend=feeding?.legend?.name
- if(legend){awards.push(legend+' +300');payout+=300}
+ if(legend){awards.push(legend+' +$300');payout+=300}
  trips.rep=(trips.rep||0)+1+awards.length*4
  return {day,week,legend,award:awards.join(' · ')}
 }
@@ -109,8 +114,8 @@ function careerPanel(){
  const e=trips.estate??={spent:0,stage:0}
  if(career){
   lifeText('Level '+anglerLevel()+' · '+(trips.rep||0)+' reputation · '+(anglerLevel()**2-catches.length)+' catches to level up')
-  lifeText('Daily · '+Math.min(3,catches.filter(a=>a.day===lifeDay()).length)+'/3 catches (+60)   /   Weekly · '+new Set(catches.filter(a=>a.week===Math.floor(lifeDay()/7)).map(a=>a.water)).size+'/3 waters (+240)')
-  lifeText('Season '+(1+Math.floor((trips.events||0)/4))+' · '+((trips.events||0)%4)+'/4 tournaments · 80 per prize finish at season end')
+  lifeText('Daily · '+Math.min(3,catches.filter(a=>a.day===lifeDay()).length)+'/3 catches (+$60)   /   Weekly · '+new Set(catches.filter(a=>a.week===Math.floor(lifeDay()/7)).map(a=>a.water)).size+'/3 waters (+$240)')
+  lifeText('Season '+(1+Math.floor((trips.events||0)/4))+' · '+((trips.events||0)%4)+'/4 tournaments · $80 per prize finish at season end')
   lifeText('Golden carp · Level 3 at Gumtree Bend from 6 to 8 am · '+catches.filter(a=>a.legend==='Golden carp').length+' landed')
   lifeText('Glacier trout · Level 5 at Silver Reach from 6 to 9 pm · '+catches.filter(a=>a.legend==='Glacier trout').length+' landed')
  }

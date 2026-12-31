@@ -224,7 +224,8 @@ function vehicleClear(v,a,b,heading){
   const A=a+cos(heading)*side+sin(heading)*d,B=b+sin(heading)*side-cos(heading)*d
   if(boat?(radiusAt(A,B)>.985||deckAt(A,B)):(!walkable(A,B)||deckAt(A,B)||inTent(A,B)))return false
  }
- return !fieldAnimals.some(o=>o.visible&&o.position.y<(boat?0:ground(a,b))+3.4&&Math.hypot(o.position.x-a,o.position.z-b)<2.65)
+ // Wildlife steers clear of moving vehicles. Keep spawn points clear too.
+ return ride?.v===v||!fieldAnimals.some(o=>o.visible&&o.position.y<(boat?0:ground(a,b))+3.4&&Math.hypot(o.position.x-a,o.position.z-b)<2.65)
 }
 function findParking(v){
  if(v.kind==='boat'){
@@ -424,7 +425,7 @@ function updateDeer(dt){
   const heading=flee?Math.atan2(p.x-x,p.z-z):i+sin(t*.17+i)
   const speed=flee?6.5:sin(t*.44+i)>0?1.18:0
   const walking=forage(o,heading,speed,dt,.75)
-  d.phase+=dt*speed*2.4
+  d.phase+=dt*o.userData.strideSpeed*2.4
   d.legs.forEach((leg,k)=>leg.rotation.x=walking?(k===0||k===3?1:-1)*sin(d.phase)*.51:0)
   d.head.rotation.x=walking?0:-.36+.27*cos(t*2+i)
   p.y=ground(p.x,p.z)+(walking?.045*Math.abs(sin(d.phase)):0)

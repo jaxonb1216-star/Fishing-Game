@@ -402,7 +402,7 @@ const landingPoint=(a,d)=>new V(x+sin(a)*d,.04,z-cos(a)*d)
 const previewPoint=()=>landingPoint(state==='charge'?angle:yaw,castDistance())
 const localSchools=()=>inCoast?coast.groups:schools
 const localFish=()=>inCoast?coast.shoal:swimmers
-const nearby=p=>localSchools().find(s=>Math.hypot(s.sx-p.x,s.sz-p.z)<=2.1)
+const nearby=p=>localSchools().find(s=>(!inCoast||seaBiteAllowed(s,p))&&Math.hypot(s.sx-p.x,s.sz-p.z)<=2.1)
 function trajectory(tip,end,u){
  const point=tip.clone().lerp(end,u)
  point.y+=sin(u*PI)*4
@@ -461,7 +461,7 @@ function feed(dt,hour){
   }else if(f.i===1&&s.index!==0&&cycle<8){
    goal.copy(s.prey);speed=trait.speed*1.5;f.mode='hunt'
   }
-  if(lure&&(inCoast||sameWater(s.sx,s.sz,lure.x,lure.z))&&(f.i===0||attract>.3&&f.i===1)&&(!castSchool||s===castSchool||attract>.12)&&p.distanceTo(lure)<(attract>.1?16:12)){
+  if(lure&&(inCoast?seaBiteAllowed(s,lure):sameWater(s.sx,s.sz,lure.x,lure.z))&&(f.i===0||attract>.3&&f.i===1)&&(!castSchool||s===castSchool||attract>.12)&&p.distanceTo(lure)<(attract>.1?16:12)){
    const habitat=depthAt(lure.x,lure.z)
    const preference=trait.depth
    const fishingDepth=baitDepth(lure.x,lure.z)
@@ -535,7 +535,7 @@ function drawNet(){
 
 function showWaterSigns(){
  for(const {sx,sz,shadows,ripples,bubbles} of localSchools()){
-  const visible=(sx-x)**2+(sz-z)**2<55**2
+  const visible=(sx-x)**2+(sz-z)**2<(inCoast?65:55)**2
   if(ripples[0].visible!==visible)for(const o of [...ripples,...bubbles,...shadows])o.visible=visible
   if(!visible)continue
 
@@ -568,7 +568,7 @@ function showWaterSigns(){
  landing.classList.toggle('hot',hot)
  landing.style.left=clamp((p.x+1)*50,12,88)+'%'
  landing.style.top=clamp((1-p.y)*50,19,86)+'%'
- rangeText.textContent=(p.y>1?'↑ ':p.y< -1?'↓ ':'')+(hot?'Fish nearby · ':'')+Math.round(castDistance())+' m · '+depthAt(end.x,end.z).toFixed(1)+' m deep'
+ rangeText.textContent=(p.y>1?'↑ ':p.y< -1?'↓ ':'')+(hot?(inCoast?fish[nearby(end).index].name:'Fish nearby')+' · ':'')+Math.round(castDistance())+' m · '+depthAt(end.x,end.z).toFixed(1)+' m deep'
 }
 let stowed=false,windingIn=false,attract=0,castAt=0,fightAt=0,condition=100,lastTurn=0,wear=0
 const activeSlot=localStorage.getItem('fh27-mode')==='career'?'career':'free'
@@ -644,6 +644,10 @@ function press(){
  else if(state==='wait')slowReel()
  else if(state==='cast')retrieveCast()
 }
+function biteDelay(target,distance){
+ const usual=target?1.1+R()*1.4:2+R()*3+distance*.06
+ return usual+(R()<.32?3+R()*4:0)
+}
 function release(){
  reel=false
  if(state==='charge'&&shop.open){reset('Cast cancelled');return}
@@ -653,7 +657,7 @@ function release(){
  power=clamp((t-start-.18)/1.25,0,1)
  dist=castResult()
  castSchool=nearby(landingPoint(angle,dist));castTip=hanger.position.clone()
- stats.casts++;nibble=R()<.46?1:0;feeding=null;wait=castSchool?1.1+R()*1.4:2+R()*3+dist*.06
+ stats.casts++;nibble=R()<.46?1:0;feeding=null;wait=biteDelay(castSchool,dist)
  change('cast')
  }}
 act.onpointerdown=e=>{act.setPointerCapture(e.pointerId);press()}
@@ -669,7 +673,11 @@ const catalog={
  {name:'Reach 300',price:295,range:39,flex:.84,color:0x285784,desc:'39 m · Reach distant schools across the lake'},
  {name:'Estuary 270',price:380,range:34,flex:.69,color:0x408f8a,desc:'34 m · Forgiving tip for heavy fish'},
  {name:'Breaker 360',price:645,range:48,flex:.93,color:0xa49d72,desc:'48 m · Long surf casts with a stiff blank'},
- {name:'Alpine 225',price:495,range:27,flex:.57,color:0x795f95,desc:'27 m · Extra soft action on short runs'}
+ {name:'Alpine 225',price:495,range:27,flex:.57,color:0x795f95,desc:'27 m · Extra soft action on short runs'},
+ {name:'Summit Carbon 285',price:950,range:44,flex:.49,color:0x427958,desc:'44 m · Progressive carbon blank cushions sudden runs'},
+ {name:'Headland Pro 420',price:1400,range:60,flex:.67,color:0xd4843b,desc:'60 m · Extra reach from open banks and surf beaches'},
+ {name:'Shelf Hunter 240',price:1850,range:46,flex:.54,color:0x216e98,offshore:true,desc:'46 m · Deep sea · Reinforced guides give extra time to release tension at sea'},
+ {name:'Bluewater Elite 330',price:2850,range:60,flex:.42,color:0x463f87,offshore:true,desc:'60 m · Deep sea · Maximum shock absorption and faster offshore retrieval'}
  ],
  Reels:[
  {name:'Drift 1000',price:0,speed:1,color:0xe2b158,desc:'Standard retrieve speed'},
@@ -772,7 +780,7 @@ function openShop(category='Rods',receipt){
   const row=el(shop,'div','','item'),info=el(row,'div',item.name)
   itemPicture(row,category,i,item);el(info,'p',item.desc+' · '+currency(item.price))
   const current=kit.selected[category]===i,short=item.price-balance()
-  const action=el(row,'button',current?'Equipped':owned(item)?'Equip':short>0?'Need '+short+' more':'Buy · '+currency(item.price),current?'active':'')
+  const action=el(row,'button',current?'Equipped':owned(item)?'Equip':short>0?'Need '+currency(short)+' more':'Buy · '+currency(item.price),current?'active':'')
   const level=requiredLevel(item)
   if(level){action.textContent='Level '+level;action.disabled=true;return}
   action.disabled=current||(!owned(item)&&short>0)
@@ -915,7 +923,7 @@ let battle=null
 function beginBattle(){
  battle={bearing:angle,side:R()<.5?-1:1,mode:'',time:0,duration:0,lastPush:false,
   pull:0,lateral:0,slip:0,depth:baitDepth(bob.position.x,bob.position.z),
-  loose:0,shake:0,phase:R()*PI*2,heading:chaseDirection,spoolAngle:0}
+  overload:0,loose:0,shake:0,phase:R()*PI*2,heading:chaseDirection,spoolAngle:0}
 }
 function chooseBurst(b){
  const first=!b.mode,close=dist<netRange+2.2
@@ -959,11 +967,12 @@ function battleStep(dt){
  const depth=max(.16,depthAt(here.x,here.z)-.25)
  const aimDepth=min(depth,.19+energy*profile.depth*(dive?1.5:resting?.23:.58))
  b.depth=clamp(b.depth+(aimDepth-b.depth)*(1-Math.exp(-dt*1.7)),.14,depth)
- const load=max(0,b.pull+.28*b.shake)*equipped('Rods').flex/strength
+ const blank=equipped('Rods'),bluewater=inCoast&&blank.offshore
+ const load=max(0,b.pull+.28*b.shake)*blank.flex/strength
  const dragLimit=.16+d*.97
  const fishLoad=load*(dive?1.12:1)
  const payout=max(0,b.pull*(turn?.52:1)-d*1.12)*2.55
- const wind=reel?(1.65+3.3*d)*equipped('Reels').speed*clamp(1-.55*b.pull,.14,1):0
+ const wind=reel?(1.65+3.3*d)*(bluewater&&blank.range===60?1.2:1)*equipped('Reels').speed*clamp(1-.55*b.pull,.14,1):0
  const speed=payout-wind*.83
  const before=dist
  dist=clamp(dist+dt*speed,netRange,max(netRange,farWater(angle)))
@@ -971,20 +980,23 @@ function battleStep(dt){
  b.spoolAngle+=b.slip*dt*18
  const target=min(fishLoad*.74,dragLimit)+.18*fishLoad*d
  // Line stretch absorbs the first shock. Continued winding against the drag loads the rod.
- tension=clamp(tension+dt*((target-tension)*2.25+(reel?.73+d*.79:0)+.48*b.shake),0,1)
- wear=(timber?5:0)+max(0,tension-.75)*10
+ tension=clamp(tension+dt*((target-tension)*2.25+(reel?.6+d*.71:0)+.48*b.shake),0,1)
+ // Brief spikes load the rod. Releasing the reel lets the drag pay out.
+ if(!reel&&tension>.9)tension=max(.9,tension-dt*.85)
+ b.overload=tension>=.995&&reel?b.overload+dt:max(0,b.overload-2*dt)
+ wear=(timber?4:0)+max(0,tension-.75)*7
  condition=max(0,condition-dt*wear/strength)
  const fatigue=(.023+.086*tension+.043*b.pull)/size
  energy=clamp(energy+dt*(resting&&tension<.18?.044:-fatigue),.035,1)
  b.loose=tension<.1&&!reel?b.loose+dt:max(0,b.loose-dt*2)
  const course=Math.atan2(-sin(angle)*speed-cos(angle)*b.lateral,cos(angle)*speed-sin(angle)*b.lateral)
  if(Math.abs(speed)+Math.abs(b.lateral)>.18)b.heading+=Math.atan2(sin(course-b.heading),cos(course-b.heading))*(1-Math.exp(-dt*4))
- const cue=tension>.79?'Ease off!':b.loose>.48?'Slack! Reel now':timber?'Timber · Steer away':
+ const cue=b.overload>0?'Release now!':tension>.79?'Ease off!':b.loose>.48?'Slack! Reel now':timber?'Timber · Steer away':
   b.slip>.24?'Taking line':resting?'Tiring · Reel in':b.mode
  const text=cue+' · '+dist.toFixed(1)+' m · '+Math.round(tension*100)+'% tension'
  stamina.value=energy;bar.hidden=false;bar.value=tension
  bar.style.accentColor=tension>.75?'#ff6345':tension<.15?'#ffce68':'#76e4b8'
- if(tension>=1||condition<=0)reset(condition<=0?'Line worn through · Avoid timber':'Line snapped · Ease off during runs')
+ if(b.overload>=.68+.16*strength+(bluewater?.55:0)||condition<=0)reset(condition<=0?'Line worn through · Avoid timber':'Line snapped · Ease off during runs')
  else if(b.loose>2.6)reset('Fish shook the hook · Keep the line tight')
  else if(dist<=netRange+.001){
   if(energy>.25&&!b.lastPush){b.duration=0;dist=netRange+.08}
@@ -1843,7 +1855,7 @@ function openJournal(index){
   const entries=catches.filter(entry=>entry.name===c.name)
   const best=Math.max(...entries.map(e=>e.kg))
   el(right,'p',c.date+' · '+(c.location||'Gumtree Bend'))
-  el(right,'p',c.cm+' cm   /   '+c.kg+' kg'+(c.coins?'   /   +'+c.coins+' coins':''))
+  el(right,'p',c.cm+' cm   /   '+c.kg+' kg'+(c.coins?'   /   +'+currency(c.coins):''))
   if(c.bait)el(right,'p','Bait — '+c.bait)
   if(c.rod)el(right,'p',c.rod+' · '+c.reel)
   if(c.rig)el(right,'p',c.rig+' · '+c.line)
@@ -2097,7 +2109,7 @@ function trailMarker(px,pz,heading,label,height=1.51){
 }
 trailMarker(20.25,-19.1,-PI/2,'FERNWATER')
 trailMarker(143.8,-12.8,PI/2,'GUMTREE BEND')
-function currency(n){return career?'A$'+n:n+' coins'}
+function currency(n){return '$'+n.toLocaleString('en-AU')}
 function rarityOf(size,p){
  if(p===traits[3]&&size>=53)return 'Trophy'
  const [lo,hi]=p.length,ratio=(size-lo)/(hi-lo)
@@ -2228,10 +2240,10 @@ function openTrip(){
  shop.innerHTML='<button id="backTrip" style="float:right">Back</button><small>GIPPSLAND  /  TRIP</small><h2></h2><p></p><button id="saveNow">Save trip</button> <button id="swapTrip"></button><h3>South Camp</h3><button id="restTrip">Rest until dawn</button><p id="campInfo"></p><label><input type="checkbox" id="tipsTrip"> Fishing tips</label><label>Sound effects <input type="range" min="0" max="100" id="fxTrip"></label><p>WASD to walk · Shift to run · Right drag to look · V for camera · H to stow · M for map</p>'
  const find=id=>shop.querySelector(id)
  find('h2').textContent=(career?'Career':'Free Roam')+' · '+currency(balance())
- find('p').textContent=(career?(catches.length?'New species earn A$50 extra.':'Land your first fish for an A$100 bonus.'):'Explore all five lakes.')+' Each mode has its own autosave.'
+ find('p').textContent=(career?(catches.length?'New species earn $50 extra.':'Land your first fish for a $100 bonus.'):'Explore all five lakes.')+' Each mode has its own autosave.'
  if(career){
   const waters=lakes.filter(l=>!catches.some(c=>c.water===l.name))
-  find('p').textContent+=waters.length>lakes.length-3?' Land a fish in any three lakes for A$150. Unvisited · '+waters.map(l=>l.name).join(', '):' Three lakes complete!'
+  find('p').textContent+=waters.length>lakes.length-3?' Land a fish in any three lakes for $150. Unvisited · '+waters.map(l=>l.name).join(', '):' Three lakes complete!'
  }
  find('#backTrip').onclick=()=>shop.close()
  const garage=document.createElement('button');garage.id='garageBtn';garage.textContent='Garage · Shops · Wildlife'
@@ -2320,7 +2332,7 @@ function journalPages(el,index){
  page('Species',body=>{
   fish.forEach((f,i)=>{
    const list=catches.map((c,j)=>({...c,j})).filter(c=>c.name===f.name)
-   const b=el(body,'button',f.name+' · '+(i>=7?'Ocean':'Freshwater')+' · '+(list.length?list.length+' caught':'Undiscovered'))
+   const b=el(body,'button',f.name+' · '+(i===11?'Boat · 105 m offshore':i===10?'Boat · 75 m offshore':i>=7?'Ocean':'Freshwater')+' · '+(list.length?list.length+' caught':'Undiscovered'))
    b.disabled=!list.length
    b.onclick=()=>{
     body.replaceChildren();el(body,'h2',f.name)
