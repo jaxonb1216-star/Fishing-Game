@@ -21,12 +21,12 @@ Park a vehicle and walk back to it. Press E or tap Enter to board. To bring a pa
 Press Escape or tap Menu with your line in. Set your player name here. Use Map for visited stops and directions, Outdoors for dealerships, Garage and wildlife, and Trip for saves, settings and camping. Select Beach to visit the coast or return to the lakes.
 
 - **Fishing jobs** pay 120–210 extra for a mixed bag, visiting different waters, sea fishing or trophy catches. Accept one at a time. The last qualifying catch pays the bonus. Jobs can be repeated. Canceling clears progress.
-- **Career** prices are A$650 for the kayak, A$2,250 for the tinny, A$5,900 for the tournament boat, A$1,850 for the ute, A$4,700 for the 4WD and A$180 for the bike. Older purchases keep their previous cost. Free Roam retains the original prices.
+- **Career** prices are A$1,250 for the kayak, A$4,800 for the tinny, A$12,500 for the tournament boat, A$3,900 for the ute, A$9,500 for the 4WD and A$440 for the bike. Older purchases keep their previous cost. Free Roam retains the original prices.
 - **Tackle** includes Workshop for rod, reel, eyelets, line and float finishes. Outfits changes hats, jackets and boots. Appearance changes are included. Upgrade performance separately in the gear tabs.
 - **Journal** groups catches by species. Select a caught species, then a catch to read its notes. Hunting records deer and wildlife photos. Stats shows in-game day, fishing time, casts, catch count, weight and kilometers by travel type. New counters start with this release.
 - **Camp** beside a fire ring, press E or tap its prompt to light or extinguish it. Cooking lights the fire. Approach either bed, look down and press E to sleep until 07:00 outside competitions. At a pitched tent, open Trip to buy a permanent 2,500 upgrade and change roof profile, pattern and color.
 - **Backpack** opens with I or from Menu. Choose equipment or toggle the light. L switches the flashlight directly.
-- **Swimming** starts near a school or offshore at the reef. Press U or Swim with the line in. Use WASD or the stick and aim up or down to change depth. Surface returns to your original spot. With a freshwater cast out U follows your bait instead.
+- **Swimming** starts near a school or offshore at the reef. Stow the rod at the shore and tap Swim, or press U. Use WASD or the stick and aim up or down to change depth. Surface returns to your original spot. With a freshwater cast out U follows your bait instead.
 - **Controller** uses standard gamepad mapping. Left stick moves, right stick looks, A handles casting, reeling and selection, B swims or goes back, X stows, Y switches view, LB opens the backpack and RB switches the light. Start opens Menu. Use the D-pad to cycle buttons. Text entry and some settings require touch or keyboard.
 
 ## Shop staff
@@ -118,3 +118,13 @@ After testing and pushing main, run node publish.cjs to update the gh-pages bran
 The cast marker shows range and water depth. Shallow water reveals the shared lake bed. Open the weather panel to adjust graphics from Low to Ultra. Touch devices default to Medium.
 
 Press M or tap Map to see your position, the trail and the six species. Walk east from East Bank to Fernwater for Australian bass, golden perch and brown trout. Select a species on the map for its in-game bait, habitat and feeding hours.
+
+## Save slots and progression
+
+Continue resumes the selected game. Enter a save name and choose New Career or New Free Roam for a separate profile. Menu → Save slots switches profiles. Each profile keeps separate progress for the two modes.
+
+Open Menu → Career & home to see your level and goals. In Career, catch three fish in one game day for A$60 and fish three different waters in a game week for A$240. Four tournaments make a season. Each win adds A$80 at season end. A level 3 angler can find Golden carp at Gumtree Bend from 6–8 am. At level 5 look for Glacier trout at Silver Reach from 6–9 pm. Each can be landed once per game day.
+
+The plot is east of South Camp. Buy the plot and build the cabin, then choose furniture, a display for your longest catch or an aquarium for a freshwater species in your journal. The house extension opens garage access. Walk up to the bed to sleep until morning.
+
+Look for new jetties at Fernwater, Silver Reach, Lake Wattle, Blackwood Dam and the hidden pond. Use the campsite triangles on the reserve map to find clearings. Pitching moves your portable tent.

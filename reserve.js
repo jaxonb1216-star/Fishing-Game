@@ -71,7 +71,7 @@ function updateContest(dt){
  scoreBtn.textContent=eventTime(e)+' · #'+rank
  if(!e.left){
   const prize=e.scores[0]&&rank===1?100:0
-  trips.prizes+=prize
+  seasonResult(prize);trips.prizes+=prize
   trips.lastEvent={type:e.type,scores:e.scores,prize}
   trips.event=null;scoreBtn.hidden=true
   refreshKit();saveTrip()
@@ -244,7 +244,7 @@ function powerDisplay(){
 }
 
 
-const campPads=[['South Camp',0,184],['Wattle Grove',-157,12],['Dune Camp',-13,450]]
+const campPads=[['South Camp',0,184],['Wattle Grove',-157,12],['Dune Camp',-13,450],['Fernwater Hollow',137,-8],['Silver Pines',169,-156],['Blackwood Bank',-357,-3],['Pond Clearing',291,75]]
 const campModels=[]
 function padNear(a,b,r=9){
  return campPads.findIndex(([,A,B])=>Math.hypot(a-A,b-B)<r)
@@ -256,7 +256,7 @@ function campPanel(){
  const index=padNear(x,z),here=index>=0&&!ride,ready=here&&(index===0||index===trips.pitchSite)
  const title=shop.querySelector('h3'),info=shop.querySelector('#campInfo')
  title.textContent=index<0?'Camping':campPads[index][0]
- info.textContent=ride?'Park before setting up.':index<0?'Visit South Camp or pitch at Wattle Grove and Dune Camp. Use Map for directions.':ready?'Tent ready · '+trips.meals+' meals packed':'Clearing · Pitch your tent beside the marker.'
+ info.textContent=ride?'Park before setting up.':index<0?'Look for campsite triangles on the reserve map.':ready?'Tent ready · '+trips.meals+' meals packed':'Clearing · Pitch your tent beside the marker.'
  const actions=document.createElement('div')
  actions.className='choiceRow';info.after(actions)
  function button(label,fn){
@@ -325,6 +325,7 @@ function dressStores(){
   [-6,16,6,3.1,'BEND MARINE','KAYAKS   /   TINNIES   /   BOATS'],
   [6,16,6,3.1,'RIDGE MOTORS','UTES   /   4WD   /   TOURING'],
   [-9,26,6,3.15,'GUMTREE FIELD','OPTICS   /   HUNTING   /   BOOTS']]){
+  const finish=stageStore(w===4?0:b===26?3:a<0?1:2)
   const floor=ground(a,b),front=b-(w===4?1.24:2.5)
   badge(a,floor+h+.04,front-.14,name,sub)
   detail(a,floor+h,front,w,.37,.22,0x865637,true)
@@ -351,8 +352,9 @@ function dressStores(){
     }
    }
   }
+  finish()
  }
- const y=ground(5,10.5)
+ const finishTackle=stageStore(0),y=ground(5,10.5)
  for(const level of [1.31,1.69,2.04]){
   detail(5,y+level,10.95,3.5,.04,.34,0xad7749,true)
   for(let j=-5;j<=5;j++){
@@ -364,6 +366,7 @@ function dressStores(){
   put(trunk,0x2c3836,6.23+i*.1,y+1.22,9.65,.029,2.28,.03)
   put(tube,0xc29a52,6.23+i*.1,y+.57+i*.09,9.57,.083,.069,.083).rotation.z=PI/2
  }
+ finishTackle()
 }
 
 function drawBreach(){
@@ -395,7 +398,7 @@ function sellCatch(){
  refreshKit();reset('Catch sold · +'+currency(price))
 }
 function launchRamps(){
- for(const [a,b,heading] of [[145,-16,PI/2],[-161,-7,0],[-345,-12,0]]){
+ for(const [a,b,heading] of [[145,-12,PI/2],[-157,-7,0],[-341,-12,0]]){
   for(let n=0;n<16;n++){
    const A=a+sin(heading)*(n*.35-3),B=b-cos(heading)*(n*.35-3)
    const h=ground(A,B)
@@ -462,7 +465,7 @@ const shopTeam=[
 ]
 function buildShopTeam(){
  for(const [i,p] of shopTeam.entries()){
-  const g=p.model=new T.Group(),head=p.head=new T.Group()
+  const finish=stageStore(i),g=p.model=new T.Group(),head=p.head=new T.Group()
   scene.add(g);g.add(head)
   g.name=p.name+' · '+p.role
   const h=p.floor=ground(i===0?5:i===3?-9:Math.sign(p.a)*6,i===0?10.5:i===3?26:16)+p.y
@@ -510,6 +513,7 @@ function buildShopTeam(){
   const padZ=p.b-(i===3?.67:.49)
   put(box,0x283837,p.a-.4,top+.12,padZ,.23,.235,.07).rotation.x=-.32
   put(box,0xefe5c6,p.a+.19,top+.016,padZ,.28,.025,.19)
+  finish();p.a=g.position.x;p.b=g.position.z;p.floor=g.position.y
   p.waveUntil=0;p.near=false
  }
 }

@@ -1,0 +1,335 @@
+'use strict'
+function itemPicture(row,type,i,item){
+ const c=typeof item.color==='number'?'#'+item.color.toString(16).padStart(6,'0'):['#ea8653','#71c5b6','#edbf55','#a0b7db'][i%4]
+ const line=(d,w=3,color='#203941')=>'<path d="'+d+'" stroke="'+color+'" stroke-width="'+w+'" fill="none"/>'
+ const disc=(x,y,r,f=c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+f+'"/>'
+ const body=d=>'<path d="'+d+'" fill="'+c+'"/>'
+ const wheels=disc(23,46,10,'#23353a')+disc(75,46,10,'#23353a')+disc(23,46,4,'#bed1cd')+disc(75,46,4,'#bed1cd')
+ let art
+ switch(type){
+ case 'Garage':
+  art=i===5?wheels+line('M23 46L39 23 48 46H23M48 46L67 23H39M75 46L64 14H72M32 21H43',4,c):
+   i<3?body('M6 30L94 26 78 45H21Z')+line('M16 36H82',3,'white')+(i?line('M19 31V19H10',7):line('M23 50L72 14'))+(i===2?body('M42 29V13H59L70 29Z'):''):
+   body('M6 45V26H39V13H64L76 28 93 31V45Z')+line('M46 21H62L66 25',7)+wheels;break
+ case 'Field':art=i?body('M26 9H54V32L79 43V53H25Z')+line('M25 52H80M42 20H54M42 26H54',4):line('M27 43L36 17H64L73 43',15)+disc(27,43,14)+disc(73,43,14)+disc(27,43,9,'#23516a')+disc(73,43,9,'#23516a');break
+ case 'Rods':art=line('M8 53Q51 21 93 '+(7+i),4,c)+line('M8 53L26 40',8)+disc(34,44,8)+disc(34,44,4,'white')+line('M34 44L93 '+(7+i),1);break
+ case 'Reels':art=line('M27 10H52L40 32M50 37L75 48H86',6)+disc(44,36,20)+disc(44,36,13,'#dae1db')+disc(44,36,8)+line('M44 36L63 21H72',4);break
+ case 'Line':art=line('M31 14V50M66 14V50',8)+line('M32 32H65',30,c)+line('M32 23H65M32 29H65M32 35H65M32 41H65Q87 38 86 56',1,'#fff');break
+ case 'Hat':art=body('M22 39Q28 0 65 21L73 38 92 45H16Z')+line('M24 37H73');break
+ case 'Jacket':art=body('M20 15L40 7 50 18 60 7 80 15 91 46 74 49 69 32V56H31V32L26 49 9 46Z')+line('M50 18V56M33 35H45M55 35H67');break
+ case 'Rig':art=line('M49 4V44Q50 62 63 48V43')+disc(49,20,7+i)+line('M42 21H56',4,'white');break
+ default:art=[
+ line('M14 42C23 4 40 60 52 31S76 9 86 34',9,'#bd6151'),
+ line('M15 49L74 9M15 49Q5 32 19 35')+disc(56,31,12),
+ disc(38,30,12)+disc(58,24,11)+disc(54,42,10),
+ body('M12 32Q32 8 71 30L89 17V48L71 35Q32 53 12 32Z')+disc(26,29,3,'black'),
+ line('M28 25Q53 9 68 29L57 44H31Z',16,'#bd8644')+line('M31 27L53 23 62 31 47 41H33Z',10,'#fff3cc'),
+ line('M19 31Q44 15 70 37L83 29',11,c)+disc(81,36,8),
+ line('M30 28L15 13M30 38L15 52M35 20L60 47M35 46L60 20',5,c)+line('M29 31H73',15,c),
+ disc(37,25,14)+disc(63,25,14)+line('M50 17V46',13),
+ line('M22 29Q55 9 68 35T50 48',11,'#f5ca81'),
+ line('M18 47L75 11')+line('M34 37L62 20',19,'#b46736')
+ ][i]||disc(50,32,18)
+ }
+ row.classList.add('product')
+ row.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 100 64" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="50" cy="55" rx="36" ry="4" fill="#17333222"/>'+art+'</svg>')
+}
+let homeFloor=0,houseModel,tankFish
+function anglerLevel(){return 1+Math.floor(Math.sqrt(catches.length))}
+function requiredLevel(item){
+ const n={'Breaker 360':3,'Offshore braid':4,'Sprint 6000':5}[item.name]
+ return career&&!owned(item)&&anglerLevel()<n?n:0
+}
+function seasonResult(prize){
+ if(!career)return
+ trips.events=(trips.events||0)+1
+ if(prize>0)trips.podiums=(trips.podiums||0)+1
+ if(trips.events%4===0){
+  trips.seasonBonus=(trips.podiums||0)*80
+  trips.prizes+=trips.seasonBonus;trips.podiums=0
+ }
+}
+function lifeDay(){return Math.floor((t+2100)/7200)}
+function legendAt(school){
+ if(!career)return
+ const lake=lakeFor(school.sx,school.sz),hour=(7+t/300)%24
+ let rare
+ if(anglerLevel()>=3&&school.index===0&&lake===lakes[0]&&hour>=6&&hour<8)
+  rare={name:'Golden carp',color:0xffab24,length:114}
+ if(anglerLevel()>=5&&school.index===1&&lake===lakes[2]&&hour>=18&&hour<21)
+  rare={name:'Glacier trout',color:0x49bdea,length:92}
+ if(rare&&!catches.some(c=>c.legend===rare.name&&c.day===lifeDay()))return rare
+}
+function rewardCatch(water){
+ if(!career)return {}
+ const day=lifeDay(),week=Math.floor(day/7),waters=new Set(catches.filter(a=>a.week===week).map(a=>a.water))
+ const awards=[]
+ if(catches.filter(a=>a.day===day).length===2){payout+=60;awards.push('Daily +60')}
+ if(waters.size===2&&!waters.has(water)){payout+=240;awards.push('Weekly +240')}
+ const legend=feeding?.legend?.name
+ if(legend){awards.push(legend+' +300');payout+=300}
+ trips.rep=(trips.rep||0)+1+awards.length*4
+ return {day,week,legend,award:awards.join(' · ')}
+}
+function lifePanel(title,image){
+ shop.className='life'
+ shop.innerHTML='<button style="float:right">Back</button><small>FISH HUNT / 2027</small><h2></h2>'
+ shop.querySelector('button').onclick=()=>shop.close()
+ shop.querySelector('h2').textContent=title
+ menuImage(shop,image)
+ if(!shop.open)shop.showModal()
+}
+function lifeText(s){
+ const p=document.createElement('p');p.textContent=s;shop.append(p)
+}
+function startScreen(launch=false){
+ lifePanel(launch?'Fish Hunt 2027':'Save slots','camp')
+ if(launch)shop.firstElementChild.hidden=true
+ const profiles=JSON.parse(localStorage.getItem('fh27-profiles')||'[]')
+ function play(id,mode){
+  saveTrip();localStorage.setItem('fh27-profile',id);localStorage.setItem('fh27-mode',mode);location.reload()
+ }
+ const active=profiles.find(p=>p.id===saveId)
+ menuButton(shop,'Continue · '+(active?.name||'Original')+' / '+activeSlot,()=>shop.close()).id='continueGame'
+ for(const p of [{name:'Original',id:'',mode:activeSlot},...profiles]){
+  if(p.id!==saveId)menuButton(shop,p.name+' / '+p.mode,()=>play(p.id,p.mode))
+ }
+ lifeText('Start a separate game')
+ const name=document.createElement('input');name.placeholder='Save name';name.maxLength=24;shop.append(name)
+ for(const mode of ['career','free'])menuButton(shop,'New '+(mode==='free'?'Free Roam':'Career'),()=>{
+  if(!name.value.trim())name.value='Angler '+(profiles.length+1)
+  const id=Date.now().toString(36)
+  profiles.push({id,name:name.value.trim(),mode})
+  localStorage.setItem('fh27-profiles',JSON.stringify(profiles));play(id,mode)
+ })
+}
+let homeStage=0
+function careerPanel(){
+ lifePanel('South Camp · '+currency(balance()),'trees')
+ const e=trips.estate??={spent:0,stage:0}
+ if(career){
+  lifeText('Level '+anglerLevel()+' · '+(trips.rep||0)+' reputation · '+(anglerLevel()**2-catches.length)+' catches to level up')
+  lifeText('Daily · '+Math.min(3,catches.filter(a=>a.day===lifeDay()).length)+'/3 catches (+60)   /   Weekly · '+new Set(catches.filter(a=>a.week===Math.floor(lifeDay()/7)).map(a=>a.water)).size+'/3 waters (+240)')
+  lifeText('Season '+(1+Math.floor((trips.events||0)/4))+' · '+((trips.events||0)%4)+'/4 tournaments · 80 per prize finish at season end')
+  lifeText('Golden carp · Level 3 at Gumtree Bend from 6 to 8 am · '+catches.filter(a=>a.legend==='Golden carp').length+' landed')
+  lifeText('Glacier trout · Level 5 at Silver Reach from 6 to 9 pm · '+catches.filter(a=>a.legend==='Glacier trout').length+' landed')
+ }
+ lifeText(['Vacant plot east of South Camp','Your land','Timber cabin','Lake house'][e.stage])
+ function buy(text,cost,fn){
+  menuButton(shop,text+' · '+currency(cost),()=>{
+   if(balance()<cost)return
+   e.spent+=cost;fn();buildHome();saveTrip();refreshKit();careerPanel()
+  }).disabled=balance()<cost
+ }
+ if(e.stage<3)buy(['Buy land','Build cabin','Extend to house'][e.stage],[900,3200,6200][e.stage],()=>e.stage++)
+ if(e.stage<2)return
+ if(!e.table)buy('Table and benches',260,()=>e.table=true)
+ if(!e.tank)buy('Freshwater aquarium',480,()=>e.tank=true)
+ if(!e.wall)buy('Record display',320,()=>e.wall=true)
+ if(e.tank){
+  lifeText('Choose a freshwater species from your journal')
+  fish.slice(0,7).forEach((f,i)=>{
+   if(catches.some(a=>a.name===f.name))menuButton(shop,(e.species===i?'✓ ':'')+f.name,()=>{e.species=i;buildHome();saveTrip();careerPanel()})
+  })
+ }
+ if(e.stage===3)menuButton(shop,'Open garage',()=>openOutdoors('garage'))
+}
+function houseInside(a,b){return homeStage>=2&&!inCoast&&Math.abs(a-8)<3&&Math.abs(b-185)<3}
+function houseBlocked(a,b){
+ if(homeStage<2)return false
+ const u=Math.abs(a-8)
+ return u<3.2&&b>181.8&&b<188.2&&(u>2.78||b>187.8||b<182.2&&u>.8)
+}
+function buildHome(){
+ if(houseModel){
+  scene.remove(houseModel)
+  houseModel.traverse(o=>{if(o.userData.home)o.material.dispose()})
+ }
+ const e=trips.estate||{}
+ homeStage=e.stage||0
+ houseModel=new T.Group();scene.add(houseModel);tankFish=null
+ homeFloor=bankHeight(8,185)+.25
+ houseModel.position.set(8,homeFloor,185)
+ function wood(a,b,d,w,h,l,c=0xb7966a){
+  const m=put(box,new T.MeshStandardMaterial({map:maps.plank,color:c}),a,b,d,w,h,l,houseModel)
+  m.castShadow=m.receiveShadow=m.userData.home=true;return m
+ }
+ wood(-2,-.2,-3.6,.11,2.5,.11);wood(-2,.9,-3.6,1,.45,.1,homeStage?0x608475:0xdbac57)
+ if(homeStage<2)return
+ wood(0,-.35,0,6,.7,6);wood(0,1.5,3,6,3,.1)
+ for(const side of [-1,1]){
+  wood(side*2,1.5,-3,2,3,.12)
+  for(const end of [-1,1])wood(side*3,1.5,end*2,.1,3,2)
+  wood(side*3,.5,0,.1,1,2);wood(side*3,2.7,0,.1,.6,2)
+  wood(side*1.65,3.54,0,3.6,.18,6.8,0x526d69).rotation.z=-side*.34
+ }
+ wood(0,3.04,0,6,.12,6,0xb39572)
+ wood(0,2.76,-3,2,.48,.1)
+ wood(-2,.26,1.5,1.5,.52,2.4);wood(-2,.6,1.5,1.5,.18,2.4,0x658f91);wood(-2,.76,2.3,1,.18,.44,0xffeed5)
+ if(e.table){
+  wood(1.8,.8,-1,1.6,.1,.8);wood(1.8,.4,-1,.45,.8,.5)
+  for(const side of [-1,1])wood(1.8,.23,-1+side*.74,1.5,.46,.32)
+ }
+ if(homeStage===3){
+  wood(4.7,2.7,0,3.7,.16,6,0x486667);wood(6.4,1.35,0,.14,2.7,6);wood(4.7,1.35,3,3.4,2.7,.14)
+  wood(4.7,-.3,0,3.4,.6,6)
+ }
+ function specimen(i,a,b,d,size){
+  const f=fish[i].clone();houseModel.add(f);f.visible=true;f.position.set(a,b,d);f.scale.setScalar(size);f.rotation.set(0,0,0);return f
+ }
+ if(e.wall){
+  const best=[...catches].sort((a,b)=>b.cm-a.cm)[0]
+  const i=fish.findIndex(f=>f.name===best?.name)
+  wood(0,1.8,2.9,2.1,1,.08,0x774532)
+  if(i>=0)specimen(i,0,1.8,2.65,.55)
+ }
+ if(e.tank){
+  wood(1.7,.43,2.32,2,.86,1)
+  const glass=wood(1.7,1.32,2.32,2,.92,1,0x63dcea)
+  Object.assign(glass.material,{transparent:true,opacity:.25,depthWrite:false})
+  if(fish[e.species])tankFish=specimen(e.species,1.7,1.32,2.32,.19)
+ }
+}
+function updateHome(){
+ houseModel.visible=!inCoast
+ if(tankFish){tankFish.position.x=1.7+.56*sin(t);tankFish.rotation.y=.55*sin(t*2)+(cos(t)<0?PI:0)}
+}
+function contextAction(){
+ nearAction.hidden=true
+ if(ride||diving||fieldMode||state!=='ready'||!inCoast&&(!campUse.hidden||!boardRide.hidden||!talkBtn.hidden))return
+ function show(label,fn){
+  nearAction.hidden=false;nearAction.textContent=label+' · E';nearAction.onclick=fn
+ }
+ if(!inCoast){
+  if(!trips.event&&houseInside(x,z)&&Math.hypot(x-6,z-186.5)<1.45)return show('Sleep until 7 am',()=>{t=(Math.floor(t/7200)+1)*7200;saveTrip()})
+  if(homeStage===3&&Math.hypot(x-12.7,z-182)<3)return show('Garage',()=>openOutdoors('garage'))
+  if(houseInside(x,z)||Math.hypot(x-6,z-181.4)<3)return show('Property',careerPanel)
+  const pad=padNear(x,z)
+  if(pad>0&&Math.hypot(x-campPads[pad][1],z-campPads[pad][2])>3.8&&!campModels[pad].visible)return show('Pitch tent',()=>{
+   trips.pitchSite=pad;adjustCamp();saveTrip();messageField(campPads[pad][0])
+  })
+  if(dealerAt())return show('Dealership',()=>openOutdoors())
+  if(atStore())return show('Tackle shop',()=>openShop())
+ }
+ if(stowed&&(inCoast?z<4:radiusAt(x,z)<1.12||deckAt(x,z)))show('Swim',toggleDive)
+}
+function initReserveLife(){
+ buildHome();storePaths();dressPiers()
+ window.addEventListener('load',()=>{
+  if(!sessionStorage.getItem('fh27-play')){
+   sessionStorage.setItem('fh27-play','1')
+   requestAnimationFrame(()=>{if(!shop.open&&!logbook.open)startScreen(true)})
+  }
+ })
+ shop.addEventListener("close",()=>{if(!shop.open)shop.classList.remove("life")})
+ const colors=[]
+ for(let i=0;i<grass.attributes.position.count;i++){
+  const h=grass.attributes.position.getY(i)+.5
+  colors.push(.35+.95*h,.52+.7*h,.38+.25*h)
+ }
+ grass.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ blades.material.vertexColors=true
+ blades.material.onBeforeCompile=s=>{
+  s.uniforms.breeze=sky.material.uniforms.time
+  s.vertexShader='uniform float breeze;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed.x+=.045*(position.y+.5)*sin(instanceMatrix[3].x*.8+instanceMatrix[3].z+breeze*2.);')
+ }
+ scene.traverse(o=>{
+  const m=o.material
+  if(o.isMesh&&m?.isMeshStandardMaterial&&!m.map&&!m.transparent&&o.geometry.attributes.uv&&!m.vertexColors){
+   m.map=maps.earth;m.needsUpdate=true
+  }
+ })
+}
+
+// Each fixture pass authors in the original local frame, including collision circles.
+const shopSites=[
+ [5,10.5,5.6,11.4,.28],
+ [-6,16,-7.6,17.3,-.44],
+ [6,16,8.8,19.4,.39],
+ [-9,26,-10.3,28,-.56]
+]
+function stageStore(i){
+ const first=scene.children.length,solid=obstacles.length
+ const [a,b,A,B,r]=shopSites[i],rise=ground(A,B)-ground(a,b)
+ const turn=(u,v)=>[A+(u-a)*cos(r)+(v-b)*sin(r),B+(v-b)*cos(r)-(u-a)*sin(r)]
+ return ()=>{
+  for(const o of scene.children.slice(first)){
+   const [u,v]=turn(o.position.x,o.position.z)
+   o.position.set(u,o.position.y+rise,v);o.rotateOnWorldAxis(new V(0,1,0),r)
+  }
+  for(const p of obstacles.slice(solid))[p[0],p[1]]=turn(p[0],p[1])
+ }
+}
+function storeLocal(i,u,v){
+ const [,,a,b,r]=shopSites[i]
+ return [(u-a)*cos(r)-(v-b)*sin(r),(u-a)*sin(r)+(v-b)*cos(r)]
+}
+function counterSolid(a,b){
+ const [u,v]=storeLocal(0,a,b)
+ return Math.abs(u)<2.04&&v>-.85&&v<1.5
+}
+function storePaths(){
+ for(const [i,[,,a,b,r]] of shopSites.entries()){
+  const d=i===0?1.35:2.55,endX=a-d*sin(r),endZ=b-d*cos(r)
+  const pts=[],uv=[],indices=[],tints=[]
+  for(let j=0;j<=32;j++){
+   const f=j/32,u=f*endX,v=endZ-3*(1-f)+.46*sin(PI*f*1.5)*(1-f)
+   for(let k=-2;k<=2;k++){
+    const w=k*(.36+.039*sin(j*1.3+k)),px=u-w*3/endX,pz=v+w
+    pts.push(px,ground(px,pz)+.042,pz);uv.push(f*4,k*.3)
+    tints.push(1.56,1.34,1.04,Math.abs(k)===2?0:.92)
+    const n=j*5+k+2
+    if(j&&k>-2)indices.push(n-6,n-1,n,n-6,n,n-5)
+   }
+  }
+  const geo=new T.BufferGeometry()
+  for(const [key,ar,size] of [['position',pts,3],['uv',uv,2],['color',tints,4]])geo.setAttribute(key,new T.Float32BufferAttribute(ar,size))
+  geo.setIndex(indices);geo.computeVertexNormals()
+  mesh(geo,new T.MeshStandardMaterial({map:maps.soil,vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide})).receiveShadow=true
+ }
+}
+const lakePiers=[[147,-16,true,5],[158,-165,false,3.5],[-161,-9,false,6],[-345,-14,false,5],[280,66,false,4]]
+function pierAt(a,b,margin=0){
+ for(const pier of lakePiers){
+  const [u,v,west,len]=pier
+  const along=west?u-a:b-v
+  if(along>=-len+margin&&along<=2.25&&Math.abs(west?b-v:a-u)<1.36-margin)return pier
+ }
+}
+function dressPiers(){
+ const batch=new Map()
+ for(const [a,b,west,len] of [...lakePiers,[0,0,false,2.64]]){
+  const root=new T.Group();root.position.set(a,0,b);root.rotation.y=west?-PI/2:0
+  const width=a?1.36:2
+  function piece(g,color,u,h,v,w,y,d,angle=0){
+   const obj=new T.Object3D();obj.position.set(u,h,v);obj.scale.set(w,y,d);obj.rotation.y=angle
+   root.add(obj);obj.updateWorldMatrix(true,false)
+   if(!batch.has(g))batch.set(g,[])
+   batch.get(g).push([obj.matrixWorld,new T.Color(color)])
+  }
+  for(let j=0;j<(a?Math.ceil((2.25+len)/.29):30);j++){
+   const v=.29*j-len+.14
+   if(a)piece(box,[0xae815d,0x976b4c,0xbd946b,0x997958][(j+len*2)%4],0,.3,v,width*2+.056*sin(j*19),.13,.279,.004*sin(j))
+   for(const side of [-1,1]){
+    piece(tube,0x493a30,side*(width-.28),.37,v,.023,.012,.023)
+    if(j%3===1)piece(box,0x563b2a,side*(width-.25),.371,v+.068,.24+.21*sin(j),.004,.011,.045*cos(j))
+   }
+   if(j%5===1)piece(rock,j%2?0x8f702d:0xac974a,(width-.36)*sin(j*2),.386,v,.092,.012,.035,j)
+  }
+  const rope=new T.TorusGeometry(.146,.019,5,24);rope.rotateX(PI/2)
+  for(const side of [-1,1]){
+   const u=side*(width-.15),v=a?-len+.26:-2.4
+   if(a)for(const end of [v,1.37]){
+    piece(trunk,0x704733,u,-.82,end,.19,3.74,.19)
+    obstacles.push([a+(west?-end:u),b+(west?u:end),.32])
+   }
+   for(let k=0;k<5;k++)piece(rope,0xc9a56e,u,.64+.034*k,v,1,1,1)
+   piece(tube,0x493b2b,u,a?1.05:1.22,v,.111,.035,.111)
+  }
+ }
+ for(const [g,list] of batch){
+  const m=new T.InstancedMesh(g,new T.MeshStandardMaterial({map:g===box?maps.plank:maps.earth}),list.length)
+  list.forEach(([mat,c],i)=>{m.setMatrixAt(i,mat);m.setColorAt(i,c.multiplyScalar(g===box?1.8:1.15))})
+  m.receiveShadow=m.castShadow=true;scene.add(m)
+ }
+}

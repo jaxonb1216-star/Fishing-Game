@@ -1,0 +1,31 @@
+<script>
+window.onerror=(m,u,l)=>document.title='Uncaught '+m+' '+l
+window.requestAnimationFrame=()=>{}
+renderer.render=()=>{}
+function check(ok,msg){if(!ok)throw Error(msg)}
+function tick(){frame(last+50)}
+tick()
+check(nearAction.hidden,'rod equipped')
+stowed=true;tick()
+check(!nearAction.hidden&&nearAction.textContent.includes('Swim'),'shore action')
+nearAction.click();tick();check(swimPoint&&diving,'swimming')
+setDive(false)
+for(const [a,b,west] of lakePiers){
+ for(let i=-2;i<=2;i+=.25)check(walkable(a+(west?i:0),b+(west?0:i)),'pier '+a+' '+b)
+}
+catches.push({name:fish[0].name,cm:61,coins:25000})
+careerPanel()
+function choose(s){
+ const button=Array.from(shop.querySelectorAll('button')).find(b=>b.textContent.includes(s))
+ check(button&&!button.disabled,s);button.click()
+}
+for(const s of ['Buy land','Build cabin','Extend','Table and','aquarium','Record display',fish[0].name])choose(s)
+shop.close()
+check(tankFish&&trips.estate.stage===3&&balance()===13760,'home purchase')
+for(let b=180;b<187;b+=.25)check(walkable(8,b),'door '+b)
+x=6;z=186;feet=ground(x,z);tick()
+check(!nearAction.hidden&&nearAction.textContent.includes('Sleep'),'bed')
+nearAction.click();check(t%7200===0,'dawn')
+openShop('Bait');check(shop.querySelectorAll('.product svg').length===catalog.Bait.length,'pictures')
+document.title='PASS shore action, piers, property upgrades, bed, aquarium and product art'
+</script>

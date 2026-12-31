@@ -2,6 +2,15 @@
 
 [Play the current build](https://jaxonb1216-star.github.io/Fishing-Game/) · [Controls and installation](README.md) · [Update rules](AGENTS.md)
 
+## Reserve update
+
+- [x] Start a named save or continue. Keep existing profiles, Free Roam prices and prior purchases.
+- [x] Earn Career levels, reputation, daily and weekly bonuses, four-event season rewards and equipment unlocks. Find two legendary variants during their feeding windows.
+- [x] Buy the South Camp plot, build a cabin, extend it with a garage and add benches, an aquarium and a record display.
+- [x] Set back the four shops, add approach paths, illustrate stock and simplify the right-hand controls. Show Swim near water when the rod is stowed.
+- [x] Add changing weather, moonlight, stars, wind in the grass, detailed jetties, lakeside campsites and stronger tree joins.
+- [ ] Expand the house layout and decoration options, add more aquarium habitats and playtest the price curve over multiple seasons.
+
 **The goal** is a single-player Australian fishing adventure. Start beside a Gippsland river, catch a fish within reach of camp, discover new waters, earn better gear, travel further and bring your favourite catches home. A player who just wants to fish can skip the career.
 
 This plan combines the original 28-section design, the first-carp story and subsequent playtesting. It uses the published Fernwater build (7f632b5) as its baseline. Checked items describe playable features. Open items describe remaining work. The order below is a suggested way to group updates. The graphics pass has its own section at the end.

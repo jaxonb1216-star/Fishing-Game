@@ -17,7 +17,7 @@ function expeditionData(saved){
  return {garage:[],photos:[],harvests:0,kit:[],bucks:0,bestRack:0,prizes:0,event:null,lastEvent:null,depth:0,meals:3,cargo:0,pitchSite:0,fedUntil:0,...saved}
 }
 function vehiclePrice(v){
- return career?[650,2250,5900,1850,4700,180][fleet.indexOf(v)]:v.cost
+ return career?[1250,4800,12500,3900,9500,440][fleet.indexOf(v)]:v.cost
 }
 function expeditionBalance(){
  return trips.prizes-(trips.tent?2500:0)+trips.harvests*55+trips.bucks*45-fieldKit.reduce((sum,k)=>sum+(trips.kit.includes(k.name)?k.cost:0),0)+trips.photos.length*25-fleet.reduce((sum,v)=>sum+(trips.garage.includes(v.name)?(trips.paid?.[v.name]??v.cost):0),0)
@@ -195,9 +195,9 @@ function buildHuntingStore(){
 
 }
 function buildDealers(){
- buildHuntingStore()
+ const finishLodge=stageStore(3);buildHuntingStore();finishLodge()
  for(const [a,v,title] of [[-6,fleet[1],'BOAT SALES'],[6,fleet[3],'UTE SALES']]){
-  const h=ground(a,16)
+  const finish=stageStore(a<0?1:2),h=ground(a,16)
   put(box,0x886642,a,h+.1,16,5.9,.2,4.7).material.map=maps.plank
   for(const s of [-1,1])for(const d of [-1,1]){
    put(box,0x765638,a+s*2.72,h+1.52,16+d*2,.132,3.08,.132)
@@ -207,12 +207,12 @@ function buildDealers(){
   const display=vehicleModel(v);occupied(display,false);display.userData.fixture=true
   scene.add(display);display.rotation.y=PI/2;display.position.set(a,h+.23,16)
   obstacles.push([a-1,16,1.36],[a+1,16,1.36])
-  trailMarker(a+Math.sign(a)*2.7,13.5,PI,title)
+  trailMarker(a+Math.sign(a)*2.7,13.5,PI,title);finish()
  }
 }
 function dealerAt(){
- if(Math.abs(x+9)<4&&Math.abs(z-26)<4.5)return 'store'
- if(Math.abs(z-16)<4.3&&Math.abs(Math.abs(x)-6)<4.2)return x<0?'boat':'ute'
+ if(Math.hypot(...storeLocal(3,x,z))<4.8)return 'store'
+ if(Math.hypot(...storeLocal(x<0?1:2,x,z))<4.8)return x<0?'boat':'ute'
  return ''
 }
 function vehicleClear(v,a,b,heading){
@@ -522,6 +522,7 @@ function openOutdoors(tab=dealerAt()||'garage',receipt){
   for(const k of fieldKit){
    const row=add(shop,'div','','item'),label=add(row,'div',k.name)
    add(label,'p',k.detail)
+   itemPicture(row,'Field',fieldKit.indexOf(k),k)
    const owned=trips.kit.includes(k.name)
    const b=add(row,'button',owned?'Owned':'Buy · '+currency(k.cost))
    b.disabled=owned||balance()<k.cost
@@ -559,6 +560,8 @@ function openOutdoors(tab=dealerAt()||'garage',receipt){
    const owned=trips.garage.includes(v.name),price=vehiclePrice(v)
    if(tab==='garage'?!owned:(v.kind==='bike'?'ute':v.kind)!==tab)continue
    const row=add(shop,'div','','item'),name=add(row,'div',v.name)
+   itemPicture(row,'Garage',fleet.indexOf(v),v)
+   add(name,'p',['Quiet paddle craft for shallow water','Stable fishing boat with an outboard','Fast offshore boat for distant schools','Carry camp meals on dirt roads','High-speed four-wheel drive','Lightweight bike for short trail rides'][fleet.indexOf(v)])
    add(name,'p',v.speed+' m/s · '+(owned?'Owned':currency(price)+(price>balance()?' · Save '+currency(price-balance())+' more':'')))
    const spot=trips.parking[v.name]
    if(spot)add(name,'p',spot.sea?'Parked at Breakwater Beach':'Parked · '+Math.round(Math.hypot(x-spot.a,z-spot.b))+' m away')

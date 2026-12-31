@@ -56,7 +56,7 @@ bunny.visible=true;bunny.position.set(x,feet,z-2.3)
 check(!vehicleClear(fleet[3],x,z,0),'vehicle protection')
 leaveRide();saveTrip()
 check(JSON.parse(localStorage.getItem('fh27-trip')).trips.garage.length===2,'garage save')
-x=-9;z=23;feet=ground(x,z)
+x=shopTeam[3].a;z=shopTeam[3].b-2.1;feet=ground(x,z)
 check(dealerAt()==='store','store location')
 x=0;z=33;feet=ground(x,z)
 const preHuntZoom=fov

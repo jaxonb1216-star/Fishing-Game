@@ -1,0 +1,18 @@
+<script>
+window.onerror=(m,u,l)=>document.title='Uncaught '+m+' '+l
+window.requestAnimationFrame=()=>{}
+function check(ok,label){if(!ok)throw Error(label)}
+check(career&&balance()===250&&requiredLevel(catalog.Rods[6])===3,'gear lock')
+payout=0
+for(const water of ['Gumtree Bend','Lake Wattle','Fernwater'])catches.push({...rewardCatch(water),water})
+check(payout===300&&trips.rep===11,'daily and weekly')
+while(catches.length<16)catches.push({water:'Lake Wattle'})
+check(!requiredLevel(catalog.Rods[6]),'unlock')
+t=0
+check(legendAt({sx:0,sz:-16,index:0}).length===114,'carp')
+t=3450
+check(legendAt({sx:158,sz:-172,index:1}).length===92,'trout')
+for(const score of [100,0,0,100])seasonResult(score)
+check(trips.seasonBonus===160&&trips.podiums===0,'season')
+document.title='PASS Career unlocks, daily and weekly bonuses, rare fish windows and season rewards'
+</script>

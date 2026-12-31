@@ -275,12 +275,12 @@ function createFields(){
    for(const p of forestGrid.get(i*100+j)||[]){
     const {x:a,y,z:b,h,spin}=p,dist=(a-X)**2+(b-Z)**2
     if(dist>135**2)continue
-    scatter(trunks,a,y+h*.32-.2,b,h*.027,h*.69,h*.027,spin,0xaf9880,.054*sin(spin*2))
+    scatter(trunks,a,y+h*.32-.2,b,h*.032,h*.73,h*.032,spin,0xaf9880,.009*sin(spin*2))
     for(let k=0;k<(dist<55**2?4:2);k++){
      const dir=spin+k*2.4
      const spread=.14+.061*cos(dir*2.3),height=.62+k*.092+.044*sin(dir)
      if(dist<72**2){
-      const rise=.235+k*.035
+      const rise=height-(.375+k*.065)
       scatter(limbsPool,a+spread*h*.5*cos(dir),y+h*(height-rise*.5),b+spread*h*.5*sin(dir),h*.012,h*Math.hypot(rise,spread),h*.012,-dir,0xa59676,-Math.atan2(spread,rise))
      }
      scatter(crowns,a+spread*h*cos(dir),y+h*height,b+spread*h*sin(dir),h*(.52+.1*sin(dir)),h*(.39+.09*cos(dir)),h*.46,dir,k%2?0x779454:0x496d52,.12*sin(dir))
@@ -292,7 +292,7 @@ function createFields(){
    const rand=fieldSeed(i+900,j)
    for(let k=0;k<110*density;k++){
     const a=i*8+rand()*8,b=j*8+rand()*8,r=radiusAt(a,b)
-    if(padNear(a,b,5)>0||b>461&&Math.abs(a)<142||Math.abs(a+9)<3.2&&Math.abs(b-26)<2.8)continue
+    if((Math.abs(a-9.7)<5.4&&Math.abs(b-185)<3.8)||deckAt(a,b)||padNear(a,b,5)>0||b>461&&Math.abs(a)<142||Math.abs(a+9)<3.2&&Math.abs(b-26)<2.8)continue
     if(r<(a< -34?1.065:1.24)||trail(a,b)||nearTrack(a,b,2.42)||Math.hypot(a,b-campZ)<4||atCounter(a,b))continue
     const y=ground(a,b),h=.19+rand()*.36,w=.23+rand()*.39,spin=rand()*6
     if(k<6&&r>1.35&&bushDensity(a,b)>.15&&!nearTrack(a,b,3.25)){
@@ -307,7 +307,7 @@ function createFields(){
   shadowDirty=true
  }
 }
-function atCounter(a,b){return Math.abs(a-5)<2.3&&Math.abs(b-10.5)<1.4}
+function atCounter(a,b){return counterSolid(a,b)}
 function createWildlife(){
  const flock=[],rabbits=[]
  for(let i=0;i<9;i++){
@@ -456,7 +456,7 @@ function westernBed(){
  for(const l of [...lakes.slice(3),backwater])for(let i=0;i<(l===backwater?430:950);i++){
   const a=rand()*PI*2,r=.992-rand()*.009
   const A=l.cx+l.rx*r*cos(a),B=l.cz+l.rz*r*sin(a)
-  if(Math.abs(sin(a*9))<.57||radiusAt(A,B)<.98)continue
+  if(deckAt(A,B)||Math.abs(sin(a*9))<.57||radiusAt(A,B)<.98)continue
   scatter(reeds,A,.18,B,.03,.63+rand()*.67,.03,rand()*6,0x91954b,rand()*.31)
  }
  trailMarker(-11.5,62,0,'WEST LAKES')

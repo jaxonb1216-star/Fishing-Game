@@ -3,7 +3,7 @@ const git=(args,input)=>execFileSync('git',args,{input,encoding:'utf8'}).trim()
 if(git(['status','--porcelain'])||git(['branch','--show-current'])!=='main')throw Error('Commit on main first')
 const sha=git(['rev-parse','HEAD'])
 if(!git(['ls-remote','origin','refs/heads/main']).startsWith(sha))throw Error('Sync main first')
-const list=['index.html','game.js','menu-art.js','menus.js','aquatic.js','world.js','transfer.js','expedition.js','coast.js','reserve.js','terrain-pack.js','three.js','fish.js','THREE-LICENSE.txt','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png']
+const list=['index.html','game.js','reserve-life.js','menu-art.js','menus.js','aquatic.js','world.js','transfer.js','expedition.js','coast.js','reserve.js','terrain-pack.js','three.js','fish.js','THREE-LICENSE.txt','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png']
 const entries=list.map(name=>git(['ls-tree','HEAD',name]))
 function add(name,content){
  const hash=git(['hash-object','-w','--stdin'],content)

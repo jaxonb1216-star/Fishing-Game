@@ -6,7 +6,7 @@ renderer.render=()=>{}
 const tick=(n=1)=>{while(n--)frame(last+50)}
 function check(ok,msg){if(!ok)throw Error(msg+' '+state+' '+x+' '+z)}
 x=backwater.cx;z=backwater.cz+backwater.rz*1.1;feet=ground(x,z);tick()
-check(walkable(x,z)&&spotName()===backwater.name,'bank')
+check(walkable(x,z)&&spotName()===backwater.name+' jetty','bank')
 for(const s of schools.filter(s=>s.hidden).slice(0,2)){
  yaw=targetYaw=Math.atan2(s.sx-x,z-s.sz)
  pitch=targetPitch=-Math.atan2(feet+1.625,Math.hypot(s.sx-x,s.sz-z))
