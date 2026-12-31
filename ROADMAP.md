@@ -4,7 +4,7 @@
 
 ## Save rewards
 
-- [x] Redeem a player-specific uppercase phrase in the pause menu. Check the active player and balance before saving the credit, and keep redemption state in the save and local profile.
+- [x] Redeem a player-specific uppercase phrase in the pause menu. Match the intended player name or named save slot even after the wallet changes. Distinguish incorrect codes from mismatched saves and remember redemption in the save and local profile.
 
 ## Outer shelf
 
