@@ -41,9 +41,17 @@ c+=vec3(1.,.61,.22)*(.39*exp(-r*3.)+.62*exp(-r*16.))+vec3(1.)*(1.-smoothstep(.01
 float wisps=haze(q*vec2(2.,12.)+time*.004);
 c=mix(c,vec3(1.,.92,.81),.18*smoothstep(.58,.9,wisps)*smoothstep(.04,.44,h));
 c=mix(c,vec3(.48,.57,.65)+cloud*.26,overcast);
-float stars=step(.9983,rnd(floor(d.xz/(.26+h)*380.)))*smoothstep(.01,.32,h);
-c+=vec3(stars*6.*(1.-day)*(1.-overcast));
-gl_FragColor=vec4(mix(vec3(.04,.09,.18),c,day),1.);}`}))
+vec2 starUV=d.xz/(1.+h)*143.;
+vec2 cell=floor(starUV);
+float seed=rnd(cell);
+float radius=max(.058,fwidth(starUV.x)*.57);
+vec2 delta=fract(starUV)-.2-.6*vec2(rnd(cell+41.),rnd(cell+13.));
+float stars=step(.982,seed)*(1.-smoothstep(.0,radius*1.55,length(delta)))*smoothstep(.01,.32,h);
+float clear=(1.-overcast)*(1.-smoothstep(.44,.72,cloud))*(1.-smoothstep(.1,.5,day));
+float moon=length(d-normalize(vec3(-.49,.57,-.8)));
+vec3 night=mix(vec3(.056,.093,.16),vec3(.009,.022,.064),smoothstep(.0,.7,h));
+c=mix(night,c,day)+clear*vec3(.85,.93,1.)*(stars*(.82+.18*cos(seed*855.+time*1.3))+1.-smoothstep(.033,.036,moon)+.22*exp(-moon*13.));
+gl_FragColor=vec4(c,1.);}`}))
 const rt=new T.WebGLRenderTarget(768,512),reflection=cam.clone()
 uniforms.mirror.value=rt.texture
 const water=mesh(new T.PlaneGeometry(980,540),new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,vertexShader:`
@@ -133,9 +141,13 @@ function gum(x,y,z,h){
   dummy.updateMatrix();groups.get(trunk).at(-1)[0]=dummy.matrix.clone()
  }
  const root=new V(x,y,z),fork=root.clone().add(new V(h*(landscapeRandom()-.5)*.065,h*.36,h*(landscapeRandom()-.5)*.06))
- branch(root,fork,h*.028,0x958574)
+ branch(root,fork,h*.036,0x958574)
+ for(let n=0;n<4;n++){
+  const a=n*1.57+x
+  branch(root.clone().lerp(fork,.2),root.clone().add(new V(h*.068*sin(a),-.17,h*.068*cos(a))),h*.023,0x90806f)
+ }
  const crown=fork.clone().add(new V(h*.05,h*.38,h*.04))
- branch(fork,crown,h*.021,0xc2b39b)
+ branch(root.clone().lerp(fork,.91),crown,h*.022,0x998c79)
  for(let k=0;k<7;k++){
   const a=k*2.4+x,r=h*(.1+landscapeRandom()*.19),base=fork.clone().lerp(crown,k/7)
   const joint=base.clone().add(new V(r*.52*cos(a),h*.12,r*.52*sin(a)))
@@ -143,7 +155,7 @@ function gum(x,y,z,h){
   branch(base,joint,h*.012,0xbfb7a5);branch(joint,end,h*.008,0xc6b99c)
   for(let j=0;j<3;j++){
    const p=end.clone().add(new V((landscapeRandom()-.5)*h*.19,(landscapeRandom()-.5)*h*.1,(landscapeRandom()-.5)*h*.18))
-   if(j===1)branch(joint,p,h*.005,0x9c9283)
+   branch(joint,p,h*.005,0x9c9283)
    inst(leaves,[0x54735b,0x86a064,0x47674c,0x9aaa68][(k+j)%4],p.x,p.y,p.z,h*(.37+landscapeRandom()*.15),h*(.26+landscapeRandom()*.09),h*.39,landscapeRandom()*.65-.325)
   }
  }
@@ -177,7 +189,8 @@ function radiusAt(a,b){
 }
 const northTrail=(px,pz)=>Math.abs(px-158)<1.5&&pz< -31&&pz> -165
 const trail=(px,pz)=>northTrail(px,pz)||px>16&&px<147&&Math.abs(pz+16)<1.45
-const deckAt=(px,pz)=>Math.abs(px)<=2&&pz>=-2.64&&pz<=6.06
+const mainDeck=(px,pz)=>Math.abs(px)<=2&&pz>=-2.64&&pz<=6.06
+const deckAt=(a,b)=>mainDeck(a,b)||!!pierAt(a,b)
 const obstacles=[]
 function bankHeight(px,pz){
  const r=radiusAt(px,pz),s=r-1
@@ -188,6 +201,7 @@ function bankHeight(px,pz){
 }
 function ground(px,pz){
  const h=bankHeight(px,pz)
+ if(houseInside(px,pz))return homeFloor
  return deckAt(px,pz)?max(.365,h):h
 }
 const verts=[],colors=[],facesBank=[]
@@ -283,7 +297,10 @@ for(let i=0;i<380;i++){
 }
 for(let [g,items] of groups){
  let obj=new T.InstancedMesh(g,new T.MeshStandardMaterial(),items.length)
- items.forEach(([m,c],i)=>{if(g===box)m.makeScale(4,.13,.28).setPosition(0,.3,i*.29-2.5);obj.setMatrixAt(i,m);obj.setColorAt(i,c)})
+ items.forEach(([m,c],i)=>{if(g===box){
+   m.makeRotationY(.0025*sin(i*7)).scale(new V(3.97+.065*sin(i*83),.126+.009*cos(i),.277+.005*sin(i))).setPosition(.023*cos(i),.3,i*.29-2.5)
+   c.multiplyScalar(.84+.18*cos(i*78))
+  };obj.setMatrixAt(i,m);obj.setColorAt(i,c)})
  
  if(g===box||g===trunk){
  obj.material.onBeforeCompile=s=>{
@@ -479,7 +496,9 @@ function feed(dt,hour){
   if(nibble===1){nibble=t+1.35;fx('click');return}
   if(t<nibble)return
   feeding=leader;profile=traits[leader.school.index];hook=fish[leader.school.index]
-  cm=leader.lengthCm
+  leader.legend=legendAt(leader.school)
+  cm=leader.legend?.length??leader.lengthCm
+  if(leader.legend)hook.traverse(o=>{if(o.isMesh&&o.material.color){o.userData.native=o.material;o.material=o.material.clone();o.material.color.lerp(new T.Color(leader.legend.color),.62)}})
   kg=+(cm**3*profile.weight).toFixed(2)
   change('bite')
  }
@@ -553,7 +572,8 @@ function showWaterSigns(){
 let stowed=false,windingIn=false,attract=0,castAt=0,fightAt=0,condition=100,lastTurn=0,wear=0
 const activeSlot=localStorage.getItem('fh27-mode')==='career'?'career':'free'
 const career=activeSlot==='career'
-const slotKey=k=>career?k+'-career':k
+const saveId=localStorage.getItem('fh27-profile')||''
+const slotKey=k=>k+(career?'-career':'')+(saveId?'-'+saveId:'')
 const slotInfo=JSON.parse(localStorage.getItem(slotKey('fh27-trip'))||'null')
 const trips=expeditionData(slotInfo?.trips)
 const stats=trips.stats={walk:0,bike:0,boat:0,ute:0,swim:0,fishing:0,casts:0,...slotInfo?.trips?.stats}
@@ -602,6 +622,7 @@ stowBtn.onclick=toggleRod
 retrieve.onclick=retrieveCast
 document.addEventListener('pointerdown',e=>{if(!e.composedPath().includes(weather))weather.open=false})
 function reset(msg=''){
+ if(feeding?.legend)hook.traverse(o=>{if(o.userData.native){o.material.dispose();o.material=o.userData.native;delete o.userData.native}})
  if(state==='caught'&&feeding){feeding.lengthCm=fishLength(feeding.school.index,feeding.school);feeding.model?.scale.setScalar(feeding.lengthCm/232)}
  if(castView){
   yaw=targetYaw=castView.yaw;pitch=targetPitch=castView.pitch;castView=null
@@ -693,8 +714,12 @@ catalog.Bait.forEach((item,i)=>item.appeal.push([1.68,.7,.8,1.12,.65,1.08,2.14,.
 const kit=JSON.parse(localStorage.getItem(slotKey('fh27-kit'))||'null')||{owned:[],selected:{Rods:0,Reels:0,Bait:0}}
 kit.selected.Line??=0;kit.selected.Rig??=0
 const equipped=k=>catalog[k][kit.selected[k]]
+if(career)for(const item of Object.values(catalog).flat()){
+ const old=item.price
+ item.price=kit.paid?.[item.name]??(kit.owned.includes(item.name)?old:Math.round(old*(old>=200?2.35:1.5)/5)*5)
+}
 const owned=item=>item.price===0||kit.owned.includes(item.name)
-const balance=()=>expeditionBalance()+(career?250:120)+catches.reduce((sum,c)=>sum+(c.coins||0),0)-Object.values(catalog).flat().filter(owned).reduce((sum,item)=>sum+item.price,0)
+const balance=()=>expeditionBalance()-(trips.estate?.spent||0)+(career?250:120)+catches.reduce((sum,c)=>sum+(c.coins||0),0)-Object.values(catalog).flat().filter(owned).reduce((sum,item)=>sum+item.price,0)
 const castDistance=()=>state==='charge'?dist:min(farWater(yaw),clamp((feet+1.625)/Math.tan(Math.max(.01,-pitch)),8,equipped('Rods').range))
 const flightTime=()=>1.1-.5*power
 function refreshKit(){
@@ -705,8 +730,8 @@ function refreshKit(){
 function selectItem(category,i){
  const item=catalog[category][i]
  if(!owned(item)){
-  if(balance()<item.price)return
-  kit.owned.push(item.name)
+  if(balance()<item.price||requiredLevel(item))return
+  kit.paid??={};kit.paid[item.name]=item.price;kit.owned.push(item.name)
  }
  kit.selected[category]=i
  localStorage.setItem(slotKey('fh27-kit'),JSON.stringify(kit))
@@ -742,9 +767,11 @@ function openShop(category='Rods',receipt){
  }
  catalog[category]?.forEach((item,i)=>{
   const row=el(shop,'div','','item'),info=el(row,'div',item.name)
-  el(info,'p',item.desc)
+  itemPicture(row,category,i,item);el(info,'p',item.desc+' · '+currency(item.price))
   const current=kit.selected[category]===i,short=item.price-balance()
   const action=el(row,'button',current?'Equipped':owned(item)?'Equip':short>0?'Need '+short+' more':'Buy · '+currency(item.price),current?'active':'')
+  const level=requiredLevel(item)
+  if(level){action.textContent='Level '+level;action.disabled=true;return}
   action.disabled=current||(!owned(item)&&short>0)
   action.onclick=()=>{
    const buying=!owned(item)
@@ -761,7 +788,7 @@ refreshKit()
 tackle.onclick=()=>openShop()
 bait.onclick=()=>openShop('Bait')
 
-onkeydown=e=>{if(logbook.open||shop.open)return;if(e.code==='KeyJ'&&!e.repeat){jumpPlayer();return}if(e.code==='KeyE'&&!e.repeat&&!boardRide.hidden){boardRide.click();return}if(e.code==='KeyL'&&!e.repeat){toggleLamp();return}if(e.code==='KeyI'&&!e.repeat){backpack();return}if(e.code==='KeyE'&&!e.repeat&&!campUse.hidden){campUse.click();return}if(e.code==='Escape'&&!e.repeat){mainMenu();return}if(inCoast&&['KeyG','KeyM','KeyE','KeyP','KeyB'].includes(e.code)){if(!e.repeat)worldsMenu();return}if(logbook.open||shop.open||e.target===quality)return;if(e.code==='KeyQ'&&fieldMode==='hunt'&&!e.repeat){setScope(!scopeOn);return}if(e.code==='KeyG'&&!e.repeat){openOutdoors();return}if(e.code==='KeyE'&&!e.repeat&&clerkHere()){talkToClerk();return}if(e.code==='KeyE'&&!e.repeat&&dealerAt()){openOutdoors();return}if(e.code==='KeyB'&&!e.repeat){toggleBed();return}if(e.code==='KeyE'&&!e.repeat&&atStore()){openShop();return}if(e.code==='KeyP'&&!e.repeat){openTrip();return}if(e.code==='KeyH'&&!e.repeat){toggleRod();return}if(e.code==='KeyM'&&!e.repeat){showMap();return}if(e.code==='KeyU'&&!e.repeat){toggleDive();return}if(e.code==='KeyF'&&!e.repeat){if(state==='wait'&&!windingIn)slowReel();else retrieveCast();return}if(e.code==='KeyV'&&!e.repeat){toggleView();return}if(e.code==='KeyT'){openShop();return}keys[e.code]=true;if(e.code==='KeyR')centre();if(e.code==='Space'){e.preventDefault();if(!e.repeat)press()}}
+onkeydown=e=>{if(logbook.open||shop.open)return;if(e.code==='KeyE'&&!e.repeat&&!nearAction.hidden){nearAction.click();return}if(e.code==='KeyJ'&&!e.repeat){jumpPlayer();return}if(e.code==='KeyE'&&!e.repeat&&!boardRide.hidden){boardRide.click();return}if(e.code==='KeyL'&&!e.repeat){toggleLamp();return}if(e.code==='KeyI'&&!e.repeat){backpack();return}if(e.code==='KeyE'&&!e.repeat&&!campUse.hidden){campUse.click();return}if(e.code==='Escape'&&!e.repeat){mainMenu();return}if(inCoast&&['KeyG','KeyM','KeyE','KeyP','KeyB'].includes(e.code)){if(!e.repeat)worldsMenu();return}if(logbook.open||shop.open||e.target===quality)return;if(e.code==='KeyQ'&&fieldMode==='hunt'&&!e.repeat){setScope(!scopeOn);return}if(e.code==='KeyG'&&!e.repeat){openOutdoors();return}if(e.code==='KeyE'&&!e.repeat&&clerkHere()){talkToClerk();return}if(e.code==='KeyE'&&!e.repeat&&dealerAt()){openOutdoors();return}if(e.code==='KeyB'&&!e.repeat){toggleBed();return}if(e.code==='KeyE'&&!e.repeat&&atStore()){openShop();return}if(e.code==='KeyP'&&!e.repeat){openTrip();return}if(e.code==='KeyH'&&!e.repeat){toggleRod();return}if(e.code==='KeyM'&&!e.repeat){showMap();return}if(e.code==='KeyU'&&!e.repeat){toggleDive();return}if(e.code==='KeyF'&&!e.repeat){if(state==='wait'&&!windingIn)slowReel();else retrieveCast();return}if(e.code==='KeyV'&&!e.repeat){toggleView();return}if(e.code==='KeyT'){openShop();return}keys[e.code]=true;if(e.code==='KeyR')centre();if(e.code==='Space'){e.preventDefault();if(!e.repeat)press()}}
 onkeyup=e=>{const held=keys[e.code];keys[e.code]=false;if(held&&e.code==='Space')release()}
 onblur=()=>{stopStick();fishingPointer=null;pointers.clear();if(state==="charge")reset();else release();for(let k in keys)keys[k]=false}
 
@@ -783,7 +810,7 @@ function centre(){
   targetPitch=-.16;fov=59;return
  }
  const l=lakeFor(x,z)
- const aim=deckAt(x,z)?0:l===stream?Math.atan2(0,z-creekZ(x)):Math.atan2(l.cx-x,z-l.cz)
+ const aim=mainDeck(x,z)?0:l===stream?Math.atan2(0,z-creekZ(x)):Math.atan2(l.cx-x,z-l.cz)
  targetYaw=follow?angle:yaw+Math.atan2(sin(aim-yaw),cos(aim-yaw));targetPitch=-.13;fov=59
 }
 homeCam.onclick=centre
@@ -864,13 +891,16 @@ function land(){
  const bonus=career?(catches.length===0?100:discovery?50:0):0
  payout=(circuit?150:0)+15+Math.round(kg*12)+(record?10:0)+bonus
  advanceJob(hook.name,caughtWater,cm)
+ const honours=rewardCatch(caughtWater)
  pendingPhoto=Date.now()+'-'+Math.floor(R()*1e7)
- catches.push({water:caughtWater,circuit,fightSeconds:Math.round(t-fightAt),rig:equipped('Rig').name,line:equipped('Line').name,rarity:rarityOf(cm,profile),photoId:pendingPhoto,coins:payout,rod:equipped("Rods").name,reel:equipped("Reels").name,name:hook.name,cm,kg,bait:bait.textContent,location:spotName(),date:new Date().toLocaleDateString()+' · '+clock.textContent})
+ catches.push({...honours,water:caughtWater,circuit,fightSeconds:Math.round(t-fightAt),rig:equipped('Rig').name,line:equipped('Line').name,rarity:rarityOf(cm,profile),photoId:pendingPhoto,coins:payout,rod:equipped("Rods").name,reel:equipped("Reels").name,name:hook.name,cm,kg,bait:bait.textContent,location:spotName(),date:new Date().toLocaleDateString()+' · '+clock.textContent})
  if(trips.event){
   const e=trips.event
   e.scores[0]=scoreCatch(e.scores[0],catches.at(-1),e.type)
  }
- localStorage.setItem(slotKey('fh27'),JSON.stringify(catches));refreshKit();saveTrip();fx('land')
+ localStorage.setItem(slotKey('fh27'),JSON.stringify(catches))
+ if(trips.estate?.wall)buildHome()
+ refreshKit();saveTrip();fx('land')
 }
 let last=performance.now()
 sellBtn.onclick=sellCatch
@@ -1026,7 +1056,7 @@ function frame(now){
  retrieve.textContent=state==='charge'?'Cancel':state==='wait'?'Finish · F':'Reel in · F'
  let caught=state==='caught',out=activeLine()||state==='retrieve'
  if(caught){
- msg=hook.name+' · '+cm+' cm · '+kg+' kg'+(record?' · Personal best!':'')+' · '+rarityOf(cm,profile)+' · +'+currency(payout)+(catches.at(-1)?.circuit?' · Three lakes complete!':'');if(trips.job?.completedAt===catches.length)msg+=' · Job complete';label='Release';bar.hidden=true
+ msg=hook.name+' · '+cm+' cm · '+kg+' kg'+(record?' · Personal best!':'')+' · '+rarityOf(cm,profile)+' · +'+currency(payout)+(catches.at(-1)?.circuit?' · Three lakes complete!':'');if(catches.at(-1)?.award)msg+=' · '+catches.at(-1).award;if(trips.job?.completedAt===catches.length)msg+=' · Job complete';label='Release';bar.hidden=true
  cam.updateMatrixWorld();hook.visible=true;hook.scale.setScalar(min(.53,cam.aspect*.43)*Math.tan(cam.fov*PI/360)/.566);hook.position.set(0,-.02,-1.65).applyMatrix4(cam.matrixWorld)
  hook.quaternion.copy(cam.quaternion);hook.rotateY(.2*sin(t*2))
  }
@@ -1038,6 +1068,7 @@ function frame(now){
  if(!inCoast&&stowed&&t>=until&&radiusAt(x,z)<1.23&&!atStore())msg='Exploring · Equip rod to fish'
  updateTrip(dt)
  dragValue.textContent=drag.value+'/10';hint.textContent=msg;act.textContent=label;if(!inCoast)updateOutdoors();updateClerks()
+ updateHome(dt);contextAction()
  if(swimPoint){act.hidden=tackle.hidden=bait.hidden=stowBtn.hidden=outdoors.hidden=fieldButton.hidden=true}
  rod.visible=!caught;bob.visible=line.visible=out;ring.visible=out&&state!=='cast'
  let lift=windingIn?.04*sin(5*t):state==='charge'?power*.22:state==='cast'?power*.22*max(0,1-age*4):0
@@ -1106,7 +1137,7 @@ function frame(now){
  if(renderer.shadowMap.needsUpdate){lastShadow=t;shadowDirty=false}
  if(radiusAt(x,z)<5){renderer.setRenderTarget(rt);renderer.render(scene,reflection);renderer.setRenderTarget(null)}
  lakeBed.visible=true;surface.visible=!caught;water.visible=true;rod.visible=!caught;hanger.visible=hanging;line.visible=out||hanging;bob.visible=out;ring.visible=out&&state!=='cast';if(caught)hook.visible=true
- drawNet();if(net.visible)rod.visible=line.visible=bob.visible=ring.visible=false;rain.visible=rainAmount>.04&&!inTent(x,z);if(stowed)rod.visible=line.visible=hanger.visible=false;guides.visible=reelRig.visible=rod.visible;renderer.render(scene,cam)
+ drawNet();if(net.visible)rod.visible=line.visible=bob.visible=ring.visible=false;rain.visible=rainAmount>.04&&!houseInside(x,z)&&!inTent(x,z);if(stowed)rod.visible=line.visible=hanger.visible=false;guides.visible=reelRig.visible=rod.visible;renderer.render(scene,cam)
  if(caught&&pendingPhoto){saveCatchPhoto(pendingPhoto);pendingPhoto=null}
 }
 requestAnimationFrame(frame)
@@ -1230,13 +1261,14 @@ function movementHint(){
  if(radiusAt(x,z)>1.45)return 'Jetty '+Math.round(Math.hypot(x,z))+' m · Camp '+Math.round(Math.hypot(x,z-campZ))+' m · Map for trails'
  if(atStore())return 'Gippsland Bait & Tackle · E to browse'
  const touch=matchMedia('(any-pointer:coarse)').matches
- if(deckAt(x,z)&&cos(yaw)>.77&&t<18)return touch?'Pull the joystick back to reach the trail':'Hold S to leave the jetty · Shift to run · V for camera'
+ if(mainDeck(x,z)&&cos(yaw)>.77&&t<18)return touch?'Pull the joystick back to reach the trail':'Hold S to leave the jetty · Shift to run · V for camera'
  if(northTrail(x,z)&&radiusAt(x,z)>1.19)return 'Silver Reach north · Fernwater south'
  if(trail(x,z)&&radiusAt(x,z)>1.19)return 'Gumtree Bend west · Fernwater east'
  if(!canFish())return radiusAt(x,z)>1.19?'Move closer to the water':touch?'Tap Reset to face the lake':'Press R to face the lake'
  return touch?'Drag to look · Hold Cast to fish':'WASD walk · Shift run · V camera · Right-drag to aim'
 }
 function spotName(){
+ if(pierAt(x,z))return lakeFor(x,z).name+' jetty'
  const staff=clerkHere()
  if(staff)return staff.role
  if(lakeFor(x,z)===backwater&&radiusAt(x,z)<1.32)return backwater.name
@@ -1255,8 +1287,9 @@ function spotName(){
 function walkable(px,pz){
  if(inCoast)return Math.abs(px)<110&&pz>=.95&&pz<17
  const r=radiusAt(px,pz)
- const onPier=Math.abs(px)<=1.71&&pz>=-2.35&&pz<=6
- if(pz>9.65&&pz<12&&Math.abs(px-5)<2.04||blockedField(px,pz))return false
+ if(houseBlocked(px,pz))return false
+ const onPier=pierAt(px,pz,.18)||Math.abs(px)<=1.71&&pz>=-2.35&&pz<=6
+ if(counterSolid(px,pz)||blockedField(px,pz))return false
  if((!onPier&&r<1.023))return false
  return !obstacles.some(([ox,oz,radius])=>(px-ox)**2+(pz-oz)**2<radius**2)
 }
@@ -1299,7 +1332,7 @@ function placeCamera(){
  if(seated)eyes.position.set(0,1.39,.14).applyQuaternion(ride.model.quaternion).add(ride.model.position)
  eyes.rotation.set(pitch,-yaw,0,'YXZ');eyes.updateMatrixWorld()
  cam.position.copy(eyes.position);cam.rotation.copy(eyes.rotation)
- angler.visible=third&&!inTent(x,z)&&state!=='caught'
+ angler.visible=third&&!houseInside(x,z)&&!inTent(x,z)&&state!=='caught'
  angler.position.set(x,feet,z);angler.rotation.set(0,-yaw,0)
  if(seated){
   angler.quaternion.copy(ride.model.quaternion)
@@ -1481,7 +1514,7 @@ const grass=new T.ConeGeometry(.028,1,3),blades=new T.InstancedMesh(grass,new T.
 for(let i=0;i<blades.count;i++){
  const a=R()*2*PI,r=R()<.5?1.024+R()*.055:1.23+R()*.17
  const lake=lakes[i%5===0?2:i%3===0?1:0],px=lake.cx+lake.rx*r*sin(a),pz=lake.rz*r*cos(a)+lake.cz,h=.075+R()*.235
- dummy.position.set(px,deckAt(px,pz)||trail(px,pz)||nearTrack(px,pz,2.48)?-2:bankHeight(px,pz)+h*.36,pz)
+ dummy.position.set(px,(Math.abs(px-9.7)<5.4&&Math.abs(pz-185)<3.8)||deckAt(px,pz)||trail(px,pz)||nearTrack(px,pz,2.48)?-2:bankHeight(px,pz)+h*.36,pz)
  dummy.scale.set(1,h,1);dummy.rotation.set(.42*R(),a,R()-.5);dummy.updateMatrix()
  blades.setMatrixAt(i,dummy.matrix);blades.setColorAt(i,new T.Color().setScalar(.55+R()*.79))
 }
@@ -1491,15 +1524,17 @@ const rain=new T.LineSegments(new T.BufferGeometry().setAttribute('position',dro
 rain.frustumCulled=false;scene.add(rain)
 let rainAmount=0,lakeTemp=16,windKph=8
 function updateWeather(hr,day,dt){
- const front=.5-.5*cos(t*.024),cloud=front*.9
+ const front=clamp(.42-.43*cos(t*.024)+.13*sin(t*.009)+.09*sin(t*.051),0,1),cloud=front*.92
+ const mist=clamp(1-Math.abs(hr-6)/2,0,1)*(.55+.45*cos(t*.007))
+ const storm=front>.89
  rainAmount=clamp((front-.73)*4,0,1)
- const speed=8+front*14+2*sin(.16*t)+sin(.53*t)
+ const speed=8+front*(storm?26:14)+2*sin(.16*t)+sin(.53*t)
  const heading=225+40*sin(t*.018)
  const dir=['N','NE','E','SE','S','SW','W','NW'][Math.round(heading/45)%8]
  const air=Math.round(17+6*sin((hr-8)*PI/12)-3*front)
  skyIcon.textContent=rainAmount>.05?'☂':front>.35?'☁':day<.45?'☾':'☀'
  temp.textContent=air+'°C'
- conditions.textContent=rainAmount>.05?'Rain showers':front>.35?'Cloudy':day<.45?'Clear night':'Mostly clear'
+ conditions.textContent=storm?'Storm':mist>.4?'Morning fog':rainAmount>.05?'Rain showers':front>.35?'Cloudy':day<.45?'Clear night':'Mostly clear'
  windText.textContent=dir+' · '+Math.round(speed)+' km/h'
  gust.textContent=Math.round(speed*1.42)+' km/h'
  lakeTemp=16+2*sin((hr-10)*PI/12)-front*.8;windKph=speed
@@ -1509,7 +1544,10 @@ function updateWeather(hr,day,dt){
  uniforms.wavePhase.value+=dt*(.37+.035*speed/9);uniforms.drift.value+=dt*.009*speed/9
  sun.color.lerp(new T.Color(0xe7ecff),cloud*.7);sun.intensity*=1-cloud*.88;ambient.intensity*=1-cloud*.21
  scene.fog.color.lerp(new T.Color(0x98b5c0).multiplyScalar(day),cloud)
- scene.fog.density=.012+.009*cloud+.01*rainAmount
+ scene.fog.density=.009+.01*cloud+.013*rainAmount+.023*mist
+ if(storm)ambient.intensity+=1.1*Math.pow(max(0,cos(t*.51)),160)
+ if(day<.4)ambient.color.lerp(new T.Color(0x86afff),.65)
+ if(typeof bankMat!=='undefined')bankMat.roughness=.93-.54*rainAmount
  if(rainAmount>.04){
   rain.material.opacity=rainAmount*.35
   for(let i=0;i<drops.count/2;i++){
@@ -1768,7 +1806,7 @@ function openJournal(index){
  const spread=el(logbook,'div','','spread'),left=el(spread,'article'),right=el(spread,'article')
  const close=el(logbook,'button','×','closeBook');close.setAttribute('aria-label','Close journal');close.onclick=()=>logbook.close()
  el(left,'small',trips.player+'   /   Field journal')
- el(left,'h2',c?c.name:'My first catch')
+ el(left,'h2',c?c.legend||c.name:'My first catch')
  const frame=el(left,'figure'),pic=el(frame,'img'),caption=el(frame,'figcaption')
  pic.alt=c?c.name:'Freshwater fish illustration'
  pic.src=fieldSketch(c?.name)
@@ -2011,7 +2049,7 @@ function rarityOf(size,p){
  const [lo,hi]=p.length,ratio=(size-lo)/(hi-lo)
  return ratio>.93?'Trophy':ratio>.75?'Rare':ratio>.45?'Uncommon':'Common'
 }
-function atStore(){return !inCoast&&z<11.7&&Math.hypot(x-5,z-10.5)<3.6}
+function atStore(){return !inCoast&&Math.hypot(...storeLocal(0,x,z))<3.6}
 function atCamp(){return Math.hypot(x,z-campZ)<7}
 
 const guides=new T.Group()
@@ -2047,7 +2085,7 @@ function threadRod(tip){
 
 // South Camp and the open-air tackle counter
 {
- const h=ground(5,10.5)
+ const finish=stageStore(0),h=ground(5,10.5)
  function timber(c,dx,y,dz,w,b,d){
   const m=put(box,c,5+dx,h+y,10.5+dz,w,b,d)
   m.material.map=maps.plank;m.material.bumpMap=maps.plank;m.material.bumpScale=.01
@@ -2063,7 +2101,7 @@ function threadRod(tip){
   timber(i%2?0x47858a:0xe49548,i*.36,1.15,-.5,.25,.2,.21)
   timber(0x252b2e,i*.36,1.18,.54,.025,1.82,.025)
  }
- trailMarker(2.65,9.5,PI,'BAIT & TACKLE')
+ trailMarker(2.65,9.5,PI,'BAIT & TACKLE');finish()
 
  trailMarker(161.2,-35,0,'SILVER REACH')
 }
@@ -2101,7 +2139,7 @@ function saveTrip(){
 makeCountryside()
 buildDealers();dressStores();buildShopTeam();launchRamps();buildAnglers()
 const destinations=[
- ['Gumtree Bend',0,0,0],['Tackle counter',5,8.5,PI],['South Camp',0,178,PI],
+ ['Gumtree Bend',0,0,0],['Tackle counter',4.9,9.1,PI],['South Camp',0,178,PI],
  ['Fernwater',145,-16,PI/2],['Silver Reach',158,-164.4,0],
  ['Lake Wattle',-161,-7,0],['Blackwood Dam',-345,-12,0],['Reed Creek',-257,-40,0],['Beach access',0,465,PI]
 ]
@@ -2201,6 +2239,8 @@ function pollPad(dt){
   if(axis(2)||axis(3))pan(axis(2)*dt*2,-axis(3)*dt*2)
   if(hit(9))mainMenu()
   if(hit(10))jumpPlayer()
+  if(hit(0)&&!talkBtn.hidden){talkBtn.click();previousPad=down;return}
+  if(hit(0)&&!nearAction.hidden){nearAction.click();previousPad=down;return}
   if(hit(0)&&!boardRide.hidden){boardRide.click();previousPad=down;return}
   if(hit(4))backpack()
   if(hit(5))toggleLamp()
@@ -2263,7 +2303,8 @@ function customShop(tab,el){
  el(shop,'p','Included with your gear · Changes save automatically')
  for(const [name,types] of Object.entries(designs)){
   if((tab==='Outfits')!==['Hat','Jacket','Boots'].includes(name))continue
-  el(shop,'h3',name)
+  const heading=el(shop,'h3',name)
+  itemPicture(heading,({Rod:'Rods',Reel:'Reels',Boots:'Field',Float:'Rig',Eyelets:'Line'})[name]||name,1,{color:parseInt((styleKit[name+'Color']||kitPalette[0]).slice(1),16)})
   const row=el(shop,'div','','tabs')
   types.forEach((label,i)=>{
    el(row,'button',label,(styleKit[name]??(name==='Line'?1:0))===i?'':'plain').onclick=()=>{
@@ -2319,7 +2360,7 @@ applyStyle()
 
 trips.parking??={}
 restoreParking(false)
-trips.fires??=[false,false,false]
+trips.fires=campPads.map((_,i)=>!!trips.fires?.[i])
 const torch=new T.SpotLight(0xffefce,0,48,.39,.7,1.5)
 function toggleLamp(){
  torch.intensity=torch.intensity?0:140
@@ -2568,3 +2609,5 @@ function refineFish(f,i){
   else fishFeatures(f,i,h,side)
  }
 }
+
+initReserveLife()

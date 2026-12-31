@@ -43,8 +43,10 @@ function mainMenu(){
  tile('journal','Field journal',catches.length+' catches',()=>openJournal(catches.length-1))
  tile('pack','Backpack','Equip & switch',backpack)
  tile('beach',inCoast?'Beach · Return to lakes':'Beach · Boats','Breakwater coast',worldsMenu)
- if(!diveBtn.disabled&&!fieldMode&&(!ride||ride.v.kind==='boat'))tile('swim',diving?'Surface':'Swim',diving?'Return to shore':'Explore underwater',toggleDive)
+ if(diving)tile('swim','Surface','Return to shore',toggleDive)
  if(!inCoast)tile('camp','My trip','Camp, settings & saves',openTrip)
+ tile('trees','Career & home','Level '+anglerLevel()+' · Property',careerPanel)
+ tile('camp','Save slots','New game & continue',()=>startScreen(false))
  controlGuide(guide)
  shop.showModal();shop.scrollTop=0
 }
@@ -59,8 +61,8 @@ function controlGuide(panel){
    ['Tackle','Browse fishing gear and customise your outfit.',430,705],
    ['Bait','Switch bait before you cast.',557,705],
    ['Camera','Switch between first and third person.',819,53],
-   ['Swim','Enter the water. Look up or down as you move forward to change depth.',956,404],
-   ['Map','Set a waypoint or travel to a visited stop.',956,485],
+   ['Swim','Stow your rod near water and tap the Swim prompt. Look up or down to change depth.',512,590],
+   ['Map','Open Menu, then Map to travel to a visited stop.',956,442],
    ['Menu','Pause the game and open these controls.',956,525],
    ['Journal','Review species, catches, wildlife and statistics.',944,53],
    ['Jump','Jump while on foot, including while running.',94,436],
