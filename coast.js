@@ -255,7 +255,7 @@ function registerSeaFish(){
    part.material.roughness=.36
   })
   fish.push(model);traits.push(profile)
-  for(const bait of catalog.Bait)bait.appeal.push(bait.targets?(bait.targets.includes(fish.length-1)?2.6:.65):bait.appeal[source])
+  for(const bait of catalog.Bait)bait.appeal.push(bait.targets?(bait.targets.includes(fish.length-1)?(bait.live?3.6:2.6):.65):bait.appeal[source])
  }
 }
 function coastGear(parent){
