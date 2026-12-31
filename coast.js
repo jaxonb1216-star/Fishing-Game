@@ -219,7 +219,7 @@ function renderCoast(dt,day){
  if(wet)for(const s of coast.groups)for(const m of [...s.ripples,...s.bubbles])m.visible=false
  coast.dome.visible=!wet
  if(!wet){world.background=null;world.userData.column?.removeFromParent()}
- world.fog.density=wet?.092+.004*(-swimPoint.y):.008
+ world.fog.density=wet?.092+.004*(-swimPoint.y):.0048
  if(wet){
   const attenuation=Math.exp(swimPoint.y*.064)
   world.fog.color.set(0x14636b).multiplyScalar(day*attenuation);world.background=world.fog.color

@@ -214,10 +214,24 @@ function contextAction(){
  if(stowed&&(inCoast?z<4:radiusAt(x,z)<1.12||deckAt(x,z)))show('Swim',toggleDive)
 }
 function initReserveLife(){
+ for(const parts of shopParts.values()){
+  if(parts.length<3)continue
+  const first=parts[0],material=first.material.clone()
+  material.color.setHex(0xffffff)
+  const batch=new T.InstancedMesh(first.geometry,material,parts.length)
+  batch.castShadow=first.castShadow;batch.receiveShadow=first.receiveShadow
+  parts.forEach((o,i)=>{
+   o.updateMatrix();batch.setMatrixAt(i,o.matrix);batch.setColorAt(i,o.material.color)
+   scene.remove(o)
+  })
+  scene.add(batch)
+ }
+ shopParts.clear()
  buildHome();storePaths();dressPiers()
  window.addEventListener('load',()=>{
-  if(!sessionStorage.getItem('fh27-play')){
-   sessionStorage.setItem('fh27-play','1')
+  if(!localStorage.getItem('fh27-play')){
+   localStorage.setItem('fh27-play','1')
+   if(slotInfo||saveId||catches.length||sessionStorage.getItem('fh27-play'))return
    requestAnimationFrame(()=>{if(!shop.open&&!logbook.open)startScreen(true)})
   }
  })
@@ -242,6 +256,7 @@ function initReserveLife(){
 }
 
 // Each fixture pass authors in the original local frame, including collision circles.
+const shopParts=new Map()
 const shopSites=[
  [5,10.5,5.6,11.4,.28],
  [-6,16,-7.6,17.3,-.44],
@@ -254,6 +269,11 @@ function stageStore(i){
  const turn=(u,v)=>[A+(u-a)*cos(r)+(v-b)*sin(r),B+(v-b)*cos(r)-(u-a)*sin(r)]
  return ()=>{
   for(const o of scene.children.slice(first)){
+   if(tabletRender&&o.isMesh&&o.material.isMeshStandardMaterial&&!o.material.emissive.getHex()&&!o.children.length){
+    const key=[i,o.geometry.id,o.material.map?.id,o.material.bumpMap?.id,o.castShadow,o.receiveShadow].join('/')
+    if(!shopParts.has(key))shopParts.set(key,[])
+    shopParts.get(key).push(o)
+   }
    const [u,v]=turn(o.position.x,o.position.z)
    o.position.set(u,o.position.y+rise,v);o.rotateOnWorldAxis(new V(0,1,0),r)
   }
