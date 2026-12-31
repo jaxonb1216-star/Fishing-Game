@@ -2,6 +2,10 @@
 
 [Play the current build](https://jaxonb1216-star.github.io/Fishing-Game/) · [Controls and installation](README.md) · [Update rules](AGENTS.md)
 
+## Save rewards
+
+- [x] Redeem a player-specific code in the pause menu. Check the active player and balance before saving the credit, and keep redemption state in the save and local profile.
+
 ## Outer shelf
 
 - [x] Extend boat travel to 650 m offshore, add outer shelf terrain and support deep swimming and separate saltwater rig depth.
