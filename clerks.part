@@ -6,7 +6,7 @@ const tick=()=>frame(last+50)
 function check(ok,msg){if(!ok)throw Error(msg)}
 tick()
 check(talkBtn.hidden,'remote prompt')
-catches.push({name:fish[0].name,cm:42,coins:500})
+catches.push({name:fish[0].name,cm:42,coins:10000})
 for(const [i,p] of shopTeam.entries()){
  x=p.a;z=p.b-2.1;feet=ground(x,z);yaw=targetYaw=PI;stowed=i%2===0;tick()
  check(atStore()===(p.id==='tackle'),'shop boundary '+p.id)

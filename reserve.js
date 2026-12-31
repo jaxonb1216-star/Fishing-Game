@@ -117,7 +117,7 @@ function updateWaypoint(){
  const dest=destinations[waypoint]
  routeBtn.hidden=!dest||inCoast||state!=='ready'
  if(routeBtn.hidden)return
- const [name,a,b]=dest,d=Math.hypot(a-x,b-z)
+ const [,a,b]=dest,name=stopTitle(dest),d=Math.hypot(a-x,b-z)
  if(d<4){waypoint=null;routeBtn.hidden=true;messageField('Reached '+name);return}
  const bearing=Math.atan2(a-x,z-b)-yaw
  const arrow=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(bearing*4/PI)%8+8)%8]

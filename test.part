@@ -11,6 +11,7 @@ if(!shop.open)throw Error('shop')
 if(!owned(catalog.Rods[1])&&initial===120){
  selectItem('Rods',2)
  if(balance()!==120||kit.selected.Rods!==0)throw Error('overdraft')
+ trips.prizes+=45;openShop()
  shop.querySelectorAll('.item button')[1].click()
  power=1
  if(balance()!==30||equipped('Rods').range!==30)throw Error('buy')

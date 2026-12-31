@@ -30,10 +30,10 @@ check(new Set(catches.map(c=>c.name)).size===2,'both species')
 openJournal(1);check(logbook.innerText.includes(backwater.name),'journal');logbook.close()
 showMap()
 function noSpoilers(){
- check(!shop.innerText.includes(backwater.name)&&!shop.innerText.includes('catfish')&&!visited.has(backwater.name),'location leak')
+ check(shop.innerText.includes(backwater.name)&&!shop.innerText.includes('catfish')&&visited.has(backwater.name),'location leak')
 }
 noSpoilers();shop.querySelector('#mapScale').click();noSpoilers()
 check(shop.querySelectorAll('#speciesList button').length===6,'secret species')
 shop.querySelector('#westMap').click();noSpoilers()
-document.title='PASS unmarked pond, both trophy catches, release and journal'
+document.title='PASS discovered pond, both trophy catches, release and journal'
 </script>

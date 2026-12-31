@@ -33,6 +33,7 @@ for(const [i,item] of catalog.Bait.entries()){
  check(baits[i].children.length&&Number.isFinite(baitDepth(0,-14))&&swimmers.every(f=>appetite(f,7)>0),'bait '+item.name)
 }
 kit.selected.Bait=0
+trips.prizes+=[catalog.Bait[5],catalog.Rig[4],catalog.Line[3]].reduce((n,item)=>n+item.price-item.originalPrice,0)
 selectItem('Bait',5);selectItem('Rig',4);selectItem('Line',3)
 check(balance()===10&&equipped('Bait').name==='Paddle tail','new equipment')
 const goal=previewPoint()

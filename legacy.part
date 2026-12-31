@@ -1,0 +1,24 @@
+<script>
+window.onerror=(m,u,l)=>document.title='Uncaught '+m+' '+l
+window.requestAnimationFrame=()=>{}
+function check(ok,text){if(!ok)throw Error(text)}
+check(!career&&balance()===1970,'historical purchase costs')
+check(catalog.Rods[1].price===135&&vehiclePrice(fleet[0])===1250,'new list prices')
+selectItem('Rods',2)
+check(balance()===1455&&kit.paid['High Country 240']===515,'new charge')
+check(tabletRender&&renderer.getPixelRatio()===1.25,'tablet quality')
+const actual=frame
+let rendered=0
+frame=()=>rendered++
+for(const hz of [60,120]){
+ nextTabletFrame=rendered=0
+ for(let i=0;i<hz;i++)tabletFrame(100+i*1000/hz)
+ check(rendered===30,'frame pacing '+hz)
+}
+frame=actual
+for(let i=0;i<300;i++)adaptTablet(33.34)
+check(renderer.getPixelRatio()===1.25,'stable quality')
+for(let i=0;i<300;i++)adaptTablet(50)
+check(renderer.getPixelRatio()===1,'quality floor')
+document.title='PASS legacy wallet, new prices, tablet frame pacing and resolution floor'
+</script>

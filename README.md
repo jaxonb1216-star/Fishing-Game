@@ -21,7 +21,7 @@ Park a vehicle and walk back to it. Press E or tap Enter to board. To bring a pa
 Press Escape or tap Menu with your line in. Set your player name here. Use Map for visited stops and directions, Outdoors for dealerships, Garage and wildlife, and Trip for saves, settings and camping. Select Beach to visit the coast or return to the lakes.
 
 - **Fishing jobs** pay 120–210 extra for a mixed bag, visiting different waters, sea fishing or trophy catches. Accept one at a time. The last qualifying catch pays the bonus. Jobs can be repeated. Canceling clears progress.
-- **Career** prices are A$1,250 for the kayak, A$4,800 for the tinny, A$12,500 for the tournament boat, A$3,900 for the ute, A$9,500 for the 4WD and A$440 for the bike. Older purchases keep their previous cost. Free Roam retains the original prices.
+- **Vehicle** prices are A$1,250 for the kayak, A$4,800 for the tinny, A$12,500 for the tournament boat, A$3,900 for the ute, A$9,500 for the 4WD and A$440 for the bike. Older purchases keep their previous cost. New purchases use the same prices in Free Roam and Career, including existing saves.
 - **Tackle** includes Workshop for rod, reel, eyelets, line and float finishes. Outfits changes hats, jackets and boots. Appearance changes are included. Upgrade performance separately in the gear tabs.
 - **Journal** groups catches by species. Select a caught species, then a catch to read its notes. Hunting records deer and wildlife photos. Stats shows in-game day, fishing time, casts, catch count, weight and kilometers by travel type. New counters start with this release.
 - **Camp** beside a fire ring, press E or tap its prompt to light or extinguish it. Cooking lights the fire. Approach either bed, look down and press E to sleep until 07:00 outside competitions. At a pitched tent, open Trip to buy a permanent 2,500 upgrade and change roof profile, pattern and color.
@@ -128,3 +128,7 @@ Open Menu → Career & home to see your level and goals. In Career, catch three 
 The plot is east of South Camp. Buy the plot and build the cabin, then choose furniture, a display for your longest catch or an aquarium for a freshwater species in your journal. The house extension opens garage access. Walk up to the bed to sleep until morning.
 
 Look for new jetties at Fernwater, Silver Reach, Lake Wattle, Blackwood Dam and the hidden pond. Use the campsite triangles on the reserve map to find clearings. Pitching moves your portable tent.
+
+Tap a **?** on the reserve map to guide yourself to a secret fishing spot. Its name appears after you visit. Numbered markers also set a guide. Use the list below the map for fast travel to visited stops.
+
+Touch devices target 30 fps. Medium starts at 1.25 times the viewport resolution on high-density screens and can ease down to 1.0 during heavy scenes. Low remains available for slower devices.

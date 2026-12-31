@@ -12,7 +12,7 @@ function deal(type,index){
  check(!b.disabled,'purchase')
  b.click();shop.close()
 }
-deal('boat',0)
+trips.prizes+=1190;deal('boat',0)
 check(balance()===60,'boat purchase')
 startRide(fleet[0]);tick()
 check(ride&&ride.v.kind==='boat','launch')
@@ -47,7 +47,7 @@ const bunny=fieldAnimals.find(a=>a.name==='Rabbit')
 centreAnimal(bunny);fieldAction()
 check(trips.photos.length===1&&bunny.visible&&balance()===140,'photo challenge')
 t++;fieldAction();check(balance()===140,'repeat reward')
-setFieldMode('');deal('ute',0);tick()
+setFieldMode('');trips.prizes+=3785;deal('ute',0);tick()
 for(const animal of fieldAnimals)animal.visible=false
 startRide(fleet[3]);tick();check(ride&&ride.v.kind==='ute','ute')
 keys.KeyW=true;tick(10);keys.KeyW=false

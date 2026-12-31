@@ -2,15 +2,20 @@
 
 [Play the current build](https://jaxonb1216-star.github.io/Fishing-Game/) · [Controls and installation](README.md) · [Update rules](AGENTS.md)
 
+## Discovery and pricing
+
+- [x] Guide players to mystery markers, reveal names on arrival and unlock fast travel.
+- [x] Apply current tackle and vehicle prices to both modes. Deduct only the historical cost for owned items on legacy saves.
+
 ## Tablet update
 
 - [x] Add a manual update check with a save and restart option, remember the welcome screen across sessions and label shop prices by mode.
 - [x] Lighten above-water fog. Batch shop fixtures and adapt touch rendering resolution to frame time. Keep camera input independent of the reflection refresh rate.
-- [ ] Measure frame times on physical iPads at the jetty, in town and underwater. The target is 60 fps.
+- [ ] Measure frame times on physical iPads at the jetty, in town and underwater. Touch rendering targets 30 fps with a higher resolution floor.
 
 ## Reserve update
 
-- [x] Start a named save or continue. Keep existing profiles, Free Roam prices and prior purchases.
+- [x] Start a named save or continue. Keep existing profiles and prior purchase costs.
 - [x] Earn Career levels, reputation, daily and weekly bonuses, four-event season rewards and equipment unlocks. Find two legendary variants during their feeding windows.
 - [x] Buy the South Camp plot, build a cabin, extend it with a garage and add benches, an aquarium and a record display.
 - [x] Set back the four shops, add approach paths, illustrate stock and simplify the right-hand controls. Show Swim near water when the rod is stowed.
@@ -98,7 +103,7 @@ This plan combines the original 28-section design, the first-carp story and subs
 
 ## Hidden water update
 
-- [x] Added a secluded, unmarked fishing spot with four additional schools, large Australian bass and freshwater catfish. The bank can be reached on foot. Neither the map nor quick travel lists the spot, including after a catch.
+- [x] Added a secluded fishing spot with four additional schools, large Australian bass and freshwater catfish. The bank can be reached on foot. Mystery markers hide three locations until discovery. Four new stops add a fire tower, picnic ground, water tank and windpump.
 - [x] Added a custom whiskered catfish model, species-specific bait responses, record tracking and a browser test covering both catches, release, journal entries and map secrecy. The fictional catfish is an extra species outside the original collection plan.
 
 ## Lake spacing, wildlife and quick travel
