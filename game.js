@@ -469,7 +469,7 @@ function feed(dt,hour){
   const depth=cruisingDepth(s.index,depthAt(p.x,p.z))
   if(depth<2.2&&Math.hypot(p.x-x,p.z-z)<14&&f!==feeding){
    if(!f.glance){f.glance=f.model.clone();surface.add(f.glance)}
-   const o=f.glance;o.visible=true;o.position.copy(p);o.position.y=-depth+.06*sin(f.phase*3)
+   const o=f.glance;o.visible=true;setFishDetail(o,s.index,false);o.position.copy(p);o.position.y=-depth+.06*sin(f.phase*3)
    o.rotation.y=m.rotation.z;o.children[7].rotation.y=.21*sin(t*9+f.phase)
    m.material.opacity*=.24
   }
@@ -533,7 +533,7 @@ function showWaterSigns(){
    m.rotation.copy(cam.rotation)
   })
  }
- const show=!stowed&&(state==='charge'||(state==='ready'&&canFish()))
+ const show=!swimPoint&&!stowed&&(state==='charge'||(state==='ready'&&canFish()))
  landing.hidden=!show
  targetRing.visible=targetDot.visible=show
 
@@ -1116,24 +1116,23 @@ fill.position.set(-.45,.57,-.85);cam.add(fill)
 registerSeaFish()
 for(const [i,f] of fish.entries()){
  const body=f.children[0]
- if(i===10)for(const piece of f.children)piece.scale.z*=1.16
- if(i===11)for(const piece of f.children)piece.scale.x*=1.14
+
  refineFish(f,i)
  const mat=body.material
- mat.roughness=.34
+ mat.roughness=.27;mat.metalness=i===6?.02:.12
  mat.onBeforeCompile=s=>{
  s.uniforms.swimTime=uniforms.time
  s.vertexShader='uniform float swimTime; varying vec3 localFish;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n localFish=position; transformed.y+=.055*sin(8.*swimTime-3.*position.x)*smoothstep(.15,.96,position.x);')
  s.fragmentShader='varying vec3 localFish;\n'+s.fragmentShader.replace('#include <color_fragment>',`
  #include <color_fragment>
  vec2 uvF=localFish.xz;
- float gill=abs(uvF.x+.47+1.8*uvF.y*uvF.y);
+ float gill=abs(uvF.x+.454+2.2*uvF.y*uvF.y);
  diffuseColor.rgb*=1.-.34*exp(-gill*95.)*(1.-smoothstep(.1,.24,abs(uvF.y)));
  diffuseColor.rgb+=vec3(.12,.16,.17)*exp(-abs(uvF.y-.045)*100.);
  float belly=smoothstep(.0,.22,-uvF.y);
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.94,.86,.69),belly*.88);
  diffuseColor.rgb*=1.-.58*smoothstep(.03,.26,uvF.y);
- vec2 tile=uvF*vec2(22.,31.);
+ vec2 tile=uvF*vec2(14.25,22.);
  tile.x+=mod(floor(tile.y),2.)*.5;
  vec2 plate=fract(tile)-.5;
  float scaleF=length(plate);
@@ -1149,6 +1148,7 @@ for(const [i,f] of fish.entries()){
  `)
  }
  mat.customProgramCacheKey=()=>String(i)
+ if(i!==6)for(const child of f.children.slice(7,10))flexFin(child)
 }
 
 
@@ -1539,6 +1539,11 @@ function setDive(on){
   const s=inCoast?{sx:x,sz:min(-12,z-3)}:localSchool()
   swimPoint=new V(s.sx,-min(1.4,depthAt(s.sx,s.sz)-.32),s.sz)
   if(inCoast){targetYaw=yaw=0;targetPitch=pitch=-.09}
+  else{
+   const a=s.sx-sin(yaw)*2.6,b=s.sz+cos(yaw)*2.6
+   if(radiusAt(a,b)<.94)swimPoint.set(a,max(.33-depthAt(a,b),-cruisingDepth(s.index,depthAt(s.sx,s.sz))),b)
+   targetPitch=pitch=-.04
+  }
  }
  diving=on;diveBtn.textContent=on?'Surface':'Swim';diveBtn.setAttribute('aria-pressed',String(on))
 }
@@ -1552,6 +1557,7 @@ diveBtn.onclick=toggleDive
 const depthScene=new T.Scene(),depthCam=new T.PerspectiveCamera(54,1,.035,45)
 depthScene.background=new T.Color(0x286a6c)
 depthScene.fog=new T.FogExp2(0x286a6c,.145)
+const animateColumn=waterColumn()
 const underwaterSun=new T.DirectionalLight(0xffefc7,2.6)
 underwaterSun.position.set(-4,9,5)
 depthScene.add(underwaterSun,new T.HemisphereLight(0xb5faff,0x60784a,1.9))
@@ -1616,7 +1622,7 @@ for(const s of schools){
 for(const f of swimmers){
  f.lengthCm=f.school.index===2&&f.i===0?54:fishLength(f.school.index,f.school)
  f.model=fish[f.school.index].clone()
- f.model.visible=true;depthScene.add(f.model)
+ setFishDetail(f.model,f.school.index,false);f.model.visible=true;depthScene.add(f.model)
  f.model.scale.setScalar(f.lengthCm/232)
 }
 const lureModel=new T.Group();depthScene.add(lureModel)
@@ -1669,6 +1675,7 @@ function renderDepth(day){
  else if(approaching&&nearest>.12)chaseDirection=Math.atan2(approaching.position.x-center.x,approaching.position.z-center.z)
  for(const f of swimmers){
   const o=f.model,linked=f===feeding&&(fight||state==='bite')
+  setFishDetail(o,f.school.index,linked||f.position.distanceToSquared(swimPoint||center)<10)
   o.position.copy(f.position);const depth=depthAt(f.position.x,f.position.z)
   o.position.y=f.mode==='cover'?.48-depth:-cruisingDepth(f.school.index,depth)+.08*sin(f.phase*2)
   if(f===approaching)o.position.y=T.MathUtils.lerp(center.y,o.position.y,clamp(nearest*.52,0,1))
@@ -1708,12 +1715,13 @@ function renderDepth(day){
  }
  wildlife.bottom(center,bedView&&idle)
  const deep=T.MathUtils.smoothstep(-camera.y,1,12)
- dust.position.y=camera.y+1.2+.08*sin(t*.27)
+ dust.visible=false
+ animateColumn(depthScene,depthCam)
  depthScene.fog.color.set(0x28676a).multiplyScalar((.25+.75*day)*(1-.58*deep))
  depthScene.background.copy(depthScene.fog.color)
  underwaterSun.intensity=day*(2.6-rainAmount)*(1-.57*deep)
- depthScene.fog.density=.135+rainAmount*.09+.062*deep
- updateUnderwaterShadows(center)
+ depthScene.fog.density=.107+rainAmount*.07+.059*deep
+ updateUnderwaterShadows(swimPoint&&!bedView?swimPoint:center)
  renderer.setRenderTarget(null);aimLamp(depthScene,depthCam);renderer.render(depthScene,depthCam)
 }
 
@@ -2485,6 +2493,11 @@ function refineFish(f,i){
  const pieces=f.children,body=pieces[0],cat=i===6
  const h=[.34,.23,.31,.29,.37,.215,.18,.31,.23,.215,.36,.23][i]
  const spiny=[2,3,4,7,10].includes(i)
+ if(!cat){
+  fishProfiles[i]=sculptFish(i,h)
+  body.geometry=fishProfiles[i].near
+  body.material.vertexColors=true
+ }
  const finColor=cat?0x83714a:pieces[7].material.color.clone()
  function sheet(target,count,sample,color){
   const pts=[],idx=[],shade=[]
@@ -2503,7 +2516,7 @@ function refineFish(f,i){
   target.geometry=geo;target.material=m;target.rotation.set(0,0,0)
   target.scale.setScalar(1);return target
  }
- const ray=(j,v)=>.34+.32*v+(j%3===0?.47:.04)
+ const ray=(j,v)=>.28+.27*v+(j%3===0?.52:.05)
  if(!cat){
   // Articulate the fork at the peduncle instead of rotating about the belly.
   const tail=sheet(pieces[7],54,(u,v,j)=>{
@@ -2512,36 +2525,46 @@ function refineFish(f,i){
   },finColor)
   tail.position.x=.79
   sheet(pieces[8],48,(u,v,j)=>{
-   const a=-.49+u*.98
-   const base=h*Math.sqrt(1-a*a)*(1-.43*a)
-   const height=(.13+.43*sin(PI*Math.pow(u,.69)))*(spiny&&j%3===0?1.18:1)
-   return [a+.14*v,base*(.89+height*v),.013*sin(12*u)*v,ray(j,v)]
+   const a=spiny?-.49+u*1.06:i===0?-.37+u*.97:-.14+u*.54
+   const base=fishProfiles[i].section(a)[1]
+   const height=(.09+.47*sin(PI*Math.pow(u,.65)))*(spiny&&j%3===0?1.19:1)*(spiny?1-.56*Math.exp(-((u-.58)**2)/.005):1)
+   return [a+.14*v,base*(.77+(.12+height)*v),.013*sin(12*u)*v,ray(j,v)]
   },finColor)
-  sheet(pieces[9],30,(u,v,j)=>[.16+.32*u+.14*v,-h*(.82-.28*u+v*(.18+.41*sin(PI*u))),.012*v,ray(j,v)],finColor)
+  sheet(pieces[9],30,(u,v,j)=>[.19+.34*u+.115*v,-fishProfiles[i].section(.19+.34*u)[2]*(.88+v*(.25+.61*sin(PI*u))),.012*v,ray(j,v)],finColor)
   if(i===3||i===4)for(const m of pieces.slice(10))m.visible=false
+  if(i===9)pieces[10].visible=false
+  if(i===1||i===5){
+   const small=sheet(i===5?pieces[10]:null,18,(u,v,j)=>{
+    const a=.51+.164*u
+    return [a+.045*v,fishProfiles[i].section(a)[1]*(.78+.2*v)+v*.055*sin(PI*u),0,ray(j,v)]
+   },finColor)
+   flexFin(small)
+  }
  }
  for(const side of [-1,1]){
   const base=side<0?3:6
   if(!cat){
-   sheet(pieces[base],30,(u,v,j)=>[-.45+.09*u+v*(.24+.12*sin(u*PI)),-.046-v*(.035+u*.18),side*(.17+.105*v),ray(j,v)],finColor)
+   sheet(pieces[base],30,(u,v,j)=>[-.45+.09*u+v*(.24+.12*sin(u*PI)),-.046-v*(.035+u*.18),side*(fishProfiles[i].flank(-.45+.09*u,-.046)+.008+.088*v),ray(j,v)],finColor)
    sheet(null,21,(u,v,j)=>[-.24+u*.16+v*.13,-h*(.91+v*(.18+.19*sin(u*PI))),side*(.06+.086*v),ray(j,v)],finColor)
   }
   // Raised operculum with a dark trailing edge, lip, nostril and eye highlight.
   const lid=sheet(null,24,(u,v)=>{
-   const t=u*2-1,a=-.702+.265*v-.127*t*t,b=h*t*.65
+   const t=u*2-1,a=-.466-(1-v)*.207*(1-t*t)-.099*t*t+.024*t,b=h*t*.67
    const half=cat?.198:.16*Math.sqrt(1-a*a)*(1-.43*a)
-   const z=half*Math.sqrt(Math.max(.01,1-(b/h)**2))+.008+v*.012
-   return [a,b,side*z,v===1?.22:.7+v*.36+t*.29]
+   const z=cat?half*Math.sqrt(Math.max(.01,1-(b/h)**2))+.008+v*.012:fishProfiles[i].flank(a,b)-.003+v*.012
+   return [a,b,side*z,(.84+v*.28-t*.36)*(v===1?.83:1)]
   },cat?0x796847:body.material.color.clone())
   lid.material.onBeforeCompile=s=>{
+   s.fragmentShader='varying vec3 operculum;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+    #include <color_fragment>
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.74,.56),.7*smoothstep(.02,.23,-operculum.y));
+    diffuseColor.rgb+=vec3(.025,.03,.03)*pow(abs(sin(operculum.y*84.+operculum.x*39.)),16.);
+   `)
+   s.vertexShader='varying vec3 operculum;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n operculum=position;')
    s.uniforms.pulse=uniforms.time
-   s.vertexShader='uniform float pulse;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed.z*=1.+.045*sin(pulse*3.8)*smoothstep(-.7,-.46,position.x);')
+   s.vertexShader='uniform float pulse;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed.z*=1.+.023*sin(pulse*3.8)*smoothstep(-.7,-.46,position.x);')
   }
-  put(sphere,0xfffefa,-.774,.09,side*(cat?.209:.17),.012,.012,.01,f)
-  if(!cat){
-   put(sphere,0x31271b,-.896,.056,side*.098,.021,.009,.008,f)
-   put(sphere,0x4a3528,-.959,-.026,side*.044,.064,.009,.014,f).rotation.z=-.32
-  }
+  if(cat)put(sphere,0xfffefa,-.774,.065,side*.209,.009,.009,.006,f)
+  else fishFeatures(f,i,h,side)
  }
- if(!cat)put(sphere,0xa18663,-.979,-.039,0,.041,.022,.057,f)
 }
