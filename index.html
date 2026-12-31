@@ -280,9 +280,12 @@ footer button#nearAction{position:fixed;bottom:22%;left:50%;transform:translateX
 nav #worldsBtn,nav #homeCam{min-height:44px;width:64px;border:0}
 nav{gap:3px;padding:4px}
 .menuBar{flex-wrap:wrap;row-gap:0}
-#shop #updateGame{color:#ffdb83;min-height:44px}
+#shop #redeemGame,#shop #updateGame{color:#ffdb83;min-height:44px}
 #updateStatus:not([hidden]){display:block;margin:0 0 12px;color:#f5e5af;font:600 14px system-ui}
 @media(max-width:560px){#shop .menuBar{column-gap:12px}#shop .menuBar button{font-size:14px}}
+#rewardForm{display:grid;gap:12px;max-width:420px;margin:12px auto}
+#rewardForm input{box-sizing:border-box;width:100%;min-width:0;margin:0!important;font:600 16px monospace;text-transform:uppercase}
+#rewardForm output{color:#ffe39c;line-height:1.5}
 </style>
 <div id="bearingTape" aria-label="Compass"><div id="bearingTrack"></div><i></i><strong id="bearingReadout"></strong><span id="bearingPin">◆</span></div><header><div><b>FISH HUNT <em>2027</em></b><small id="spot">Gippsland · Gumtree Bend</small></div><details id="weather"><summary><span id="skyIcon"></span><span id="temp"></span><span id="clock"></span></summary><div id="forecast"><small>Lake conditions</small><strong id="conditions"></strong><p>Wind <span id="windText"></span></p><p>Gusts <span id="gust"></span></p><p>Water <span id="waterTemp"></span></p><p>Visibility <span id="visibilityText"></span></p><label for="quality">Graphics</label><select id="quality"><option>Low</option><option>Medium</option><option>High</option><option>Ultra</option></select></div></details><button id="viewBtn" role="switch" aria-checked="false" title="Switch camera (V)">Third person</button><button id="book">Journal</button></header>
 <div id="walkUI"><button id="jumpBtn">Jump</button><button id="runBtn" aria-pressed="false">Run</button><div id="stick" aria-label="Movement joystick"><div id="thumb"></div></div></div><nav aria-label="Camera"><button id="plusCam" title="Zoom in (+)">+</button><span id="zoomLevel"></span><button id="minusCam" title="Zoom out (-)">−</button><button id="homeCam" title="Centre camera or track float (R)">Reset</button><button id="diveBtn" aria-pressed="false" title="Underwater camera (U)">Swim</button><button id="bedBtn" hidden title="Lakebed wildlife (B)">Lakebed</button><button id="tripBtn" title="Trips and settings (P)">Trip</button><button id="atlas" title="Lake map (M)">Map</button><button id="worldsBtn">Menu</button></nav><div id="landing" hidden><span id="rangeText"></span></div><div id="tag"></div><section><div id="fightInfo" hidden>Fish stamina <progress id="stamina" max="1"></progress></div><div id="hint"></div><progress id="bar" max="1"></progress></section>

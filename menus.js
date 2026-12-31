@@ -15,11 +15,12 @@ function mainMenu(){
  <div class="mast"><div><small>Gippsland reserve</small><b>FISH HUNT <em>2027</em></b></div>
  <div class="profile"><label>Player name<input type="text" maxlength="24"></label><strong></strong></div>
  <button autofocus id="resumePlay">▶ &nbsp; Resume</button></div>
- <div class="menuBar"><button>Explore</button><button id="menuControls">Controls</button><button id="updateGame">Check for update</button><span></span></div><div id="updateStatus" role="status" hidden></div>
+ <div class="menuBar"><button>Explore</button><button id="menuControls">Controls</button><button id="updateGame">Check for update</button><button id="redeemGame">Redeem code</button><span></span></div><div id="updateStatus" role="status" hidden></div>
  <div class="destGrid"></div><div class="controlGuide" hidden></div>
  </div>`
  const root=shop.firstElementChild,grid=root.querySelector('.destGrid'),guide=root.querySelector('.controlGuide')
  menuImage(root,'trees')
+ root.querySelector('#redeemGame').onclick=()=>{shop.close();redeemMenu()}
  const update=root.querySelector('#updateGame')
  update.onclick=()=>checkGameUpdate(update,root.querySelector('#updateStatus'))
  const [home,controls]=root.querySelectorAll('.menuBar button')
@@ -185,4 +186,60 @@ async function checkGameUpdate(button,status){
  }catch{
   status.textContent='Could not check for updates. Check your connection and try again.'
  }finally{button.disabled=false}
+}
+
+async function matchesReward(code,player,amount){
+ const name=player.toLowerCase().replace(/\s/g,'')
+ const payload=[code.replace(/[\s-]/g,'').toUpperCase(),name,amount].join('|')
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload))
+ const hash=Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')
+ return hash==='e3a5b9c6ce0c83043836ba6683ce5d5522a39037b689052c9e7473e0e02083f4'
+}
+function redeemMenu(){
+ lifePanel('Redeem code','camp')
+ shop.querySelector('button').onclick=()=>{shop.classList.remove('life');shop.close();mainMenu()}
+ const form=document.createElement('form')
+ form.id='rewardForm'
+ form.innerHTML='<strong></strong><label for="rewardCode">Enter your one-time game code</label><input id="rewardCode" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="32" required placeholder="XXXX-XXXX-XXXX-XXXX"><button type="submit">Redeem</button><output role="status"></output>'
+ shop.append(form)
+ const input=form.querySelector('input'),submit=form.querySelector('button'),status=form.querySelector('output')
+ const describe=()=>form.querySelector('strong').textContent=trips.player+' · '+(career?'Career':'Free Roam')+' · '+currency(balance())
+ describe()
+ const key=slotKey('fh27-reward-1')
+ function used(){return trips.reward1||localStorage.getItem(key)}
+ function finish(text){
+  status.textContent=text
+  input.disabled=submit.disabled=true
+ }
+ if(used())finish('This save has already redeemed the code.')
+ form.onsubmit=async event=>{
+  event.preventDefault()
+  if(submit.disabled)return
+  submit.disabled=true
+  const player=trips.player,before=balance()
+  try{
+   const valid=await matchesReward(input.value,player,before)
+   if(!shop.open||!form.isConnected)return
+   if(used())return finish('This save has already redeemed the code.')
+   if(!valid||player!==trips.player||balance()!==before){
+    status.textContent='Code, player name or balance does not match. Check the active save and try again.'
+    return
+   }
+   if(restoring||inCoast&&!localStorage.getItem(slotKey('fh27-trip')))throw Error('Save unavailable')
+   const original=trips.prizes
+   localStorage.setItem(key,'1')
+   trips.prizes+=20000
+   trips.reward1=true
+   try{saveTrip()}catch(error){
+    trips.prizes=original
+    delete trips.reward1
+    localStorage.removeItem(key)
+    throw error
+   }
+   refreshKit();describe();input.value=''
+   finish('$20,000 added. Saved balance '+currency(balance())+'.')
+  }catch{
+   status.textContent='Could not complete redemption. Check device storage and reopen the game.'
+  }finally{submit.disabled=input.disabled}
+ }
 }
