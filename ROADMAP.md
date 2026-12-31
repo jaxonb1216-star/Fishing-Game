@@ -2,6 +2,12 @@
 
 [Play the current build](https://jaxonb1216-star.github.io/Fishing-Game/) · [Controls and installation](README.md) · [Update rules](AGENTS.md)
 
+## Outer shelf
+
+- [x] Extend boat travel to 650 m offshore, add outer shelf terrain and support deep swimming and separate saltwater rig depth.
+- [x] Introduce southern bluefin tuna, broaden species size ranges, and scale swimming fish, netted fish and catch photos by length.
+- [x] Test a tuna over 2 m, a 128 m rig setting and a 120 m dive.
+
 ## Offshore fishing and wildlife
 
 - [x] Add Summit Carbon, Headland Pro, Shelf Hunter and Bluewater Elite rods. Unlock at Career levels 5, 6, 6 and 8 respectively.

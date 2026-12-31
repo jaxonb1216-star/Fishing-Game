@@ -132,3 +132,9 @@ Look for new jetties at Fernwater, Silver Reach, Lake Wattle, Blackwood Dam and 
 Tap a **?** on the reserve map to guide yourself to a secret fishing spot. Its name appears after you visit. Numbered markers also set a guide. Use the list below the map for fast travel to visited stops.
 
 Touch devices target 30 fps. Medium starts at 1.25 times the viewport resolution on high-density screens and can ease down to 1.0 during heavy scenes. Low remains available for slower devices.
+
+## Outer shelf fishing
+
+At Breakwater Beach take a boat offshore and watch the distance and water depth in the HUD. Boats can travel 650 m offshore. From 300 m out, cast over the shelf for southern bluefin tuna. The largest fish are more likely in the far offshore schools. Tuna reach 2.45 m in game, with trophy status from 2 m. The size ceiling follows the [Australian Fisheries Management Authority species profile](https://www.afma.gov.au/species/southern-bluefin-tuna). Length frequencies and weights are gameplay estimates.
+
+The tackle shop’s Rig tab remembers separate freshwater and ocean settings. Ocean depth ranges from automatic to 165 m, limited by the seabed at the cast location. A bottom rig takes priority over the slider.

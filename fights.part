@@ -33,5 +33,5 @@ for(const dt of [.016,.05,.08])for(let i=0;i<traits.length;i++){
  check(state==='net','landing '+i+' '+dt+' '+dist+' '+energy)
 }
 check(turns>10,'fish steering')
-document.title='PASS drag, line strength, overload, slack, steering and 36 timed fights'
+document.title='PASS drag, line strength, overload, slack, steering and 39 timed fights'
 </script>

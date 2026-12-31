@@ -10,10 +10,15 @@ check(!seaBiteAllowed({index:11,sz:-110},{z:-110}),'boat required')
 trips.garage.push(fleet[1].name);visitBeach(fleet[1]);tick()
 trips.prizes=10000;selectItem('Rods',11);toggleRod()
 check(equipped('Rods').offshore,'offshore rod')
-for(const [i,limit] of [[10,75],[11,105]]){
+for(const [i,limit] of [[10,75],[11,105],[12,300]]){
  z=-limit+4;x=0;yaw=targetYaw=0;tick(2)
  const s=coast.groups.find(s=>s.index===i&&Math.abs(s.sx)<22&&s.sz<-limit-6&&s.sz>-limit-24)
  check(s&&!seaBiteAllowed(s,{z:-limit+1}),'inshore limit '+i)
+ if(i===12){
+  const shoal=coast.shoal.find(f=>f.school===s)
+  shoal.lengthCm=fishLength(12,s,.98)
+  check(shoal.lengthCm>200&&shoal.lengthCm<=245,'giant tuna')
+ }
  x=s.sx;tick()
  pitch=targetPitch=-Math.atan2(feet+1.625,z-s.sz);tick()
  check(nearby(previewPoint())===s,'preview '+i)
@@ -31,5 +36,17 @@ for(const [i,limit] of [[10,75],[11,105]]){
  release();press();tick(18);check(state==='caught'&&catches.at(-1).name===fish[i].name,'journal '+i)
  press();tick()
 }
-document.title='PASS offshore restrictions, deep-sea rod, tension recovery and both offshore catches'
+check(cm>200&&kg<=260&&kg>140,'tuna weight')
+check(vehicleClear(fleet[1],270,-649,0)&&!vehicleClear(fleet[1],270,-651,0),'extended sea limit')
+check(depthAt(0,-635)>130&&depthAt(0,-105)<18,'shelf depth')
+check(fishLength(11,{sz:-580},.6)>fishLength(11,{sz:-110},.6),'size gradient')
+check(rarityOf(205,traits[12])==='Trophy','two metre trophy')
+z=-630;tick()
+openShop('Rig')
+const depthInput=shop.querySelector('input[type=range]')
+depthInput.value='128';depthInput.oninput();shop.close()
+check(baitDepth(x,z)===128&&trips.depth===0,'deep rig preset')
+setDive(true);swimPoint.y=-120;tick()
+check(cam.position.y===-120&&swimPoint.y>sandHeight(cam.position.x,cam.position.z),'deep swim')
+document.title='PASS offshore catches including giant tuna, shelf depth and boat limits'
 </script>

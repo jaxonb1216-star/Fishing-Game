@@ -21,7 +21,7 @@ function worldsMenu(){
  }
  const home=place('Gippsland Lakes',inCoast?'Resume your freshwater trip where you left it.':'Here now · Fishing, wildlife and dealerships')
  if(inCoast)option(home,'Return to lakes',returnReserve)
- const beach=place('Breakwater Beach',(inCoast?'Here now · ':'')+'Fish from the sand or your boat for bream, Australian salmon and tailor. Take a boat out and cast beyond 75 m offshore for pink snapper or 105 m for yellowtail kingfish.')
+ const beach=place('Breakwater Beach',(inCoast?'Here now · ':'')+'Fish from the sand or your boat for bream, Australian salmon and tailor. Take a boat out and cast beyond 75 m offshore for pink snapper or 105 m for yellowtail kingfish. Look for southern bluefin tuna past 300 m.')
  const boats=fleet.filter(v=>v.kind==='boat'&&trips.garage.includes(v.name))
  if(!inCoast||ride)option(beach,inCoast?'Go ashore':'Fish from shore',()=>visitBeach(null))
  for(const v of boats)if(v!==ride?.v||!inCoast)option(beach,(!inCoast&&ride?.v===v?'Bring ':'Launch ')+v.name,()=>visitBeach(v))
@@ -75,8 +75,10 @@ function returnReserve(){
  if(reserveTripWalk){z=473;feet=ground(x,z);yaw=targetYaw=0;reserveTripWalk=false}
  messageField('Back in Gippsland')
 }
+const oceanLimits={side:280,boat:650,swim:715,depth:165}
 function sandHeight(a,b){
- return .14*b+.09*sin(.29*a+.21*b)+max(0,b-10)*(.25+.18*sin(.19*a)+.09*cos(.48*b))
+ const shelf=T.MathUtils.smoothstep(-b,155,490)
+ return .14*b+.09*sin(.29*a+.21*b)-shelf*(50+5*sin(a*.036+b*.031)+3*cos(b*.094))+max(0,b-10)*(.25+.18*sin(.19*a)+.09*cos(.48*b))
 }
 function swell(a,b){
  return .36*sin(b*.52+.12*a-t*1.67)+.14*sin(.91*b-.18*a-t*2.14)+.07*cos(a*.52+b*.31-t*1.3)
@@ -94,7 +96,7 @@ function makeCoast(){
  key.shadow.mapSize.set(1024,1024)
  world.add(dome,fill,key,key.target)
  const u={...uniforms,boat:{value:new T.Vector4()}}
- const waterMesh=mesh(new T.PlaneGeometry(620,410,440,420).rotateX(-PI/2).translate(0,0,-195),new T.ShaderMaterial({
+ const waterMesh=mesh(new T.PlaneGeometry(1060,940,496,488).rotateX(-PI/2).translate(0,0,-460),new T.ShaderMaterial({
   uniforms:u,side:T.DoubleSide,transparent:true,depthWrite:false,
   vertexShader:`
   uniform float time;
@@ -117,7 +119,7 @@ function makeCoast(){
   }
   void main(){
    vec2 p=pos.xz;
-   float depth=pos.y-.14*p.y-.09*sin(.29*p.x+.21*p.y);
+   float depth=pos.y-.14*p.y-.09*sin(.29*p.x+.21*p.y)+smoothstep(155.,490.,-p.y)*(50.+5.*sin(p.x*.036+p.y*.031)+3.*cos(p.y*.094));
    float grit=noise2(p*3.-time*.45)+.52*noise2(p*9.+time*.6);
    vec3 n=normalize(cross(dFdx(pos),dFdy(pos)));
    if(n.y<0.)n=-n;
@@ -149,7 +151,7 @@ function makeCoast(){
   }`
  }),world)
  waterMesh.frustumCulled=false
- const sand=new T.PlaneGeometry(510,260,320,190).rotateX(-PI/2).translate(0,0,-42)
+ const sand=new T.PlaneGeometry(830,900,320,360).rotateX(-PI/2).translate(0,0,-362)
  const pts=sand.attributes.position,colors=[]
  for(let i=0;i<pts.count;i++){
   const a=pts.getX(i),b=pts.getZ(i)
@@ -211,7 +213,7 @@ function renderCoast(dt,day){
  coast.scene.fog.color.set(0xb9d9dd).multiplyScalar(day)
  rain.visible=rainAmount>.04
  u.boat.value.set(x,z,ride?.heading||0,ride?min(1,Math.abs(ride.velocity)/4):0)
- spot.textContent='Breakwater Beach · '+(ride?Math.round(-z)+' m offshore':'Sand dunes')
+ spot.textContent='Breakwater Beach · '+(ride?Math.round(-z)+' m offshore · '+Math.round(depthAt(x,z))+' m deep':'Sand dunes')
  coastAction.hidden=state!=='ready'||!stowed
  renderer.shadowMap.needsUpdate=t-lastShadow>shadowInterval||shadowDirty
  if(renderer.shadowMap.needsUpdate){lastShadow=t;shadowDirty=false}
@@ -219,9 +221,9 @@ function renderCoast(dt,day){
  if(wet)for(const s of coast.groups)for(const m of [...s.ripples,...s.bubbles])m.visible=false
  coast.dome.visible=!wet
  if(!wet){world.background=null;world.userData.column?.removeFromParent()}
- world.fog.density=wet?.092+.004*(-swimPoint.y):.0048
+ world.fog.density=wet?.092+.001*min(40,-swimPoint.y):.0048
  if(wet){
-  const attenuation=Math.exp(swimPoint.y*.064)
+  const attenuation=.065+.935*Math.exp(swimPoint.y*.044)
   world.fog.color.set(0x14636b).multiplyScalar(day*attenuation);world.background=world.fog.color
   key.intensity=day*2.2*attenuation;key.position.set(x-5,10,z+2);key.target.position.copy(swimPoint)
   fill.color.setHex(0x88e8ff);fill.intensity=day*1.7*attenuation
@@ -237,11 +239,12 @@ function renderCoast(dt,day){
 // Keep the coastal species in the journal even before the first trip to the beach.
 function registerSeaFish(){
  const species=[
-  ['Yellowfin bream',2,0xa2b5b5,0xdab34d,{speed:1.85,period:3.7,pull:1,ideal:19,depth:1.6,length:[23,46],peak:8,weight:.000021}],
-  ['Australian salmon',1,0x639c99,0x426b78,{speed:2.52,period:4.5,pull:1.22,ideal:17,depth:2.4,length:[35,73],peak:7,weight:.000013}],
-  ['Tailor',5,0x7ca8bf,0x3d7983,{speed:2.32,period:4.1,pull:1.14,ideal:20,depth:2,length:[29,63],peak:18,weight:.000012}],
-  ['Pink snapper',2,0xf3a18c,0xa34643,{speed:1.86,period:5,pull:1.18,ideal:18,depth:3,length:[27,68],peak:6,weight:.000019}],
-  ['Yellowtail kingfish',1,0x739697,0xe4b941,{speed:2.6,period:4,pull:1.3,ideal:19,depth:2,length:[44,83],peak:8,weight:.000011}]
+  ['Yellowfin bream',2,0xa2b5b5,0xdab34d,{speed:1.85,period:3.7,pull:1,ideal:19,depth:1.6,length:[15,54],peak:8,weight:.000021}],
+  ['Australian salmon',1,0x639c99,0x426b78,{speed:2.52,period:4.5,pull:1.22,ideal:17,depth:2.4,length:[24,89],peak:7,weight:.000013}],
+  ['Tailor',5,0x7ca8bf,0x3d7983,{speed:2.32,period:4.1,pull:1.14,ideal:20,depth:2,length:[22,90],peak:18,weight:.000012}],
+  ['Pink snapper',2,0xf3a18c,0xa34643,{speed:1.86,period:5,pull:1.18,ideal:18,depth:3,length:[24,112],peak:6,weight:.000014}],
+  ['Yellowtail kingfish',1,0x739697,0xe4b941,{speed:2.6,period:4,pull:1.3,ideal:19,depth:2,length:[38,175],peak:8,weight:.00001}],
+  ['Southern bluefin tuna',1,0x486889,0x28475d,{speed:2.85,period:4.6,pull:1.38,ideal:16,depth:3,length:[78,245],peak:7,weight:.00001767}]
  ]
  for(const [name,source,body,fin,profile] of species){
   const model=fish[source].clone()
@@ -274,7 +277,7 @@ function surfSchools(world){
 }
 function seaBiteAllowed(s,p){
  if(s.index<10)return true
- const limit=s.index===10?75:105
+ const limit=s.index===12?300:s.index===10?75:105
  return ride?.v.kind==='boat'&&s.sz<=-limit&&p.z<=-limit
 }
 function positionSchools(){
@@ -290,9 +293,9 @@ function positionSchools(){
   s.sx=a*10+1.7*sin(a*13+b*7)
   s.sz=b*10+2+1.6*sin(a*17+b*3)
   const kinds=s.sz<=-105?5:s.sz<=-75?4:3
-  s.index=7+((a*3+b*7)%kinds+kinds)%kinds
+  s.index=s.sz<=-300?10+((a+2*b)%3+3)%3:7+((a*3+b*7)%kinds+kinds)%kinds
   s.prey.set(s.sx,0,s.sz)
-  f.position.copy(s.prey);f.interest=0;f.mode='school';f.lengthCm=fishLength(s.index)
+  f.position.copy(s.prey);f.interest=0;f.mode='school';f.lengthCm=fishLength(s.index,s)
  }
 }
 function surfHeight(p){return swell(p.x,p.z)+.074}
@@ -355,6 +358,17 @@ function makeReef(world){
    }
   }
  }
+ // Cluster basalt ledges and sponges on the outer shelf, away from the beach reef.
+ const outer=[]
+ for(let i=0;i<1450;i++){
+  const a=(rand()-.5)*670,b=-140-rand()*585
+  for(let j=0;j<4;j++){
+   const A=a+j*1.1,B=b+sin(j+a),r=.45+rand()*1.35
+   outer.push([A,sandHeight(A,B),B,r,r*.52,r*.86,.25*sin(a),j%2?0x60616b:0x756d67])
+   if(j===1)for(let k=-1;k<2;k++)outer.push([A+.19*k,sandHeight(A,B)+r*.53,B,.105,.31+.09*k,.105,-k*.22,0xdc8050])
+  }
+ }
+ patch(pebble,outer)
  const reefs=patch(pebble,parts);reefs.castShadow=reefs.receiveShadow=true
  const weeds=patch(new T.SphereGeometry(1,5,6),plants)
  weeds.material.onBeforeCompile=s=>{
@@ -402,8 +416,12 @@ function marineLife(){
   }
   const m=f.model
   setFishDetail(m,i,m.position.distanceToSquared(cam.position)<13)
-  m.visible=true;m.scale.setScalar(f.lengthCm/232)
-  m.position.set(p.x,max(sandHeight(p.x,p.z)+.24,-.95-.55*sin(t*.75+f.phase)),p.z)
+  m.visible=true;m.scale.setScalar(f.lengthCm/fish[i].userData.spanCm)
+  const layer=Math.abs((f.school.a*5+f.school.b)%9)
+  const cruising=i<10?.95:layer<4?1.7+layer*1.3:-sandHeight(p.x,p.z)*(layer-3)/5.2
+  const waterline=-cruising-.55*sin(t*.75+f.phase)
+  const depth=f.mode==='chase'?T.MathUtils.lerp(-baitDepth(p.x,p.z),waterline,min(1,p.distanceTo(lurePoint())/5)):waterline
+  m.position.set(p.x,max(sandHeight(p.x,p.z)+.24,depth),p.z)
   m.rotation.y=-f.phase;m.children[7].rotation.y=.31*sin(t*8+f.phase)
  }
 }

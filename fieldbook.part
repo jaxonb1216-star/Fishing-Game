@@ -5,7 +5,7 @@ function check(ok,msg){if(!ok)throw Error(msg)}
 const tick=()=>frame(last+50)
 const click=(parent,label)=>[...parent.querySelectorAll('button')].find(b=>b.textContent===label).click()
 tick()
-check(fishProfiles.length===12&&fishProfiles[0].near.attributes.position.count>10000,'scale geometry')
+check(fishProfiles.length===13&&fishProfiles[0].near.attributes.position.count>10000,'scale geometry')
 for(const [i,f] of fish.entries()){
  if(i===6)continue
  check(f.children[7].position.x>.7&&f.children[8].geometry.attributes.position.count>100,'articulated fins')
