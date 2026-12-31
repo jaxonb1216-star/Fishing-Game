@@ -54,7 +54,7 @@ for(let i=0;i<14;i++){tick();if(locked.distanceTo(targetRing.position)>.00001)th
 if(!landing.classList.contains('hot')||landing.hidden)throw Error('preview')
 const expected=targetRing.position.clone()
 mouse('pointerup')
-if(!castSchool||wait>2.81||castSchool.index!==2)throw Error('school')
+if(!castSchool||wait>9.51||castSchool.index!==2)throw Error('school')
 for(let i=0;i<19;i++)tick()
 if(Math.hypot(expected.x-bob.position.x,expected.z-bob.position.z)>.001)throw Error('splash')
 reset()

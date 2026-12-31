@@ -1,0 +1,35 @@
+<script>
+window.onerror=(m,u,l)=>document.title='Uncaught '+m+' '+l
+window.requestAnimationFrame=()=>{}
+renderer.render=()=>{}
+function tick(n=1){while(n--)frame(last+50)}
+function check(ok,msg){if(!ok)throw Error(msg+' '+state+' '+notice)}
+tick()
+visitBeach(null);tick()
+check(!seaBiteAllowed({index:11,sz:-110},{z:-110}),'boat required')
+trips.garage.push(fleet[1].name);visitBeach(fleet[1]);tick()
+trips.prizes=10000;selectItem('Rods',11);toggleRod()
+check(equipped('Rods').offshore,'offshore rod')
+for(const [i,limit] of [[10,75],[11,105]]){
+ z=-limit+4;x=0;yaw=targetYaw=0;tick(2)
+ const s=coast.groups.find(s=>s.index===i&&Math.abs(s.sx)<22&&s.sz<-limit-6&&s.sz>-limit-24)
+ check(s&&!seaBiteAllowed(s,{z:-limit+1}),'inshore limit '+i)
+ x=s.sx;tick()
+ pitch=targetPitch=-Math.atan2(feet+1.625,z-s.sz);tick()
+ check(nearby(previewPoint())===s,'preview '+i)
+ press();tick(15);release();tick(24)
+ check(castSchool===s,'school '+i)
+ for(let n=0;n<400&&state==='wait';n++)tick()
+ check(state==='bite'&&hook===fish[i],'bite '+i)
+ press();tension=1;tick(3);release();tick(7)
+ check(state==='fight'&&battle.overload===0&&tension<1,'shock recovery')
+ for(let n=0;n<1200&&state==='fight';n++){
+  if(tension>.64)release();else if(tension<.39)press()
+  tick()
+ }
+ check(state==='net','net '+i)
+ release();press();tick(18);check(state==='caught'&&catches.at(-1).name===fish[i].name,'journal '+i)
+ press();tick()
+}
+document.title='PASS offshore restrictions, deep-sea rod, tension recovery and both offshore catches'
+</script>

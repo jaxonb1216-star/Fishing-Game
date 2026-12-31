@@ -4,6 +4,9 @@ window.requestAnimationFrame=()=>{}
 function check(ok,text){if(!ok)throw Error(text)}
 check(!career&&balance()===1970,'historical purchase costs')
 check(catalog.Rods[1].price===135&&vehiclePrice(fleet[0])===1250,'new list prices')
+openShop('Rods')
+check(wallet.textContent==='$1,970'&&shop.textContent.includes('$1,970')&&!shop.textContent.includes('coins'),'tablet dollar prices')
+shop.close()
 selectItem('Rods',2)
 check(balance()===1455&&kit.paid['High Country 240']===515,'new charge')
 check(tabletRender&&renderer.getPixelRatio()===1.25,'tablet quality')

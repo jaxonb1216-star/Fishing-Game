@@ -2,6 +2,13 @@
 
 [Play the current build](https://jaxonb1216-star.github.io/Fishing-Game/) · [Controls and installation](README.md) · [Update rules](AGENTS.md)
 
+## Offshore fishing and wildlife
+
+- [x] Add Summit Carbon, Headland Pro, Shelf Hunter and Bluewater Elite rods. Unlock at Career levels 5, 6, 6 and 8 respectively.
+- [x] Restrict snapper and kingfish to offshore boat fishing, vary bite timing and let players recover from short tension spikes.
+- [x] Move wildlife away from vehicle paths and keep roads clear.
+- [x] Display dollars in both modes, including tablet shops, rewards and old journal entries.
+
 ## Discovery and pricing
 
 - [x] Guide players to mystery markers, reveal names on arrival and unlock fast travel.
