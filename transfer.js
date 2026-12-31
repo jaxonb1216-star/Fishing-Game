@@ -27,7 +27,7 @@ function validateTransfer(data){
  check(Array.isArray(trip.visited)&&trip.visited.every(s=>destinations.some(d=>d[0]===s)))
  check(Array.isArray(gear?.owned)&&gear.owned.every(s=>Object.values(catalog).flat().some(item=>item.name===s)))
  for(const [type,list] of Object.entries(catalog)){
-  const n=gear.selected?.[type]
+  const n=type==='Hooks'&&gear.selected?.Hooks===undefined?0:gear.selected?.[type]
   check(Number.isInteger(n)&&list[n]&&(list[n].price===0||gear.owned.includes(list[n].name)))
  }
  const extra=expeditionData(trip.trips)

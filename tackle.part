@@ -1,0 +1,21 @@
+<script>
+window.onerror=(m,u,l)=>document.title='Uncaught '+m+' '+l
+window.requestAnimationFrame=()=>{}
+renderer.render=()=>{}
+function check(ok,msg){if(!ok)throw Error(msg)}
+trips.prizes=100000
+for(const [type,n] of Object.entries({Hooks:12,Rods:30,Bait:30})){
+ openShop(type)
+ check(shop.querySelectorAll('.product svg').length===n,type+' count '+catalog[type].length)
+ check(new Set(catalog[type].map(k=>k.name)).size===n,type+' names')
+ const before=balance()
+ shop.querySelectorAll('.product button')[n-1].click()
+ check(kit.selected[type]===n-1&&before-balance()===equipped(type).price,type+' purchase')
+}
+check(equipped('Hooks').hold===5&&hookModels.length===12,'hooks')
+check(baits.every(m=>m.children.length)&&catalog.Bait.every(b=>b.appeal.length===fish.length&&b.appeal.every(v=>v>0)),'baits')
+const query=shop.querySelector('input[type=search]')
+query.value='tuna';query.oninput()
+check(shop.querySelectorAll('.product:not([style*="none"])').length===4,'filter')
+document.title='PASS tackle'
+</script>

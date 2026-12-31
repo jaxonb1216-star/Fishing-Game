@@ -332,3 +332,7 @@ Keep the gameplay milestones above intact while improving the look of the game. 
 | 18–22 · Weather, people, sound, interface, controls | 7, 8 and 10 |
 | 23–25 · Saves, Blender, performance | 1, graphics pass and production checklist |
 | 26–28 · Development stages, testing, handover | Milestones 1–10 and production checklist |
+
+### Tackle expansion - shipped
+- Added 18 rods, 20 species-targeted baits and 12 reusable hooks. Search rods by name and baits by species.
+- Hook choice changes strike time and slack tolerance. Journal entries record the hook. Existing loadouts use the Standard J until upgraded.
