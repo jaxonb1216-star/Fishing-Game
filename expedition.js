@@ -510,7 +510,7 @@ function openOutdoors(tab=dealerAt()||'garage',receipt){
   const node=document.createElement(tag);node.textContent=txt;node.className=cls;parent.append(node);return node
  }
  shop.querySelector('#fieldClose').onclick=()=>shop.close()
- shop.querySelector('#fieldBalance').textContent=currency(balance())+' · Purchases stay in this mode.'
+ shop.querySelector('#fieldBalance').textContent=currency(balance())+' · '+priceMode+' · Purchases stay in this mode.'
  for(const [id,title] of [['garage','Garage'],['boat','Boat shop'],['ute','Utes & bikes'],['store','Hunting store'],['wild','Wildlife']]){
   const btn=add(shop.querySelector('.tabs'),'button',title,id===tab?'':'plain')
   btn.onclick=()=>openOutdoors(id)

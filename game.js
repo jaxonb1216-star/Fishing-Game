@@ -1,7 +1,8 @@
 const T=THREE,V=T.Vector3,R=Math.random,{sin,cos,PI,min,max}=Math,clamp=T.MathUtils.clamp
-const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}),scene=new T.Scene(),cam=new T.PerspectiveCamera(59,1,.03,320)
+const tabletRender=matchMedia("(any-pointer:coarse)").matches
+const renderer=new T.WebGLRenderer({antialias:!tabletRender,preserveDrawingBuffer:true}),scene=new T.Scene(),cam=new T.PerspectiveCamera(59,1,.03,320)
 document.body.prepend(renderer.domElement)
-renderer.setPixelRatio(min(devicePixelRatio,1.5))
+renderer.setPixelRatio(min(devicePixelRatio,tabletRender?1:1.5))
 onresize=()=>{renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 onresize()
 scene.add(cam)
@@ -572,6 +573,7 @@ function showWaterSigns(){
 let stowed=false,windingIn=false,attract=0,castAt=0,fightAt=0,condition=100,lastTurn=0,wear=0
 const activeSlot=localStorage.getItem('fh27-mode')==='career'?'career':'free'
 const career=activeSlot==='career'
+const priceMode=career?'Career prices':'Free Roam prices'
 const saveId=localStorage.getItem('fh27-profile')||''
 const slotKey=k=>k+(career?'-career':'')+(saveId?'-'+saveId:'')
 const slotInfo=JSON.parse(localStorage.getItem(slotKey('fh27-trip'))||'null')
@@ -749,7 +751,7 @@ function openShop(category='Rods',receipt){
  }
  el(shop,'span',currency(balance()),'balance')
  el(shop,'h2',atStore()?'Gippsland Bait & Tackle':'Tackle shop')
- el(shop,'p',Object.keys(catalog).map(k=>equipped(k).name).join(' · '))
+ el(shop,'p',priceMode+' · '+Object.keys(catalog).map(k=>equipped(k).name).join(' · '))
  const tabs=el(shop,'div','','tabs')
  for(const k of Object.keys(catalog)){
   el(tabs,'button',k,k===category?'':'plain').onclick=()=>openShop(k)
@@ -993,7 +995,9 @@ function battleStep(dt){
 function frame(now){
  worldsBtn.disabled=state!=='ready'
  requestAnimationFrame(frame)
- let dt=clamp((now-last)/1000,0,.08);last=now;pollPad(dt);if((logbook.open||shop.open))return
+ const elapsed=now-last
+ let dt=clamp(elapsed/1000,0,.08);last=now;pollPad(dt);if((logbook.open||shop.open))return
+ if(tabletRender)adaptTablet(elapsed)
  updateContest(dt);updateAnglers();updateWaypoint();moveEffects(dt);campGlow()
  t+=dt;let age=t-start
  let hr=(7+t/300)%24,phase=(hr-6)*PI/12,day=clamp(.55+sin(phase)*2,.09,1)
@@ -1130,12 +1134,15 @@ function frame(now){
   renderDepth(day);return
  }
  uniforms.floatPoint.value.set(bob.position.x,bob.position.z,out?1:0)
- reflection.copy(cam,false);reflection.position.y*=-1;reflection.rotation.set(-cam.rotation.x,-yaw,0,'YXZ')
+ const refreshWater=radiusAt(x,z)<5&&reflectionDue()
  lakeBed.visible=false;rain.visible=false;guides.visible=reelRig.visible=false;surface.visible=false;water.visible=rod.visible=bob.visible=line.visible=ring.visible=false
  if(caught)hook.visible=false
  renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=shadowDirty||t-lastShadow>shadowInterval
  if(renderer.shadowMap.needsUpdate){lastShadow=t;shadowDirty=false}
- if(radiusAt(x,z)<5){renderer.setRenderTarget(rt);renderer.render(scene,reflection);renderer.setRenderTarget(null)}
+ if(refreshWater){
+  reflection.copy(cam,false);reflection.position.y*=-1;reflection.rotation.set(-cam.rotation.x,-yaw,0,'YXZ')
+  reflectedAt=t
+  renderer.setRenderTarget(rt);renderer.render(scene,reflection);renderer.setRenderTarget(null)}
  lakeBed.visible=true;surface.visible=!caught;water.visible=true;rod.visible=!caught;hanger.visible=hanging;line.visible=out||hanging;bob.visible=out;ring.visible=out&&state!=='cast';if(caught)hook.visible=true
  drawNet();if(net.visible)rod.visible=line.visible=bob.visible=ring.visible=false;rain.visible=rainAmount>.04&&!houseInside(x,z)&&!inTent(x,z);if(stowed)rod.visible=line.visible=hanger.visible=false;guides.visible=reelRig.visible=rod.visible;renderer.render(scene,cam)
  if(caught&&pendingPhoto){saveCatchPhoto(pendingPhoto);pendingPhoto=null}
@@ -1544,7 +1551,7 @@ function updateWeather(hr,day,dt){
  uniforms.wavePhase.value+=dt*(.37+.035*speed/9);uniforms.drift.value+=dt*.009*speed/9
  sun.color.lerp(new T.Color(0xe7ecff),cloud*.7);sun.intensity*=1-cloud*.88;ambient.intensity*=1-cloud*.21
  scene.fog.color.lerp(new T.Color(0x98b5c0).multiplyScalar(day),cloud)
- scene.fog.density=.009+.01*cloud+.013*rainAmount+.023*mist
+ scene.fog.density=.0048+.0045*cloud+.009*rainAmount+.006*mist
  if(storm)ambient.intensity+=1.1*Math.pow(max(0,cos(t*.51)),160)
  if(day<.4)ambient.color.lerp(new T.Color(0x86afff),.65)
  if(typeof bankMat!=='undefined')bankMat.roughness=.93-.54*rainAmount
@@ -1919,7 +1926,28 @@ const lakeBed=benthic.clone()
 lakeBed.traverse(o=>{if(o.isMesh)o.receiveShadow=true})
 scene.add(lakeBed)
 
-// Device-local render budgets. The water still reflects the current camera every frame.
+// On touch devices, keep input and the main view at display cadence.
+let reflectedAt=-1,ratioLimit=1,sampleTime=0,sampleFrames=0,fastWindows=0
+function reflectionDue(){
+ if(!tabletRender||t<reflectedAt||t-reflectedAt>.12)return true
+ const interval=renderer.getPixelRatio()<.9?1/20:1/30
+ return t-reflectedAt>=interval-.002||(reflection.position.x-cam.position.x)**2+(reflection.position.z-cam.position.z)**2+(reflection.position.y+cam.position.y)**2>.5||
+  Math.abs(reflection.rotation.y+yaw)>.055||Math.abs(reflection.rotation.x+cam.rotation.x)>.055
+}
+function adaptTablet(ms){
+ if(ms<=0||ms>120||document.hidden)return
+ sampleTime+=ms;sampleFrames++
+ if(sampleTime<1200)return
+ const mean=sampleTime/sampleFrames
+ sampleFrames=sampleTime=0
+ const current=renderer.getPixelRatio()
+ fastWindows=mean<17.3?fastWindows+1:0
+ let ratio=current
+ if(mean>18.5)ratio=max(.7,current-(mean>24?.15:.075))
+ else if(fastWindows>=5){ratio=min(ratioLimit,current+.075);fastWindows=0}
+ if(Math.abs(ratio-current)>.001)renderer.setPixelRatio(ratio)
+}
+
 const presets={
  Low:[.8,384,512,.24,.32],
  Medium:[1,576,1024,.12,.62],
@@ -1928,9 +1956,16 @@ const presets={
 }
 let shadowDirty=true,lastShadow=-1,shadowInterval=0
 function applyQuality(name){
- const [ratio,width,shadow,interval,density]=presets[name]
+ let [ratio,width,shadow,interval,density]=presets[name]
+ if(tabletRender){
+  width=Math.round(width*.75)
+  interval=max(interval,.16)
+  if(name==='Medium')shadow=768
+ }
+ sampleFrames=sampleTime=fastWindows=0;reflectedAt=-1
+ ratioLimit=min(devicePixelRatio,ratio)
  quality.value=name
- renderer.setPixelRatio(min(devicePixelRatio,ratio))
+ renderer.setPixelRatio(ratioLimit)
  rt.setSize(width,Math.round(width*2/3))
  if(sun.shadow.mapSize.x!==shadow){
   sun.shadow.mapSize.set(shadow,shadow)

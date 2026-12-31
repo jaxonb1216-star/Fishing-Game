@@ -2,6 +2,12 @@
 
 [Play the current build](https://jaxonb1216-star.github.io/Fishing-Game/) · [Controls and installation](README.md) · [Update rules](AGENTS.md)
 
+## Tablet update
+
+- [x] Add a manual update check with a save and restart option, remember the welcome screen across sessions and label shop prices by mode.
+- [x] Lighten above-water fog. Batch shop fixtures and adapt touch rendering resolution to frame time. Keep camera input independent of the reflection refresh rate.
+- [ ] Measure frame times on physical iPads at the jetty, in town and underwater. The target is 60 fps.
+
 ## Reserve update
 
 - [x] Start a named save or continue. Keep existing profiles, Free Roam prices and prior purchases.

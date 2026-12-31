@@ -9,7 +9,7 @@ async function run(){
   fs.writeFileSync(file,fs.readFileSync(path.join(__dirname,'index.html'),'utf8')+fs.readFileSync(path.join(__dirname,suite+'.part'),'utf8'))
   const page=await browser.newPage({viewport:{width:1024,height:768}})
   const errors=[]
-  await page.addInitScript(mode=>{sessionStorage.setItem('fh27-play','1');if(mode==='career')localStorage.setItem('fh27-mode',mode)},suite)
+  await page.addInitScript(mode=>{localStorage.setItem('fh27-play','1');if(mode==='career')localStorage.setItem('fh27-mode',mode)},suite)
   page.on('pageerror',e=>errors.push(e.message))
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
   try{

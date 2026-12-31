@@ -17,3 +17,6 @@ self.addEventListener('fetch',event=>{
   return await cache.match(req,{ignoreSearch:true})||fetch(req)
  })())
 })
+self.addEventListener('message',event=>{
+ if(event.data==='APPLY_UPDATE')event.waitUntil(self.skipWaiting())
+})

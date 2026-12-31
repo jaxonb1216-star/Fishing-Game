@@ -1,8 +1,10 @@
 const {chromium}=require('playwright'),http=require('node:http'),fs=require('node:fs')
+let revision='initial'
 const server=http.createServer((req,res)=>{
  const name=new URL(req.url,'http://localhost').pathname.slice('/Fishing-Game/'.length)||'index.html'
  if(!/^[a-z0-9.-]+$/i.test(name)||!fs.existsSync(name)){res.writeHead(404);return res.end()}
  res.setHeader('Content-Type',name.endsWith('.js')?'application/javascript':name.endsWith('.png')?'image/png':name.endsWith('.webmanifest')?'application/manifest+json':'text/html')
+ if(name==='sw.js'){res.end(fs.readFileSync(name,'utf8').replace('BUILD_VERSION',revision));return}
  fs.createReadStream(name).pipe(res)
 })
 ;(async()=>{
@@ -23,6 +25,16 @@ const server=http.createServer((req,res)=>{
  if(await page.locator('#bearingTape').count()!==1)throw Error('Missing compass update')
  if(await page.locator('#talkBtn').count()!==1)throw Error('Older deployment')
  await page.click('#continueGame')
+ await page.click('#worldsBtn')
+ await page.click('#updateGame')
+ await page.getByText('You’re up to date.',{exact:true}).waitFor()
+ if(!process.argv.includes('--live')){
+  revision='updated'
+  await page.click('#updateGame')
+  await page.getByText('Save & update',{exact:true}).click()
+  await page.waitForFunction(async()=> (await caches.keys()).some(k=>k.endsWith('-updated'))&&!document.querySelector('#updateGame')&&document.querySelector('#clock')?.textContent)
+  console.log('PASS service worker upgrade and restart')
+ }else await page.click('#resumePlay')
  await page.locator('#weather summary').click()
  await page.locator('#quality').selectOption('Medium')
  await page.locator('#weather summary').click()
@@ -43,6 +55,7 @@ const server=http.createServer((req,res)=>{
  const result=await session.send('Page.getInstallabilityErrors')
  console.log('Installability',result)
  if(result.installabilityErrors.length)throw Error('Not installable')
+ await page.evaluate(()=>sessionStorage.clear())
  await page.context().setOffline(true)
  await page.reload()
  await page.waitForFunction(()=>document.getElementById('clock').textContent.length>0)

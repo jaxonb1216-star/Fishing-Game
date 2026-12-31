@@ -15,11 +15,13 @@ function mainMenu(){
  <div class="mast"><div><small>Gippsland reserve</small><b>FISH HUNT <em>2027</em></b></div>
  <div class="profile"><label>Player name<input type="text" maxlength="24"></label><strong></strong></div>
  <button autofocus id="resumePlay">▶ &nbsp; Resume</button></div>
- <div class="menuBar"><button>Explore</button><button>Controls</button><span></span></div>
+ <div class="menuBar"><button>Explore</button><button id="menuControls">Controls</button><button id="updateGame">Check for update</button><span></span></div><div id="updateStatus" role="status" hidden></div>
  <div class="destGrid"></div><div class="controlGuide" hidden></div>
  </div>`
  const root=shop.firstElementChild,grid=root.querySelector('.destGrid'),guide=root.querySelector('.controlGuide')
  menuImage(root,'trees')
+ const update=root.querySelector('#updateGame')
+ update.onclick=()=>checkGameUpdate(update,root.querySelector('#updateStatus'))
  const [home,controls]=root.querySelectorAll('.menuBar button')
  const swap=on=>{
   guide.hidden=!on;grid.hidden=on
@@ -130,9 +132,57 @@ function arrangeTrip(){
  const select=quality.cloneNode(true);select.removeAttribute('id');select.value=quality.value
  select.onchange=()=>{quality.value=select.value;quality.onchange()}
  graphics.append(select);settings.append(graphics)
- menuButton(settings,'Controls',()=>{shop.close();mainMenu();shop.querySelector('.menuBar button:last-of-type').click()})
+ menuButton(settings,'Controls',()=>{shop.close();mainMenu();shop.querySelector('#menuControls').click()})
  page('Save files','tripFiles','pack',find('#transfers'))
  shop.append(board)
  const start=padNear(x,z)>=0||ride?.v.kind==='ute'?1:0
  tabs.children[start].click()
+}
+
+async function checkGameUpdate(button,status){
+ status.hidden=false
+ const workers=navigator.serviceWorker
+ if(!workers){status.textContent='Updates are available from the online game site.';return}
+ button.disabled=true
+ status.textContent='Checking for an update…'
+ try{
+  const registration=await workers.getRegistration()
+  if(!registration)throw Error('No installation')
+  if(!registration.waiting)await registration.update()
+  const worker=registration.installing||registration.waiting
+  if(!worker){
+   status.textContent='You’re up to date.'
+   return
+  }
+  if(worker.state==='installing'){
+   status.textContent='Downloading the new version…'
+   await new Promise((resolve,reject)=>{
+    worker.addEventListener('statechange',function installed(){
+     if(worker.state==='installing')return
+     worker.removeEventListener('statechange',installed)
+     if(worker.state==='redundant')reject(Error('Download interrupted'))
+     else resolve()
+    })
+   })
+  }
+  if(worker.state==='redundant')throw Error('Update replaced')
+  status.textContent='Update ready. Save your progress and restart to play the new version.'
+  button.textContent='Save & update'
+  button.onclick=()=>{
+   try{saveTrip()}catch{status.textContent='Could not save. Free up device storage and try again.';return}
+   button.disabled=true
+   status.textContent='Restarting…'
+   if(worker===workers.controller||worker.state==='activated'){location.reload();return}
+   const restart=()=>location.reload()
+   workers.addEventListener('controllerchange',restart,{once:true})
+   worker.postMessage('APPLY_UPDATE')
+   setTimeout(()=>{
+    workers.removeEventListener('controllerchange',restart)
+    status.textContent='Progress saved. Close all game windows and reopen to finish updating.'
+    button.disabled=false
+   },15000)
+  }
+ }catch{
+  status.textContent='Could not check for updates. Check your connection and try again.'
+ }finally{button.disabled=false}
 }

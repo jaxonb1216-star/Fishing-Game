@@ -112,7 +112,7 @@ Project repository [Fishing-Game](https://github.com/jaxonb1216-star/Fishing-Gam
 
 ## Install the web app
 
-Open [Fish Hunt 2027](https://jaxonb1216-star.github.io/Fishing-Game/) online first. On iPad, use Safari, Share, Add to Home Screen and choose Open as Web App if offered. On desktop Chrome or Edge, use the install option in the address bar or browser menu. Open the installed game online once to cache it. Close all game windows and reopen online to pick up updates. Saves are local to the browser and origin. A fresh installation may have separate storage. There is no cloud sync.
+Open [Fish Hunt 2027](https://jaxonb1216-star.github.io/Fishing-Game/) online first. On iPad, use Safari, Share, Add to Home Screen and choose Open as Web App if offered. On desktop Chrome or Edge, use the install option in the address bar or browser menu. Open the installed game online once to cache it. In Menu, tap Check for update while online. When a download is ready tap Save & update to restart. For older builds without this button, open online, close all game windows and reopen. The welcome screen appears once per browser storage area. Use Menu → Save slots to bring it back. Saves are local to the browser and origin. A fresh installation may have separate storage. There is no cloud sync.
 
 After testing and pushing main, run node publish.cjs to update the gh-pages branch. With Chrome and Playwright available run node verify-web.cjs locally, then node verify-web.cjs --live to test the deployment.
 The cast marker shows range and water depth. Shallow water reveals the shared lake bed. Open the weather panel to adjust graphics from Low to Ultra. Touch devices default to Medium.
