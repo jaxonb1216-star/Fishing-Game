@@ -31,6 +31,7 @@ function validateTransfer(data){
   check(Number.isInteger(n)&&list[n]&&(list[n].price===0||gear.owned.includes(list[n].name)))
  }
  const extra=expeditionData(trip.trips)
+ check(extra.offshoreDepth==null||Number.isFinite(extra.offshoreDepth)&&extra.offshoreDepth>=0&&extra.offshoreDepth<=oceanLimits.depth)
  check(Number.isInteger(extra.pitchSite)&&!!campPads[extra.pitchSite]&&Number.isFinite(extra.depth)&&extra.depth>=0&&extra.depth<=10)
  check([extra.meals,extra.cargo].every(n=>Number.isSafeInteger(n)&&n>=0&&n<1000000)&&Number.isFinite(extra.fedUntil))
  check(Number.isSafeInteger(extra.prizes)&&extra.prizes>=0&&extra.prizes<1e9)

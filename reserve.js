@@ -382,7 +382,7 @@ function drawBreach(){
  const u=age/.66
  hook.position.copy(bob.position)
  hook.position.y+=3.8*u*(1-u)
- hook.scale.setScalar(cm/207)
+ hook.scale.setScalar(cm/hook.userData.spanCm)
  hook.rotation.set(0,angle,(u-.5)*2.5)
  hook.visible=true
 }

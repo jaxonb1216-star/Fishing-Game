@@ -411,18 +411,22 @@ function trajectory(tip,end,u){
 
 
 const traits=[
- {speed:1.28,period:2.1,pull:1.17,ideal:19,depth:1.8,length:[35,69],peak:19,weight:.000018},
- {speed:2.25,period:4.4,pull:1.03,ideal:13,depth:3.1,length:[20,54],peak:7,weight:.000012},
- {speed:1.86,period:3.2,pull:.9,ideal:16,depth:2.4,length:[20,54],peak:12,weight:.000012},
- {speed:2.15,period:4.1,pull:1.12,ideal:19,depth:2.1,length:[23,53],peak:18,weight:.000015},
- {speed:1.6,period:2.8,pull:1.27,ideal:21,depth:2.7,length:[30,67],peak:16,weight:.000019},
- {speed:2.34,period:4.8,pull:1.08,ideal:14,depth:3.2,length:[26,65],peak:6,weight:.000011},
- {speed:1.45,period:2.55,pull:1.31,ideal:20,depth:2.8,length:[34,84],peak:20,weight:.000011}
+ {speed:1.28,period:2.1,pull:1.17,ideal:19,depth:1.8,length:[21,110],peak:19,weight:.000018},
+ {speed:2.25,period:4.4,pull:1.03,ideal:13,depth:3.1,length:[15,86],peak:7,weight:.000012},
+ {speed:1.86,period:3.2,pull:.9,ideal:16,depth:2.4,length:[13,56],peak:12,weight:.000012},
+ {speed:2.15,period:4.1,pull:1.12,ideal:19,depth:2.1,length:[16,60],peak:18,weight:.000015},
+ {speed:1.6,period:2.8,pull:1.27,ideal:21,depth:2.7,length:[21,78],peak:16,weight:.000019},
+ {speed:2.34,period:4.8,pull:1.08,ideal:14,depth:3.2,length:[18,87],peak:6,weight:.000011},
+ {speed:1.45,period:2.55,pull:1.31,ideal:20,depth:2.8,length:[22,90],peak:20,weight:.000011}
 ]
-function fishLength(index,school){
+function fishLength(index,school,roll=R()){
  if(school&&school.hidden)return index===6?68+Math.floor(R()*17):53+Math.floor(R()*11)
  const [lo,hi]=traits[index].length
- return Math.round(lo+(hi-lo)*R())
+ // Juveniles dominate the shallows. Open-water schools skew toward mature fish.
+ const offshore=index>=10?T.MathUtils.smoothstep(-(school?.sz??0),105,600):0
+ const maturity=index===12?.12+.24*offshore:.16*offshore
+ const fraction=maturity+(1-maturity)*roll**(1.85-.62*offshore)
+ return Math.round(lo+(hi-lo)*fraction)
 }
 let castSchool,castTip,feeding,profile
 const swimmers=schools.flatMap(s=>s.shadows.map((shadow,i)=>({
@@ -525,12 +529,15 @@ function drawNet(){
  net.position.copy(landingPoint(angle,dist))
  net.position.y=(inCoast?surfHeight(net.position):.075)+.47*lift
  const grip=new V(.45,-.48,-.5).applyMatrix4(eyes.matrixWorld).sub(net.position)
- const join=grip.clone().setY(0).normalize().multiplyScalar(.52)
+ const span=max(1,cm/98)
+ hoop.scale.set(span,span,1)
+ net.children[2].scale.set(span,Math.sqrt(span),span)
+ const join=grip.clone().setY(0).normalize().multiplyScalar(.52*span)
  shaft.position.lerpVectors(join,grip,.5)
  shaft.scale.y=grip.distanceTo(join)
  shaft.quaternion.setFromUnitVectors(new V(0,1,0),grip.sub(join).normalize())
  hook.visible=true;hook.position.copy(net.position);hook.position.y-=.043
- hook.scale.setScalar(cm/205);hook.rotation.set(.15,angle+.23*sin(t*7),.1*sin(t*13))
+ hook.scale.setScalar(cm/hook.userData.spanCm);hook.rotation.set(.15,angle+.23*sin(t*7),.1*sin(t*13))
 }
 
 function showWaterSigns(){
@@ -625,7 +632,7 @@ retrieve.onclick=retrieveCast
 document.addEventListener('pointerdown',e=>{if(!e.composedPath().includes(weather))weather.open=false})
 function reset(msg=''){
  if(feeding?.legend)hook.traverse(o=>{if(o.userData.native){o.material.dispose();o.material=o.userData.native;delete o.userData.native}})
- if(state==='caught'&&feeding){feeding.lengthCm=fishLength(feeding.school.index,feeding.school);feeding.model?.scale.setScalar(feeding.lengthCm/232)}
+ if(state==='caught'&&feeding){feeding.lengthCm=fishLength(feeding.school.index,feeding.school);feeding.model?.scale.setScalar(feeding.lengthCm/hook.userData.spanCm)}
  if(castView){
   yaw=targetYaw=castView.yaw;pitch=targetPitch=castView.pitch;castView=null
  }
@@ -769,11 +776,12 @@ function openShop(category='Rods',receipt){
  if(['Workshop','Outfits'].includes(category))customShop(category,el)
  clerkGreeting('tackle',receipt)
  if(category==='Rig'){
-  const control=el(shop,'label','Fishing depth · '+(equipped('Rig').bottom?'Bottom rig overrides depth':trips.depth?trips.depth+' m':'Automatic'))
+  const setting=inCoast?'offshoreDepth':'depth'
+  const control=el(shop,'label','Fishing depth · '+(equipped('Rig').bottom?'Bottom rig overrides depth':trips[setting]?trips[setting]+' m':'Automatic'))
   const slider=el(control,'input','')
-  slider.type='range';slider.min=0;slider.max=10;slider.step=.25;slider.value=trips.depth
+  slider.type='range';slider.min=0;slider.max=inCoast?oceanLimits.depth:10;slider.step=inCoast?1:.25;slider.value=trips[setting]??0
   slider.disabled=!!equipped('Rig').bottom
-  slider.oninput=()=>{trips.depth=Number(slider.value);control.firstChild.textContent='Fishing depth · '+(trips.depth?trips.depth+' m':'Automatic')}
+  slider.oninput=()=>{trips[setting]=Number(slider.value);control.firstChild.textContent='Fishing depth · '+(trips[setting]?trips[setting]+' m':'Automatic')}
   slider.onchange=saveTrip
  }
  catalog[category]?.forEach((item,i)=>{
@@ -1080,8 +1088,13 @@ function frame(now){
  retrieve.textContent=state==='charge'?'Cancel':state==='wait'?'Finish · F':'Reel in · F'
  let caught=state==='caught',out=activeLine()||state==='retrieve'
  if(caught){
- msg=hook.name+' · '+cm+' cm · '+kg+' kg'+(record?' · Personal best!':'')+' · '+rarityOf(cm,profile)+' · +'+currency(payout)+(catches.at(-1)?.circuit?' · Three lakes complete!':'');if(catches.at(-1)?.award)msg+=' · '+catches.at(-1).award;if(trips.job?.completedAt===catches.length)msg+=' · Job complete';label='Release';bar.hidden=true
- cam.updateMatrixWorld();hook.visible=true;hook.scale.setScalar(min(.53,cam.aspect*.43)*Math.tan(cam.fov*PI/360)/.566);hook.position.set(0,-.02,-1.65).applyMatrix4(cam.matrixWorld)
+ msg=hook.name+' · '+(cm>=100?(cm/100).toFixed(2)+' m':cm+' cm')+' · '+kg+' kg'+(record?' · Personal best!':'')+' · '+rarityOf(cm,profile)+' · +'+currency(payout)+(catches.at(-1)?.circuit?' · Three lakes complete!':'');if(catches.at(-1)?.award)msg+=' · '+catches.at(-1).award;if(trips.job?.completedAt===catches.length)msg+=' · Job complete';label='Release';bar.hidden=true
+ cam.updateMatrixWorld();hook.visible=true
+ const fraction=.25+.62*Math.pow(min(1,cm/245),.62)
+ const distance=1.65
+ const width=2*distance*Math.tan(cam.fov*PI/360)*min(cam.aspect,1.72)
+ hook.scale.setScalar(100*width*fraction/hook.userData.spanCm)
+ hook.position.set(0,-.02,-distance).applyMatrix4(cam.matrixWorld)
  hook.quaternion.copy(cam.quaternion);hook.rotateY(.2*sin(t*2))
  }
  sellBtn.hidden=!marketValue()
@@ -1176,6 +1189,8 @@ for(const [i,f] of fish.entries()){
  const body=f.children[0]
 
  refineFish(f,i)
+ const bounds=new T.Box3().setFromObject(f,true)
+ f.userData.spanCm=100*(bounds.max.x-bounds.min.x)
  const mat=body.material
  mat.roughness=.27;mat.metalness=i===6?.02:.12
  mat.onBeforeCompile=s=>{
@@ -1332,7 +1347,7 @@ function movePlayer(dt){
  if(swimPoint){
   const p=swimPoint,d=dt*2.6/max(1,Math.hypot(f,s))
   const a=p.x+d*(sin(yaw)*f*cos(pitch)+cos(yaw)*s),b=p.z+d*(-cos(yaw)*f*cos(pitch)+sin(yaw)*s)
-  if(inCoast?Math.abs(a)<99&&b> -145&&b< -7:radiusAt(a,b)<.96){
+  if(inCoast?Math.abs(a)<oceanLimits.side+48&&b> -oceanLimits.swim&&b< -7:radiusAt(a,b)<.96){
    const h=clamp(p.y+d*f*sin(pitch),.32-depthAt(a,b),-.64)
    stats.swim+=Math.hypot(p.x-a,p.z-b,p.y-h);p.set(a,h,b)
   }
@@ -1397,8 +1412,8 @@ function placeCamera(){
 }
 function farWater(a){
  if(inCoast){
-  const dx=sin(a),dz=-cos(a)
-  return max(0,min(60,dx>0?(115-x)/dx:dx<0?(-115-x)/dx:60,dz>0?(-3-z)/dz:60))
+  const dx=sin(a),dz=-cos(a),limit=oceanLimits.side+64
+  return max(0,min(60,dx>0?(limit-x)/dx:dx<0?(-limit-x)/dx:60,dz>0?(-3-z)/dz:60))
  }
  if(x< -34){
   if(radiusAt(x,z)>1.3)return 0
@@ -1417,7 +1432,7 @@ function farWater(a){
  return max(0,(-B+Math.sqrt(max(0,B*B-A*C)))/A)
 }
 function openWater(a,d){
- if(inCoast)return Math.abs(x+sin(a)*d)<116&&z-cos(a)*d< -2.9
+ if(inCoast)return Math.abs(x+sin(a)*d)<oceanLimits.side+65&&z-cos(a)*d< -2.9
  const px=x+sin(a)*d,pz=z-cos(a)*d
  return radiusAt(px,pz)<.985&&!deckAt(px,pz)
 }
@@ -1632,7 +1647,7 @@ depthScene.add(underwaterSun,new T.HemisphereLight(0xb5faff,0x60784a,1.9))
 const benthic=new T.Group()
 depthScene.add(benthic)
 function depthAt(px,pz){
- if(inCoast)return clamp(-sandHeight(px,pz),.4,24)
+ if(inCoast)return clamp(-sandHeight(px,pz),.4,oceanLimits.depth)
  const r=radiusAt(px,pz),waterbody=lakeFor(px,pz)
  const channel=Math.exp(-((px-waterbody.cx-2.6*sin(pz*.35))**2)/10)
  const shelf=.32+clamp((1-r)*2.1,0,1)*(2.34+channel*.96+.23*sin(px*.8)*cos(pz*.7))
@@ -1644,7 +1659,8 @@ function depthAt(px,pz){
 function baitDepth(px,pz){
  const depth=depthAt(px,pz),rig=equipped('Rig')
  const lift=windingIn?.18:0
- if(!rig.bottom&&trips.depth>0)return min(max(.12,depth-.2),trips.depth)
+ const requested=inCoast?trips.offshoreDepth:trips.depth
+ if(!rig.bottom&&requested>0)return min(max(.12,depth-.2),requested)
  if(rig.bottom)return max(.16,min(depth-.28,.18+max(0,t-castAt)*1.65)-lift)
  const limit=depth*.82
  const target=min(limit,[1.22,.78,1.45,.94,.42,.88,1.75,.16,.68,1.02][kit.selected.Bait]*rig.depth)
@@ -1690,7 +1706,7 @@ for(const f of swimmers){
  f.lengthCm=f.school.index===2&&f.i===0?54:fishLength(f.school.index,f.school)
  f.model=fish[f.school.index].clone()
  setFishDetail(f.model,f.school.index,false);f.model.visible=true;depthScene.add(f.model)
- f.model.scale.setScalar(f.lengthCm/232)
+ f.model.scale.setScalar(f.lengthCm/fish[f.school.index].userData.spanCm)
 }
 const lureModel=new T.Group();depthScene.add(lureModel)
 const baits=catalog.Bait.map(()=>{const model=new T.Group();lureModel.add(model);return model})
@@ -1820,7 +1836,7 @@ function saveCatchPhoto(id){
  photoStore(true,id,data).catch(()=>{notice='Photo storage unavailable';until=t+6})
 }
 function fieldSketch(name){
- const ink=['#ac762f','#567b6e','#6e803b','#51664c','#cb9d36','#9b6644','#6c613d','#809ba8','#40857d','#51839e','#d78178','#9caa45'][max(0,fish.findIndex(f=>f.name===name))]
+ const ink=['#ac762f','#567b6e','#6e803b','#51664c','#cb9d36','#9b6644','#6c613d','#809ba8','#40857d','#51839e','#d78178','#9caa45','#385378'][max(0,fish.findIndex(f=>f.name===name))]
  const pattern=Array.from({length:7},(_,i)=>'<path d="M'+(136+i*23)+' 82 q-16 32 2 50" stroke="#393b2b" opacity=".35" stroke-width="5" fill="none"/>').join('')
  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 230"><rect width="400" height="230" fill="#ede5c9"/><g stroke="#453e28" stroke-width="2" fill="'+ink+'"><path d="M136 87L198 45L254 94M144 135L202 181L211 139"/><path d="M48 115 Q120 23 296 103 L355 68 L340 115 L355 161 L298 124 Q110 205 48 115Z"/><path d="M106 86Q137 120 103 144" fill="none"/><circle cx="85" cy="106" r="7" fill="#2d3226"/></g>'+pattern+'<path d="M42 191H360" stroke="#453e28"/></svg>')
 }
@@ -2111,7 +2127,7 @@ trailMarker(20.25,-19.1,-PI/2,'FERNWATER')
 trailMarker(143.8,-12.8,PI/2,'GUMTREE BEND')
 function currency(n){return '$'+n.toLocaleString('en-AU')}
 function rarityOf(size,p){
- if(p===traits[3]&&size>=53)return 'Trophy'
+ if(size>=200||p===traits[3]&&size>=53)return 'Trophy'
  const [lo,hi]=p.length,ratio=(size-lo)/(hi-lo)
  return ratio>.93?'Trophy':ratio>.75?'Rare':ratio>.45?'Uncommon':'Common'
 }
@@ -2332,7 +2348,7 @@ function journalPages(el,index){
  page('Species',body=>{
   fish.forEach((f,i)=>{
    const list=catches.map((c,j)=>({...c,j})).filter(c=>c.name===f.name)
-   const b=el(body,'button',f.name+' · '+(i===11?'Boat · 105 m offshore':i===10?'Boat · 75 m offshore':i>=7?'Ocean':'Freshwater')+' · '+(list.length?list.length+' caught':'Undiscovered'))
+   const b=el(body,'button',f.name+' · '+(i===12?'Boat · 300 m offshore':i===11?'Boat · 105 m offshore':i===10?'Boat · 75 m offshore':i>=7?'Ocean':'Freshwater')+' · '+(list.length?list.length+' caught':'Undiscovered'))
    b.disabled=!list.length
    b.onclick=()=>{
     body.replaceChildren();el(body,'h2',f.name)
@@ -2599,7 +2615,7 @@ jumpBtn.onclick=jumpPlayer
 // Preserve the tail node at index 7 so the fight and school animations share it.
 function refineFish(f,i){
  const pieces=f.children,body=pieces[0],cat=i===6
- const h=[.34,.23,.31,.29,.37,.215,.18,.31,.23,.215,.36,.23][i]
+ const h=[.34,.23,.31,.29,.37,.215,.18,.31,.23,.215,.36,.23,.275][i]
  const spiny=[2,3,4,7,10].includes(i)
  if(!cat){
   fishProfiles[i]=sculptFish(i,h)
@@ -2629,7 +2645,7 @@ function refineFish(f,i){
   // Articulate the fork at the peduncle instead of rotating about the belly.
   const tail=sheet(pieces[7],54,(u,v,j)=>{
    const t=2*u-1,lobe=Math.abs(t)
-   return [v*(.31+(.2+(i===11?.14:0))*Math.pow(lobe,1.6)+.035*sin(lobe*PI)-.012*(j%3)),t*(.056+v*.256),.013*sin(PI*v)*cos(16*u),ray(j,v)]
+   return [v*(.31+(i===12?.41:i===11?.34:.2)*Math.pow(lobe,i===12?2.5:1.6)+.035*sin(lobe*PI)-.012*(j%3)),t*(.056+v*(i===12?.38:.256)),.013*sin(PI*v)*cos(16*u),ray(j,v)]
   },finColor)
   tail.position.x=.79
   sheet(pieces[8],48,(u,v,j)=>{
@@ -2641,6 +2657,16 @@ function refineFish(f,i){
   sheet(pieces[9],30,(u,v,j)=>[.19+.34*u+.115*v,-fishProfiles[i].section(.19+.34*u)[2]*(.88+v*(.25+.61*sin(PI*u))),.012*v,ray(j,v)],finColor)
   if(i===3||i===4)for(const m of pieces.slice(10))m.visible=false
   if(i===9)pieces[10].visible=false
+  if(i===12){
+   // Paired yellow finlets run from the dorsal and anal fins to the tail.
+   for(const side of [-1,1])for(let n=0;n<7;n++){
+    sheet(null,5,(u,v,j)=>{
+     const a=.38+n*.065+u*.059
+     const edge=fishProfiles[i].section(a)[side===1?1:2]
+     return [a+.031*v,side*(edge*.94+v*(.05-.003*n)*sin(PI*u)),.002,ray(j,v)]
+    },0xf3bb4b)
+   }
+  }
   if(i===1||i===5){
    const small=sheet(i===5?pieces[10]:null,18,(u,v,j)=>{
     const a=.51+.164*u

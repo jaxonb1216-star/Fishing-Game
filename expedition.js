@@ -217,7 +217,7 @@ function dealerAt(){
 }
 function vehicleClear(v,a,b,heading){
  for(const [other,m] of parked)if(other!==v&&m.parent===(inCoast?coast.scene:scene)&&Math.hypot(a-m.position.x,b-m.position.z)<2.6)return false
- if(inCoast)return v.kind==='boat'&&Math.abs(a)<110&&b< -5&&b> -125
+ if(inCoast)return v.kind==='boat'&&Math.abs(a)<oceanLimits.side&&b< -5&&b> -oceanLimits.boat
  if(v.kind==='ute'&&Math.abs(a)<130&&b>466)return false
  const boat=v.kind==='boat',r=boat&&v===fleet[0]?.54:.97
  for(const side of [-r,0,r])for(const d of [-1.72,0,1.72]){
