@@ -336,3 +336,7 @@ Keep the gameplay milestones above intact while improving the look of the game. 
 ### Tackle expansion - shipped
 - Added 18 rods, 20 species-targeted baits and 12 reusable hooks. Search rods by name and baits by species.
 - Hook choice changes strike time and slack tolerance. Journal entries record the hook. Existing loadouts use the Standard J until upgraded.
+
+### Live bait and fish fights
+- Added cast nets, saved livewells, auto-equipping and underwater live bait movement.
+- Added faster runs, sharper turns, deeper dives, higher jumps, rod kicks and speed feedback. Check motion comfort and touch reach on physical tablets.

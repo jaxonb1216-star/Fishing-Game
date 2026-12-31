@@ -1,0 +1,23 @@
+<script>
+window.onerror=(m,u,l)=>document.title='Uncaught '+m+' '+l
+window.requestAnimationFrame=()=>{}
+renderer.render=()=>{}
+function tick(n=1){while(n--)frame(last+50)}
+function check(ok,msg){if(!ok)throw Error(msg+' '+state+' '+notice)}
+x=z=yaw=targetYaw=0;pitch=targetPitch=-.13;stowed=false;tick()
+throwBaitNet();tick(15)
+check(state==='netting'&&baitThrow.mesh.parent===scene,'net')
+tick(40)
+check(kit.live.minnow>0&&equipped('Bait').live==='minnow','haul')
+kit.live.minnow=1
+press();release();check(kit.live.minnow===1,'cancel')
+press();tick(16);release()
+check(state==='cast'&&kit.live.minnow===0&&equipped('Bait').live==='minnow','cast')
+reset()
+check(!kit.selected.Bait,'fallback')
+trips.garage.push(fleet[1].name);visitBeach(fleet[1]);tick()
+z=-115;x=0;yaw=targetYaw=0;pitch=targetPitch=-.13;stowed=false;tick()
+throwBaitNet();tick(55)
+check(kit.live.sardine>0&&equipped('Bait').live==='sardine','sea haul')
+document.title='PASS live bait lake and boat, cancel, use and fallback'
+</script>

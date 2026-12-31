@@ -393,6 +393,10 @@ function expandTackle(){
   const appeal=species.slice(0,7).map((_,i)=>targets.includes(i)?2.6:.65)
   catalog.Bait.push({name,price,model,depth,color,targets,appeal,desc:depth+' m / Best for '+targets.map(i=>species[i]).join(', ')})
  }
+ for(const [live,name,targets,color,depth] of [
+  ['minnow','Live minnow',[1,2,3,4,5,6],0x8caa60,1.35],
+  ['sardine','Live sardine',[8,9,10,11,12],0x438ec4,4]
+ ])catalog.Bait.push({name,live,price:0,model:3,color,targets,depth,appeal:species.slice(0,7).map((_,i)=>targets.includes(i)?3.6:.65),desc:'Best for '+targets.map(i=>species[i]).join(', ')})
  catalog.Hooks=[
   ['Standard J #6',0,3,2.6],['Fine wire #12',20,3.6,2.2],['Bait keeper #8',42,2.9,3.2],
   ['Long shank #6',72,3.5,2.8],['Wide gap #4',95,2.7,3.8],['Bronze circle #2',130,4,2.7],
@@ -420,4 +424,58 @@ function buildTackleModels(){
   lureModel.add(group)
   return group
  })
+}
+
+let baitThrow
+function netTarget(){
+ if(stowed||swimPoint||fieldMode||diving||ride&&ride.v.kind!=='boat'||!canFish())return null
+ return landingPoint(yaw,min(castDistance(),max(6,landingRange(yaw)+2)))
+}
+function throwBaitNet(){
+ if(state!=='ready'||logbook.open)return
+ const target=netTarget(),kind=inCoast?'sardine':'minnow'
+ if(!target||kit.live[kind]>=12){notice=target?'Livewell full':'Equip your rod and face open water';until=t+3;return}
+ if(shop.open)shop.close()
+ if(!baitThrow){
+  const geo=new T.ConeGeometry(1.42,.57,24,6,true)
+  const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({color:0xd0ede9,wireframe:true,transparent:true,opacity:.75}))
+  const rim=new T.Mesh(new T.TorusGeometry(1.42,.026,6,40),new T.MeshBasicMaterial({color:0xe49a43}))
+  rim.rotation.x=PI/2;rim.position.y=-.285;mesh.add(rim)
+  baitThrow={mesh}
+ }
+ Object.assign(baitThrow,{target,kind,origin:new V(x,feet+1.25,z),wet:false})
+ ;(inCoast?coast.scene:scene).add(baitThrow.mesh)
+ change('netting');updateBaitNet(0)
+}
+function updateBaitNet(age){
+ const n=baitThrow,{mesh,target,kind}=n
+ const u=min(1,age/.85),haul=clamp((age-1.65)/.85,0,1)
+ mesh.position.lerpVectors(n.origin,target,u-haul)
+ mesh.position.y+=4*u*(1-u)+.28*u-.46*clamp((age-.85)*2,0,1)+2*haul*(1-haul)
+ mesh.scale.setScalar(.15+.85*(u-haul))
+ mesh.rotation.y=age*2
+ if(!n.wet&&u===1){n.wet=true;puff(target,0xc5efff,19,true);fx('splash')}
+ if(haul<1)return u<1?'Casting bait net':haul?'Hauling net':'Letting the net sink'
+ mesh.parent.remove(mesh)
+ const count=min(12-kit.live[kind],1+Math.floor(R()*3)+(nearby(target)?3:0))
+ kit.live[kind]+=count
+ change('ready')
+ selectItem('Bait',catalog.Bait.findIndex(b=>b.live===kind))
+ notice='Netted '+count+' '+kind+(count===1?'':'s')+' / '+kit.live[kind]+' ready to cast';until=t+4
+ return notice
+}
+function livewellMenu(el){
+ const kind=inCoast?'sardine':'minnow'
+ const btn=el(shop,'button','Cast bait net (N)')
+ btn.disabled=!netTarget()||kit.live[kind]>=12
+ el(shop,'p','Livewell / '+kit.live.minnow+' minnows / '+kit.live.sardine+' sardines. '+(kit.live[kind]>=12?'Full for this water.':btn.disabled?'Equip rod and face open water.':'Aim at schools for a bigger haul.')+' One live fish per cast.')
+ for(const [i,b] of catalog.Bait.entries()){
+  if(!b.live||!kit.live[b.live])continue
+  const row=el(shop,'div','','item'),info=el(row,'div',b.name+' x '+kit.live[b.live])
+  itemPicture(row,'Bait',i,b);el(info,'p',b.desc)
+  const current=kit.selected.Bait===i
+  const use=el(row,'button',current?'Equipped':'Equip')
+  use.disabled=current;use.onclick=()=>{selectItem('Bait',i);openShop('Bait')}
+ }
+ btn.onclick=throwBaitNet
 }

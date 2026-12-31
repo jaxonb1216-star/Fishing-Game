@@ -26,6 +26,6 @@ for(let b=180;b<187;b+=.25)check(walkable(8,b),'door '+b)
 x=6;z=186;feet=ground(x,z);tick()
 check(!nearAction.hidden&&nearAction.textContent.includes('Sleep'),'bed')
 nearAction.click();check(t%7200===0,'dawn')
-openShop('Bait');check(shop.querySelectorAll('.product svg').length===catalog.Bait.length,'pictures')
+openShop('Bait');check(shop.querySelectorAll('.product svg').length===catalog.Bait.filter(b=>!b.live).length,'pictures')
 document.title='PASS shore action, piers, property upgrades, bed, aquarium and product art'
 </script>

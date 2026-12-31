@@ -7,7 +7,7 @@ trips.prizes=100000
 for(const [type,n] of Object.entries({Hooks:12,Rods:30,Bait:30})){
  openShop(type)
  check(shop.querySelectorAll('.product svg').length===n,type+' count '+catalog[type].length)
- check(new Set(catalog[type].map(k=>k.name)).size===n,type+' names')
+ check(new Set(catalog[type].map(k=>k.name)).size===catalog[type].length,type+' names')
  const before=balance()
  shop.querySelectorAll('.product button')[n-1].click()
  check(kit.selected[type]===n-1&&before-balance()===equipped(type).price,type+' purchase')
