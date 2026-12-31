@@ -4,7 +4,7 @@
 
 ## Save rewards
 
-- [x] Redeem a player-specific uppercase phrase in the pause menu. Match the intended player name or named save slot even after the wallet changes. Distinguish incorrect codes from mismatched saves and remember redemption in the save and local profile.
+- [x] Offer the $20,000 code to everyone in Career and Free Roam. Remember redemption in the save and local profile to prevent repeat credits.
 
 ## Outer shelf
 

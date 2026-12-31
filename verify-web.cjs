@@ -66,5 +66,11 @@ const server=http.createServer((req,res)=>{
  await page.click('#viewBtn')
  if(await page.getAttribute('#viewBtn','aria-checked')!=='true')throw Error('Offline input failed')
  console.log('PASS offline reload and third-person switch',url)
+ await page.click('#worldsBtn')
+ await page.click('#redeemGame')
+ await page.fill('#rewardCode','20000 DOLLAR CODE')
+ await page.click('#rewardForm button')
+ if(await page.textContent('#wallet')!=='$20,120'||!await page.isDisabled('#rewardCode'))throw Error('Public code failed')
+ console.log('PASS public $20,000 reward offline')
  }finally{await browser.close();server.close()}
 })()
