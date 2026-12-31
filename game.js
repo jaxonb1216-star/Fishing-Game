@@ -684,7 +684,7 @@ const catalog={
  {name:'Summit Carbon 285',price:950,range:44,flex:.49,color:0x427958,desc:'44 m · Progressive carbon blank cushions sudden runs'},
  {name:'Headland Pro 420',price:1400,range:60,flex:.67,color:0xd4843b,desc:'60 m · Extra reach from open banks and surf beaches'},
  {name:'Shelf Hunter 240',price:1850,range:46,flex:.54,color:0x216e98,offshore:true,desc:'46 m · Deep sea · Reinforced guides give extra time to release tension at sea'},
- {name:'Bluewater Elite 330',price:2850,range:60,flex:.42,color:0x463f87,offshore:true,desc:'60 m · Deep sea · Maximum shock absorption and faster offshore retrieval'}
+ {name:'Bluewater Elite 330',price:2850,range:60,flex:.42,color:0x463f87,offshore:true,desc:'60 m · Deep sea · High shock absorption and faster offshore retrieval'}
  ],
  Reels:[
  {name:'Drift 1000',price:0,speed:1,color:0xe2b158,desc:'Standard retrieve speed'},
@@ -728,8 +728,9 @@ const catalog={
  ]
 }
 catalog.Bait.forEach((item,i)=>item.appeal.push([1.68,.7,.8,1.12,.65,1.08,2.14,.53,1.55,.78][i]))
+expandTackle()
 const kit=JSON.parse(localStorage.getItem(slotKey('fh27-kit'))||'null')||{owned:[],selected:{Rods:0,Reels:0,Bait:0}}
-kit.selected.Line??=0;kit.selected.Rig??=0
+kit.selected.Line??=0;kit.selected.Rig??=0;kit.selected.Hooks??=0
 const equipped=k=>catalog[k][kit.selected[k]]
 for(const item of Object.values(catalog).flat()){
  const old=item.price
@@ -784,6 +785,11 @@ function openShop(category='Rods',receipt){
   slider.oninput=()=>{trips[setting]=Number(slider.value);control.firstChild.textContent='Fishing depth · '+(trips[setting]?trips[setting]+' m':'Automatic')}
   slider.onchange=saveTrip
  }
+ if(catalog[category]?.length>12){
+  const search=el(shop,"input","")
+  search.type="search";search.style.cssText="width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1px solid #496764;background:#183537;color:white;font:inherit";search.onkeydown=e=>e.stopPropagation();search.placeholder=category==="Bait"?"Find bait or species":"Find rod or offshore"
+  search.oninput=()=>shop.querySelectorAll(".item.product").forEach(row=>row.style.display=row.textContent.toLowerCase().includes(search.value.trim().toLowerCase())?"":"none")
+ }
  catalog[category]?.forEach((item,i)=>{
   const row=el(shop,'div','','item'),info=el(row,'div',item.name)
   itemPicture(row,category,i,item);el(info,'p',item.desc+' · '+currency(item.price))
@@ -802,6 +808,7 @@ function openShop(category='Rods',receipt){
  el(bottom,'p','Earn rewards by landing fish. All purchases equip immediately and are reusable.')
  el(bottom,'button','Done').onclick=()=>shop.close()
  if(!shop.open)shop.showModal()
+ shop.scrollTop=0
 }
 refreshKit()
 tackle.onclick=()=>openShop()
@@ -912,7 +919,7 @@ function land(){
  advanceJob(hook.name,caughtWater,cm)
  const honours=rewardCatch(caughtWater)
  pendingPhoto=Date.now()+'-'+Math.floor(R()*1e7)
- catches.push({...honours,water:caughtWater,circuit,fightSeconds:Math.round(t-fightAt),rig:equipped('Rig').name,line:equipped('Line').name,rarity:rarityOf(cm,profile),photoId:pendingPhoto,coins:payout,rod:equipped("Rods").name,reel:equipped("Reels").name,name:hook.name,cm,kg,bait:bait.textContent,location:spotName(),date:new Date().toLocaleDateString()+' · '+clock.textContent})
+ catches.push({...honours,water:caughtWater,circuit,fightSeconds:Math.round(t-fightAt),hookType:equipped("Hooks").name,rig:equipped('Rig').name,line:equipped('Line').name,rarity:rarityOf(cm,profile),photoId:pendingPhoto,coins:payout,rod:equipped("Rods").name,reel:equipped("Reels").name,name:hook.name,cm,kg,bait:bait.textContent,location:spotName(),date:new Date().toLocaleDateString()+' · '+clock.textContent})
  if(trips.event){
   const e=trips.event
   e.scores[0]=scoreCatch(e.scores[0],catches.at(-1),e.type)
@@ -1005,7 +1012,7 @@ function battleStep(dt){
  stamina.value=energy;bar.hidden=false;bar.value=tension
  bar.style.accentColor=tension>.75?'#ff6345':tension<.15?'#ffce68':'#76e4b8'
  if(b.overload>=.68+.16*strength+(bluewater?.55:0)||condition<=0)reset(condition<=0?'Line worn through · Avoid timber':'Line snapped · Ease off during runs')
- else if(b.loose>2.6)reset('Fish shook the hook · Keep the line tight')
+ else if(b.loose>equipped("Hooks").hold)reset('Fish shook the hook · Keep the line tight')
  else if(dist<=netRange+.001){
   if(energy>.25&&!b.lastPush){b.duration=0;dist=netRange+.08}
   else if(b.mode!=='Last run'||b.time>=b.duration){dist=netRange;follow=true;change('net')}
@@ -1070,7 +1077,7 @@ function frame(now){
  if(state==='charge'){power=clamp((age-.18)/1.25,0,1);powerDisplay();msg='Release in the green band';label='Release'}
  if(state==='cast'){msg='Casting…';label='Reel in';if(age>=flightTime())change('wait')}
  else if(state==='wait'){msg=(castSchool?'Fish nearby · ':'Watch the float · ')+Math.round(dist)+' m';label=windingIn?'Pause':'Reel slowly';if(windingIn)msg='Slow retrieve · '+dist.toFixed(1)+' m';if(localFish().some(f=>f.mode==='chase'&&f.position.distanceTo(bob.position)<1.6))msg='Fish following · Get ready';if(nibble>t&&nibble!==1)msg='Light taps · Wait for the float to sink'}
- else if(state==='bite'){msg=desktop.matches?'Bite! Left-click to strike':'Bite! Strike now';label='Strike!';if(age>3)reset('Missed it! Cast again')}
+ else if(state==='bite'){msg=desktop.matches?'Bite! Left-click to strike':'Bite! Strike now';label='Strike!';if(age>equipped("Hooks").strike)reset('Missed it! Cast again')}
  else if(state==='fight'){
  msg=battleStep(dt);label='Reel'
  }
@@ -1663,7 +1670,7 @@ function baitDepth(px,pz){
  if(!rig.bottom&&requested>0)return min(max(.12,depth-.2),requested)
  if(rig.bottom)return max(.16,min(depth-.28,.18+max(0,t-castAt)*1.65)-lift)
  const limit=depth*.82
- const target=min(limit,[1.22,.78,1.45,.94,.42,.88,1.75,.16,.68,1.02][kit.selected.Bait]*rig.depth)
+ const target=min(limit,(equipped("Bait").depth??[1.22,.78,1.45,.94,.42,.88,1.75,.16,.68,1.02][kit.selected.Bait])*rig.depth)
  return min(limit,max(.18,target*clamp((t-castAt)*1.4,.2,1)-lift))
 }
 function cruisingDepth(index,depth){
@@ -1729,7 +1736,7 @@ for(const s of [-1,1]){
 for(let i=0;i<6;i++)put(sphere,0xf3dea5,.012*sin(i*.85),.03-i*.013,0,.017,.012,.015,baits[8])
 put(sphere,0xd97938,0,0,0,.033,.067,.008,baits[9])
 const leaderLine=put(tube,0xe7ebdc,0,.85,0,.002,1.7,.002,lureModel)
-mesh(new T.TorusGeometry(.022,.003,6,18,PI*1.4),graphite,lureModel).position.y=-.076
+const hookModels=buildTackleModels()
 let chaseDirection=1
 const motes=new T.BufferGeometry()
 motes.setAttribute('position',new T.Float32BufferAttribute(Array.from({length:2800},()=>[R()*40-20,-R()*2.5,R()*48-40]).flat(),3))
@@ -1779,10 +1786,11 @@ function renderDepth(day){
  lureModel.visible=!idle;lureModel.position.copy(center)
  leaderLine.scale.y=-center.y;leaderLine.position.y=-center.y*.5
  if(!fight)lureModel.position.addScaledVector(currentAt(center.x,center.z),.35)
+ hookModels.forEach((m,i)=>m.visible=i===kit.selected.Hooks)
  baits.forEach((b,i)=>b.visible=i===kit.selected.Bait)
  baits[0].children.forEach((segment,i)=>segment.position.x=.013*sin(i*.61+t*3.5))
  const orbit=idle?t*.12:chaseDirection-PI/2
- lureModel.rotation.y=[1,9].includes(kit.selected.Bait)?t*5:orbit+.18*sin(t*4)
+ lureModel.rotation.y=[1,9].includes(equipped("Bait").model??kit.selected.Bait)?t*5:orbit+.18*sin(t*4)
  if(state==='wait')hint.textContent=equipped('Bait').name+' · '+(-center.y).toFixed(1)+' m down'+(windingIn?' · Retrieving · ':' · ')+(nearest<.52?'Inspecting bait':nearest<3?'Fish approaching':'Waiting for fish')
  else if(idle)hint.textContent=fish[focus.index].name+' · '+(swimmers.some(f=>f.school===focus&&f.mode==='hunt')?'Hunting minnows':'Patrolling')
  const reach=idle?0:min(1.5,Number.isFinite(nearest)?nearest:.38)
@@ -1874,7 +1882,7 @@ function openJournal(index){
   el(right,'p',c.cm+' cm   /   '+c.kg+' kg'+(c.coins?'   /   +'+currency(c.coins):''))
   if(c.bait)el(right,'p','Bait — '+c.bait)
   if(c.rod)el(right,'p',c.rod+' · '+c.reel)
-  if(c.rig)el(right,'p',c.rig+' · '+c.line)
+  if(c.rig)el(right,'p',c.rig+' · '+c.line+(c.hookType?" / "+c.hookType:""))
   if(c.rarity)el(right,'p',c.rarity+' · '+c.fightSeconds+' s fight')
   if(c.kg===best)el(right,'div','PERSONAL BEST','stamp')
   el(right,'p','Heaviest '+best+' kg · Longest '+Math.max(...entries.map(e=>e.cm))+' cm')

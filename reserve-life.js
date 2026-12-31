@@ -17,14 +17,19 @@ function itemPicture(row,type,i,item){
    art=line('M8 54L38 32Q67 10 93 11',6,c)+line('M8 54L32 36',9)+disc(41,40,11,'#193342')+disc(41,40,8,'#e9ae50')+disc(41,40,4,c)+line('M41 40L54 46H59',3)+line('M41 32L65 20L93 11',1)
    break
   }
-  art=line('M8 53Q51 21 93 '+(7+i),4,c)+line('M8 53L26 40',8)+disc(34,44,8)+disc(34,44,4,'white')+line('M34 44L93 '+(7+i),1);break
+  art=line('M8 53Q51 21 93 '+(25-(item.range||40)*.3),4,c)+line('M8 53L26 40',8)+disc(34,44,8)+disc(34,44,4,'white')+line('M34 44L93 '+(25-(item.range||40)*.3),1);break
  case 'Reels':art=line('M27 10H52L40 32M50 37L75 48H86',6)+disc(44,36,20)+disc(44,36,13,'#dae1db')+disc(44,36,8)+line('M44 36L63 21H72',4);break
  case 'Line':art=line('M31 14V50M66 14V50',8)+line('M32 32H65',30,c)+line('M32 23H65M32 29H65M32 35H65M32 41H65Q87 38 86 56',1,'#fff');break
  case 'Hat':art=body('M22 39Q28 0 65 21L73 38 92 45H16Z')+line('M24 37H73');break
  case 'Jacket':art=body('M20 15L40 7 50 18 60 7 80 15 91 46 74 49 69 32V56H31V32L26 49 9 46Z')+line('M50 18V56M33 35H45M55 35H67');break
+ case 'Hooks':{
+  const x=39+22*item.width
+  art=line('M39 14V'+(30*item.length)+'Q39 54 '+(x-9)+' 54T'+x+' 31'+(item.circle?'L'+(x-9)+' 35':'l-5 7'),3+i*.19,c)+disc(39,10,6)+disc(39,10,3,'white')
+  break
+ }
  case 'Rig':art=line('M49 4V44Q50 62 63 48V43')+disc(49,20,7+i)+line('M42 21H56',4,'white');break
  default:art=[
- line('M14 42C23 4 40 60 52 31S76 9 86 34',9,'#bd6151'),
+ line('M14 42C23 4 40 60 52 31S76 9 86 34',9,item.color?c:'#bd6151'),
  line('M15 49L74 9M15 49Q5 32 19 35')+disc(56,31,12),
  disc(38,30,12)+disc(58,24,11)+disc(54,42,10),
  body('M12 32Q32 8 71 30L89 17V48L71 35Q32 53 12 32Z')+disc(26,29,3,'black'),
@@ -32,9 +37,9 @@ function itemPicture(row,type,i,item){
  line('M19 31Q44 15 70 37L83 29',11,c)+disc(81,36,8),
  line('M30 28L15 13M30 38L15 52M35 20L60 47M35 46L60 20',5,c)+line('M29 31H73',15,c),
  disc(37,25,14)+disc(63,25,14)+line('M50 17V46',13),
- line('M22 29Q55 9 68 35T50 48',11,'#f5ca81'),
- line('M18 47L75 11')+line('M34 37L62 20',19,'#b46736')
- ][i]||disc(50,32,18)
+ line('M22 29Q55 9 68 35T50 48',11,item.color?c:'#f5ca81'),
+ line('M18 47L75 11')+line('M34 37L62 20',19,item.color?c:'#b46736')
+ ][item.model??i]||disc(50,32,18)
  }
  row.classList.add('product')
  row.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 100 64" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="50" cy="55" rx="36" ry="4" fill="#17333222"/>'+art+'</svg>')
@@ -42,7 +47,7 @@ function itemPicture(row,type,i,item){
 let homeFloor=0,houseModel,tankFish
 function anglerLevel(){return 1+Math.floor(Math.sqrt(catches.length))}
 function requiredLevel(item){
- const n={'Breaker 360':3,'Offshore braid':4,'Sprint 6000':5,'Summit Carbon 285':5,'Headland Pro 420':6,'Shelf Hunter 240':6,'Bluewater Elite 330':8}[item.name]
+ const n=item.level||{'Breaker 360':3,'Offshore braid':4,'Sprint 6000':5,'Summit Carbon 285':5,'Headland Pro 420':6,'Shelf Hunter 240':6,'Bluewater Elite 330':8}[item.name]
  return career&&!owned(item)&&anglerLevel()<n?n:0
 }
 function seasonResult(prize){
@@ -357,4 +362,62 @@ function dressPiers(){
   list.forEach(([mat,c],i)=>{m.setMatrixAt(i,mat);m.setColorAt(i,c.multiplyScalar(g===box?1.8:1.15))})
   m.receiveShadow=m.castShadow=true;scene.add(m)
  }
+}
+
+function expandTackle(){
+ // Append to preserve saved loadout indices.
+ for(const [name,price,range,flex,color,level,offshore=false] of [
+  ['Brook Willow 150',55,20,.83,0x68954e,1],['Creek Scout 180',85,27,.96,0xd17246,1],
+  ['Bankside Glass 210',115,24,.74,0x399499,1],['Reed Runner 225',155,32,.89,0xac9643,1],
+  ['Orchard Spin 240',195,29,.66,0x973d66,2],['Dune Cast 330',260,41,.91,0xd9b578,2],
+  ['Timber Flex 195',320,26,.54,0x855137,2],['Delta Carbon 260',395,38,.68,0x4977ac,3],
+  ['Breaker Light 390',490,48,.8,0xc94632,3],['Night Heron 270',590,36,.51,0x433a65,4],
+  ['Jetty Stick 215',710,31,.56,0x217e82,4,true],['Reef Runner 250',940,39,.6,0xcb7f39,5,true],
+  ['Sandbar 450',1100,58,.7,0x857662,5],['Gorge Carbon 300',1380,45,.43,0x336944,6],
+  ['Pelagic Spin 295',1790,53,.52,0x3076b9,6,true],['Canyon Jig 195',2190,35,.33,0x97457c,7,true],
+  ['Tuna Rail 265',3650,50,.29,0x172d52,9,true],['Southern Cross 360',5250,60,.32,0xa27b29,10,true]
+ ])catalog.Rods.push({name,price,range,flex,color,level,offshore,desc:range+' m cast / '+Math.round((1-flex)*100)+'% shock absorption'+(offshore?' / Offshore':'')})
+ const species=['carp','rainbow trout','redfin','bass','golden perch','brown trout','catfish','bream','salmon','tailor','snapper','kingfish','tuna']
+ for(const [name,price,model,depth,color,targets] of [
+  ['Red wriggler',12,0,.85,0xd74a36,[1,2,5]],['Firefly spinner',24,1,.48,0xcae458,[2,3]],
+  ['Honey maize',18,2,1.65,0xeaa936,[0,4]],['Ghost smelt',38,3,1.2,0x8fc6ca,[1,5,8]],
+  ['Mulberry dough',26,2,.55,0xa35b90,[0,6]],['Motor oil shad',48,5,1.48,0x878341,[2,4,7]],
+  ['River prawn',42,6,1.95,0xee9366,[4,6,7]],['Midnight beetle',52,7,.08,0x374157,[3,5]],
+  ['Wax grub',34,8,.35,0xf6dc88,[0,1]],['Rainbow spoon',65,9,1.35,0x558ebe,[1,8,9]],
+  ['Beach worm',58,0,2.1,0xad6a42,[7,10]],['Chartreuse curl',82,8,1.7,0xa2c43e,[3,4,9]],
+  ['Whole pilchard',96,3,3.5,0x69749b,[8,9,10]],['Reef paddle',125,5,5,0xef5062,[10,11]],
+  ['Rock crab',140,6,6.5,0xb24f32,[7,10]],['Chrome slug',165,9,2.7,0x899fa9,[8,9,11]],
+  ['Live slimy mackerel',195,3,8,0x267b77,[11,12]],['Abyss jig',245,9,18,0x8f52b6,[10,11,12]],
+  ['Bluefin bonito',290,3,12,0x304777,[12]],['Sunrise skirt',375,5,4.5,0xe65f24,[11,12]]
+ ]){
+  const appeal=species.slice(0,7).map((_,i)=>targets.includes(i)?2.6:.65)
+  catalog.Bait.push({name,price,model,depth,color,targets,appeal,desc:depth+' m / Best for '+targets.map(i=>species[i]).join(', ')})
+ }
+ catalog.Hooks=[
+  ['Standard J #6',0,3,2.6],['Fine wire #12',20,3.6,2.2],['Bait keeper #8',42,2.9,3.2],
+  ['Long shank #6',72,3.5,2.8],['Wide gap #4',95,2.7,3.8],['Bronze circle #2',130,4,2.7],
+  ['Octopus 1/0',180,3.6,3.4],['Reef keeper 2/0',255,3.2,4.2],['Surf circle 3/0',390,4.6,3],
+  ['Forged J 5/0',535,3.8,4.3],['Tuna circle 8/0',790,5,3.7],['Titan wide gap 10/0',1150,4.1,5]
+ ].map(([name,price,strike,hold],i)=>({name,price,strike,hold,color:[0x495764,0x9a6037,0x287776,0x674465][i%4],
+  circle:name.includes('circle'),width:name.includes('gap')?1.35:1,length:i===3?1.4:1,
+  desc:strike+' s to strike / '+hold+' s of slack before escape'}))
+}
+function buildTackleModels(){
+ catalog.Bait.forEach((spec,i)=>{
+  if(spec.model==null)return
+  const copy=baits[spec.model].clone()
+  copy.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.color.lerp(new T.Color(spec.color),.78)}})
+  copy.scale.setScalar(spec.depth>3?1.45:1.08)
+  baits[i].add(copy)
+ })
+ return catalog.Hooks.map((spec,i)=>{
+  const group=new T.Group(),metal=new T.MeshStandardMaterial({color:spec.color,metalness:.35,roughness:.3})
+  const points=[[0,0],[0,-.035*spec.length],[.006,-.049],[.026,-.051],[.036,-.037],[spec.circle?.024:.035,-.024]]
+  mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(([x,y])=>new V(x*spec.width,y,0))),22,.0027,6,false),metal,group)
+  mesh(new T.TorusGeometry(.005,.002,5,12),metal,group)
+  group.position.y=-.05
+  group.scale.setScalar(i===0?1:.73+i*.075)
+  lureModel.add(group)
+  return group
+ })
 }
