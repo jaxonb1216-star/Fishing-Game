@@ -1053,7 +1053,7 @@ function frame(now){
  const elapsed=now-last
  let dt=clamp(elapsed/1000,0,.08);last=now;pollPad(dt);if((logbook.open||shop.open))return
  if(tabletRender)adaptTablet(elapsed)
- updateContest(dt);updateAnglers();updateWaypoint();moveEffects(dt);campGlow()
+ updateContest(dt);updateAnglers(dt);updateWaypoint();moveEffects(dt);campGlow()
  t+=dt;let age=t-start
  let hr=(7+t/300)%24,phase=(hr-6)*PI/12,day=clamp(.55+sin(phase)*2,.09,1)
  clock.textContent=String(Math.floor(hr)).padStart(2,'0')+':'+String(Math.floor(hr%1*60)).padStart(2,'0')
@@ -1297,6 +1297,19 @@ for(const {leg,arm,sign} of limbs){
 part(angler,new T.CylinderGeometry(.95,1,1,24),0x492f1b,0,1.739,0,.181,.042,.185)
 part(angler,box,0x283134,0,1.608,-.178,.057,.012,.012)
 part(angler,new T.CylinderGeometry(.062,.062,.46,16),0x527068,0,1.457,.201,1,1,1).rotation.z=PI/2
+// Keep the original outfit slots stable for saved wardrobe selections.
+part(angler,sphere,0xb87a55,0,1.565,-.175,.03,.043,.037)
+part(angler,sphere,0x8c4e40,0,1.518,-.165,.042,.009,.009)
+part(angler,sphere,0x30434a,0,1.388,0,.177,.083,.15)
+part(angler,box,0xaba284,0,1.14,-.192,.014,.43,.012)
+for(const side of [-1,1]){
+ part(angler,sphere,0x52767a,side*.072,1.623,-.186,.045,.012,.006).rotation.z=side*.14
+ part(angler,box,0x392e27,side*.138,1.61,-.061,.012,.017,.155)
+ part(angler,sphere,0x483024,side*.113,1.651,.028,.043,.077,.099)
+ part(angler,box,0x263e3d,side*.117,1.105,-.174,.135,.132,.045)
+ part(angler,box,0x617363,side*.117,1.154,-.2,.14,.042,.019)
+ part(angler,sphere,0xdab373,side*.117,1.153,-.214,.014,.014,.006)
+}
 const joy={id:null,x:0,y:0,run:false}
 function stopStick(){
  if(joy.id===null)return
@@ -2479,6 +2492,8 @@ applyStyle()
 
 trips.parking??={}
 restoreParking(false)
+buildPostLamps()
+trips.lamps=postLamps.map((_,i)=>typeof trips.lamps?.[i]==='boolean'?trips.lamps[i]:true)
 trips.fires=campPads.map((_,i)=>!!trips.fires?.[i])
 const torch=new T.SpotLight(0xffefce,0,48,.39,.7,1.5)
 function toggleLamp(){
@@ -2516,9 +2531,20 @@ function backpack(){
 function campPrompt(){
  campUse.hidden=true;campUse.style.cssText=''
  if(inCoast||ride||state!=='ready'||diving)return
- const i=padNear(x,z)
- if(i<0||!campModels[i].visible)return
- const [,a,b]=campPads[i],fire=Math.hypot(x-a-4,z-b+5)<2.35
+ const fireIndex=fireSites.findIndex(p=>Math.hypot(x-p.a,z-p.b)<2.5)
+ const fire=fireIndex>=0
+ if(!fire){
+  const j=postLamps.findIndex(p=>Math.hypot(x-p.a,z-p.b)<2.05)
+  if(j>=0){
+   campUse.hidden=false
+   campUse.textContent=(trips.lamps[j]?'Switch lamp off':'Switch lamp on')+' / E'
+   campUse.onclick=()=>{trips.lamps[j]=!trips.lamps[j];updatePostLamps();saveTrip();campPrompt()}
+   return
+  }
+ }
+ const i=fire?fireIndex:padNear(x,z)
+ if(i<0||!fire&&!campModels[i].visible)return
+ const [,a,b]=campPads[i]
  if(!fire&&(!inTent(x,z)||Math.abs(z-b-.6)>1.6||trips.event))return
  if(!fire){
   if(Math.abs(x-a)<.4)return
@@ -2529,7 +2555,7 @@ function campPrompt(){
  campUse.hidden=false
  campUse.textContent=(fire?trips.fires[i]?'Put out fire':'Light fire':'Sleep in bed')+' · E'
  campUse.onclick=()=>{
-  if(fire)trips.fires[i]=!trips.fires[i]
+  if(fire){trips.fires[i]=!trips.fires[i];campGlow()}
   else{t+=7200-t%7200;messageField('Rested until 07:00')}
   saveTrip();campPrompt()
  }

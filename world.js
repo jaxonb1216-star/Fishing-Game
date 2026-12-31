@@ -155,15 +155,66 @@ function buildPaddocks(){
  })
  fence.castShadow=fence.receiveShadow=true;scene.add(fence)
 }
+function buildCampFlame(home){
+ const flame=new T.Group()
+ home.add(flame);flame.position.set(4,.19,-5);home.userData.flame=flame;flame.visible=false
+ const glow=new T.PointLight(0xff8739,7,6);glow.position.y=.77;flame.add(glow)
+ const shader=new T.ShaderMaterial({
+  uniforms:{clock:uniforms.time},transparent:true,depthWrite:false,side:T.DoubleSide,
+  vertexShader:`varying vec2 coord;
+  void main(){coord=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec2 coord;
+  uniform float clock;
+  float hash(vec2 p){vec3 q=fract(p.xyx*vec3(.1031,.103,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+  float grain(vec2 p){
+   vec2 v=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+   return mix(mix(hash(v),hash(v+vec2(1,0)),f.x),mix(hash(v+vec2(0,1)),hash(v+1.),f.x),f.y);
+  }
+  void main(){
+   float y=coord.y*2.8,x=(coord.x-.5)*2.1;
+   float s=mod(clock,500.);
+   vec2 p=vec2(x*4.,y*2.9-s*3.6);
+   float w=grain(p*.55+vec2(s*.6,0.))-.5;
+   x-=w*(.16+y*.32)+.09*y;
+   float n=.62*grain(p+vec2(w*2.,0.))+.27*grain(p*2.3)+.11*grain(p*5.);
+   float plume=1.-smoothstep(.08,.68,abs(x));
+   float heat=plume*(.55+n*.85)-y*.68+.15*sin(19.*x+4.*w);
+   float edge=smoothstep(.13,.29,heat);
+   vec3 fire=mix(vec3(1.,.18,.025),vec3(1.,.74,.08),smoothstep(.18,.57,heat));
+   fire=mix(fire,vec3(1.,.97,.75),smoothstep(.53,.96,heat));
+   float smoke=.34*plume*smoothstep(.3,.8,n)*smoothstep(.45,1.4,y)*(1.-smoothstep(1.5,2.8,y));
+   float halo=.19*exp(-4.*abs(x)-1.7*y);
+   float a=(edge+smoke+halo)*smoothstep(0.,.12,y)*(1.-smoothstep(.88,1.05,abs(coord.x-.5)*2.));
+   gl_FragColor=vec4(mix(vec3(.41,.37,.34),fire,clamp(edge+halo*4.,0.,1.)),min(a,1.));
+  }`
+ })
+ const sheet=mesh(new T.PlaneGeometry(2.1,2.8),shader,flame)
+ sheet.position.y=1.4;sheet.renderOrder=3
+ const sparks=new T.BufferGeometry(),coords=new T.BufferAttribute(new Float32Array(24*3),3)
+ sparks.setAttribute('position',coords)
+ const embers=new T.Points(sparks,new T.PointsMaterial({color:0xffad43,size:.018,transparent:true,depthWrite:false}))
+ embers.frustumCulled=false;embers.renderOrder=4;flame.add(embers)
+ const coals=new T.InstancedMesh(rock,new T.MeshBasicMaterial({color:0xff5320}),24)
+ flame.add(coals)
+ for(let i=0;i<24;i++){
+  const r=.1+.41*(i%7)/7
+  coals.setMatrixAt(i,new T.Matrix4().makeScale(.082,.042,.063).setPosition(r*sin(i*2.4),.015,r*cos(i*2.4)))
+ }
+ flame.userData.animate=()=>{
+  const flicker=.83+.1*sin(14*t)+.09*cos(24*t)+.08*sin(9*t)
+  glow.intensity=9*flicker;sheet.scale.y=.88+flicker*.15;sheet.position.y=1.4*sheet.scale.y
+  sheet.rotation.y=Math.atan2(x-home.position.x-4,z-home.position.z+5)
+  coals.material.color.setRGB(1,.07+.14*flicker,.008)
+  for(let i=0;i<24;i++){
+   const h=(t*(.44+.042*(i%7))+i*.618)%1
+   coords.setXYZ(i,.28*sin(i*7+h*3)+.16*h,.12+h*(.87+.2*(i%9)),.25*cos(i*5+h*4))
+  }
+  coords.needsUpdate=true
+ }
+}
 function buildTent(A,B){
  const home=new T.Group();home.position.set(A,ground(A,B),B);scene.add(home)
  home.userData.fixture=true;campModels.push(home)
- const flame=new T.Group();home.add(flame);flame.position.set(4,.37,-5);home.userData.flame=flame;flame.visible=false
- for(let i=0;i<5;i++){
-  const f=put(trunk,0xffac32,.22*sin(i*4),.24,.17*cos(i*4),.12,.46+.18*sin(i),.11,flame)
-  f.material.emissive.setHex(i%2?0xf75818:0xffb132)
- }
- const glow=new T.PointLight(0xff8031,7,5);glow.position.y=.72;flame.add(glow)
  const canvas=0xd28b39,trim=0x365448,wood=0x8a5838
  function block(c,a,y,b,w,h,d){
   const m=put(box,c,a,y,b,w,h,d,home)
@@ -200,18 +251,28 @@ function buildTent(A,B){
  }
  put(sphere,0x67716a,-.62,.956,2.03,.16,.15,.16,home)
  block(0xe9d4a8,.58,.84,2.02,.31,.037,.34).rotation.y=.29
- for(let j=0;j<4;j++)block(wood,4,.19+j*.05,-5,.13,.12,1.05).rotation.y=j*1.2
  block(trim,0,2.21,-2.63,2.12,.32,.12)
  block(wood,0,2.96,-.3,.035,.57,.035)
  block(new T.MeshBasicMaterial({color:0xffdf90}),0,2.6,-.3,.24,.28,.24)
  const lamp=new T.PointLight(0xffc267,8,5);lamp.position.set(0,2.36,-.3);home.add(lamp)
+ const pit=new T.Group()
+ pit.position.set(A,ground(A+4,B-5),B);scene.add(pit)
+ buildCampFlame(pit)
+ home.userData.flame=pit.userData.flame
+ fireSites.push({pit,a:A+4,b:B-5})
  for(let i=0;i<10;i++){
   const a=i*PI/5
-  put(rock,0x786a5d,4+.73*cos(a),.1,-5+.73*sin(a),.27,.2,.26,home)
+  put(rock,0x786a5d,4+.73*cos(a),.1,-5+.73*sin(a),.27,.2,.26,pit)
  }
- for(let i=0;i<3;i++)block(wood,4,.16+i*.1,-5,.97,.15,.15).rotation.y=i*2
- block(wood,5.8,.37,-5,.51,.41,2.1)
- for(const b of [-5.7,-4.3])block(wood,5.8,.18,b,.44,.36,.2)
+ for(let i=0;i<5;i++){
+  const log=put(new T.CylinderGeometry(.082,.106,1.06,9),0x553122,4+.12*cos(i*2),.15+i*.06,-5+.13*sin(i*2),1,1,1,pit)
+  log.material.map=maps.plank;log.material.bumpMap=maps.earth;log.material.bumpScale=.027
+  log.rotation.set(0,i*2,PI/2+.11*sin(i),'YXZ')
+  for(const end of [-1,1])put(trunk,0xb58962,0,.53*end,0,.075,.009,.075,log)
+ }
+ for(const [h,b,w,d] of [[.37,-5,.51,2.1],[.18,-5.7,.44,.2],[.18,-4.3,.44,.2]]){
+  const beam=block(wood,5.8,h,b,w,h===.37?.41:.36,d);pit.add(beam)
+ }
 }
 function fieldPool(g,mat,cap){
  const obj=new T.InstancedMesh(g,mat,cap)
