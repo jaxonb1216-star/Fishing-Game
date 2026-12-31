@@ -188,12 +188,23 @@ async function checkGameUpdate(button,status){
  }finally{button.disabled=false}
 }
 
-async function matchesReward(code,player,amount){
- const name=player.toLowerCase().replace(/\s/g,'')
- const payload=[code.replace(/[\s-]/g,'').toUpperCase(),name,amount].join('|')
- const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload))
- const hash=Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')
- return hash==='8009dc75f6f7a649a2e948876744abfff03ea8d5598e62c7ad60280361dc03a7'
+async function rewardDigest(value){
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))
+ return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')
+}
+function rewardSlot(){
+ const profiles=JSON.parse(localStorage.getItem('fh27-profiles')||'[]')
+ return profiles.find(profile=>profile.id===saveId)?.name||'Original'
+}
+async function rewardError(code,player,slot){
+ const phrase=code.normalize('NFKC').toUpperCase().replace(/[^A-Z0-9]/g,'')
+ if(await rewardDigest(phrase)!=='b72fe2aded52cba4048779aacb8810545d27dd6a7741eecf983aec823a08b755')
+  return 'Code not recognised. Check the spelling and digits.'
+ for(const label of [player,slot]){
+  const name=label.normalize('NFKC').toLowerCase().replace(/[\s\u200b-\u200f]/g,'')
+  if(await rewardDigest(name)==='a79473bccc5f8bd087898349787eb1d2bf9a8cd6934b46394c75694ce5fd64ff')return ''
+ }
+ return 'Code recognised, but this player and save slot do not match. Check Menu → Save slots.'
 }
 function redeemMenu(){
  lifePanel('Redeem code','camp')
@@ -203,7 +214,7 @@ function redeemMenu(){
  form.innerHTML='<strong></strong><label for="rewardCode">Enter your one-time game code</label><input id="rewardCode" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="32" required autocapitalize="characters" placeholder="ENTER CODE"><button type="submit">Redeem</button><output role="status"></output>'
  shop.append(form)
  const input=form.querySelector('input'),submit=form.querySelector('button'),status=form.querySelector('output')
- const describe=()=>form.querySelector('strong').textContent=trips.player+' · '+(career?'Career':'Free Roam')+' · '+currency(balance())
+ const describe=()=>form.querySelector('strong').textContent=trips.player+' · Save '+rewardSlot()+' · '+(career?'Career':'Free Roam')+' · '+currency(balance())
  describe()
  const key=slotKey('fh27-reward-1')
  function used(){return trips.reward1||localStorage.getItem(key)}
@@ -216,13 +227,14 @@ function redeemMenu(){
   event.preventDefault()
   if(submit.disabled)return
   submit.disabled=true
-  const player=trips.player,before=balance()
+  const player=trips.player,slot=rewardSlot(),before=balance()
   try{
-   const valid=await matchesReward(input.value,player,before)
+   const problem=await rewardError(input.value,player,slot)
    if(!shop.open||!form.isConnected)return
    if(used())return finish('This save has already redeemed the code.')
-   if(!valid||player!==trips.player||balance()!==before){
-    status.textContent='Code, player name or balance does not match. Check the active save and try again.'
+   if(problem){status.textContent=problem;return}
+   if(player!==trips.player||slot!==rewardSlot()||balance()!==before){
+    status.textContent='Save changed. Reopen the menu and try again.'
     return
    }
    if(restoring||inCoast&&!localStorage.getItem(slotKey('fh27-trip')))throw Error('Save unavailable')
