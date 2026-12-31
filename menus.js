@@ -193,14 +193,14 @@ async function matchesReward(code,player,amount){
  const payload=[code.replace(/[\s-]/g,'').toUpperCase(),name,amount].join('|')
  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload))
  const hash=Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')
- return hash==='e3a5b9c6ce0c83043836ba6683ce5d5522a39037b689052c9e7473e0e02083f4'
+ return hash==='8009dc75f6f7a649a2e948876744abfff03ea8d5598e62c7ad60280361dc03a7'
 }
 function redeemMenu(){
  lifePanel('Redeem code','camp')
  shop.querySelector('button').onclick=()=>{shop.classList.remove('life');shop.close();mainMenu()}
  const form=document.createElement('form')
  form.id='rewardForm'
- form.innerHTML='<strong></strong><label for="rewardCode">Enter your one-time game code</label><input id="rewardCode" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="32" required placeholder="XXXX-XXXX-XXXX-XXXX"><button type="submit">Redeem</button><output role="status"></output>'
+ form.innerHTML='<strong></strong><label for="rewardCode">Enter your one-time game code</label><input id="rewardCode" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="32" required autocapitalize="characters" placeholder="ENTER CODE"><button type="submit">Redeem</button><output role="status"></output>'
  shop.append(form)
  const input=form.querySelector('input'),submit=form.querySelector('button'),status=form.querySelector('output')
  const describe=()=>form.querySelector('strong').textContent=trips.player+' · '+(career?'Career':'Free Roam')+' · '+currency(balance())
