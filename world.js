@@ -472,39 +472,6 @@ function groveMeshes(tree,distant=false){
  sprays.customDepthMaterial=new T.MeshDepthMaterial({map:maps.spray,alphaTest:.32,depthPacking:T.RGBADepthPacking,side:T.DoubleSide})
  return [bark,sprays]
 }
-// Index only solid outcrops and shore boulders. Gravel remains walkable.
-const rockCells=new Map()
-function indexRocks(...pools){
- rockCells.clear()
- function addRock(e){
-  const a=e[12],b=e[14],rx=Math.hypot(e[0],e[1],e[2]),rz=Math.hypot(e[8],e[9],e[10])
-  if(rx<.25||Math.abs(e[13]-ground(a,b))>1)return
-  const h=e[13]-ground(a,b)+Math.abs(e[5])*.86
-  if(h<=.09)return
-  const radius=max(rx,rz)+1.4
-  const shape={a,b,rx,rz,h,c:e[0]/rx,s:e[2]/rx}
-  for(let i=Math.floor((a-radius)/6);i<=Math.floor((a+radius)/6);i++)
-   for(let j=Math.floor((b-radius)/6);j<=Math.floor((b+radius)/6);j++){
-    const key=i*512+j
-    if(!rockCells.has(key))rockCells.set(key,[])
-    rockCells.get(key).push(shape)
-   }
- }
- for(const pool of pools)for(let i=0;i<pool.count;i++)addRock(pool.instanceMatrix.array.subarray(i*16,i*16+16))
- for(const [matrix] of groups.get(rock)||[])addRock(matrix.elements)
-}
-function rockRise(x,z,walking=false){
- const cells=rockCells.get(Math.floor(x/6)*512+Math.floor(z/6))
- if(!cells)return 0
- const margin=walking?.14:.95
- let top=0
- for(const {a,b,rx,rz,h,c,s} of cells){
-  const u=x-a,v=z-b
-  const d=((u*c+v*s)/(rx+margin))**2+((v*c-u*s)/(rz+margin))**2
-  if(d<1)top=max(top,h*(1-d))
- }
- return top
-}
 function createFields(){
  const sod=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})
  sod.onBeforeCompile=s=>{
@@ -615,7 +582,6 @@ function createFields(){
    }
    })
   }
-  indexRocks(ledges,pebbles)
   for(const m of all){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
   shadowDirty=true
  }

@@ -372,4 +372,4 @@ Keep the gameplay milestones above intact while improving the look of the game. 
 
 - [x] Keep 3D trunks, branches and fixed leaf clusters at every distance, with simpler geometry farther away. Replace flat grass strips with wind-blown blade geometry and add finer terrain textures.
 - [x] Widen the default vertical field of view to 66 degrees. Use E for nearby actions, Space for jumping and C for casting.
-- [x] Add solid outcrops, vehicle jumps, the Outback MX 250, wheelies, whips and tabletops.
+- [x] Keep rocks and bushes passable on foot and in vehicles. Keep manual hops, wheelies, whips and tabletops on the Outback MX 250.

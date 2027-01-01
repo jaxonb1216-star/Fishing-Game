@@ -262,7 +262,7 @@ function vehicleClear(v,a,b,heading){
  const boat=v.kind==='boat',r=boat&&v===fleet[0]?.54:.97
  for(const side of [-r,0,r])for(const d of [-1.72,0,1.72]){
   const A=a+cos(heading)*side+sin(heading)*d,B=b+sin(heading)*side-cos(heading)*d
-  if(boat?(radiusAt(A,B)>.985||deckAt(A,B)):(!walkable(A,B,ride?.v===v)||deckAt(A,B)||inTent(A,B)))return false
+  if(boat?(radiusAt(A,B)>.985||deckAt(A,B)):(!walkable(A,B)||deckAt(A,B)||inTent(A,B)))return false
  }
  // Wildlife steers clear of moving vehicles. Keep spawn points clear too.
  return ride?.v===v||!fieldAnimals.some(o=>o.visible&&o.position.y<(boat?0:ground(a,b))+3.4&&Math.hypot(o.position.x-a,o.position.z-b)<2.65)
@@ -321,7 +321,7 @@ function leaveRide(){
  }
  const dock=dockNearby()
  if(dock)safe=dock.slice(1,3)
- model.rotation.set(0,-ride.heading,0);if(v.kind!=='boat')model.position.y=rideFloor(x,z)
+ model.rotation.set(0,-ride.heading,0);if(v.kind!=='boat')model.position.y=ground(x,z)
  parkVehicle(ride,false)
  ride=null;x=safe[0];z=safe[1];feet=ground(x,z);vertical=0
  if(third!==oldView)toggleView()
@@ -338,24 +338,13 @@ function bikeAction(){
   ride.trickLength=min(.72,.16+ride.lift*.12)
  }
 }
-function rideFloor(a,b){return ground(a,b)+rockRise(a,b)}
-function suspension(r,dt,oldRise){
- const rise=rockRise(x,z),floor=ground(x,z)+rise,speed=Math.abs(r.velocity)
- if(!r.airborne&&rise>oldRise&&dt>0){
-  r.rampSpeed=min(6.4,speed*.52,max((r.rampSpeed||0)*Math.exp(-dt*1.45),(rise-oldRise)/dt))
- }
- if(!r.airborne&&oldRise>.1&&rise<oldRise&&r.rampSpeed>1.25&&speed>4){
-  r.airborne=true;r.lift=r.rampSpeed;r.rampSpeed=0
- }
- if(r.airborne){
-  r.lift-=11.4*dt
-  feet+=r.lift*dt
-  if(feet<=floor&&r.lift<=0){
-   feet=floor;r.airborne=false;r.lift=0;r.trick=0;r.rampSpeed=0
-  }else feet=max(feet,floor)
- }else{
-  feet=floor
-  if(rise<.01||speed<3)r.rampSpeed=0
+function suspension(r,dt){
+ const floor=ground(x,z)
+ if(!r.airborne){feet=floor;return}
+ r.lift-=11.4*dt
+ feet=max(floor,feet+r.lift*dt)
+ if(feet<=floor&&r.lift<=0){
+  r.airborne=false;r.lift=0;r.trick=0
  }
 }
 function drive(dt,f,s){
@@ -379,7 +368,6 @@ function drive(dt,f,s){
    wheel.rotation.y=wheel.position.z<0?-steeringAngle:0
   }
  }else r.velocity+=(v.speed*traction*clamp(f,-.56,1)-r.velocity)*(1-Math.exp(-dt*(f*r.velocity<0?6:f?(wet?1.35:2.45):wet?.96:2.9)))
- const oldRise=wet?0:rockRise(x,z)
  const steps=Math.ceil(Math.abs(r.velocity*dt)/.19)
  for(let k=0;k<steps;k++){
   const d=r.velocity*dt/steps
@@ -397,11 +385,11 @@ function drive(dt,f,s){
   r.effort+=(power-r.effort)*(1-Math.exp(-dt*7))
   if(power)r.stroke+=dt*(f<0?-1:1)*(3.3+1.5*power)
  }
- if(!wet)suspension(r,dt,oldRise)
+ if(!wet)suspension(r,dt)
  positionRide()
  if(ute){
   const u=sin(r.heading),v=cos(r.heading),body=r.model
-  const grade=r.airborne?r.lift*.11:rideFloor(x+u*1.36,z-v*1.36)-rideFloor(x-u*1.36,z+v*1.36)
+  const grade=r.airborne?r.lift*.11:ground(x+u*1.36,z-v*1.36)-ground(x-u*1.36,z+v*1.36)
   const bank=ground(x+v*.9,z+u*.9)-ground(x-v*.9,z-u*.9)
   const acceleration=clamp((r.velocity-previous)/max(.001,dt),-11,6)
   const blend=1-Math.exp(-dt*9)
@@ -413,7 +401,7 @@ function drive(dt,f,s){
  if(!wet){
   const dx=sin(r.heading)*.65,dz=-cos(r.heading)*.65
   r.model.rotation.order='YXZ'
-  const pitch=r.airborne?clamp(r.lift*.051,-.41,.41):Math.atan2(rideFloor(x+dx,z+dz)-rideFloor(x-dx,z-dz),1.3)
+  const pitch=r.airborne?clamp(r.lift*.051,-.41,.41):Math.atan2(ground(x+dx,z+dz)-ground(x-dx,z-dz),1.3)
   const mono=v.motor&&!r.airborne&&(keys.ShiftLeft||keys.ShiftRight||r.mono)&&r.velocity>2
   r.wheelie=(r.wheelie||0)+((mono?.79:0)-(r.wheelie||0))*(1-Math.exp(-7*dt))
   r.model.rotation.x=pitch+r.wheelie

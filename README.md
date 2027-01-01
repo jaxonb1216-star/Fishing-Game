@@ -151,4 +151,4 @@ Nell drives from South Camp to Gumtree Tackle around dawn and returns in the eve
 
 Press E for the nearby action, to enter a parked vehicle or to park. On foot Space jumps and C casts. After casting Space still works for striking, reeling and scooping.
 
-Buy the Outback MX 250 from the ute shop for $2,750. Hold Shift while moving to lift the front wheel. Press Space to hop and again on the way up for a whip. Hold Shift during the trick for a tabletop. Steer to choose the side. Touch players can toggle Mono and tap Hop, then Trick. Larger rocks block walking and act as ramps for bikes and utes at speed.
+Buy the Outback MX 250 from the ute shop for $2,750. Hold Shift while moving to lift the front wheel. Press Space to hop and again on the way up for a whip. Hold Shift during the trick for a tabletop. Steer to choose the side. Touch players can toggle Mono and tap Hop, then Trick. Walk or drive through bushes and rocks. Use Hop to jump on the dirt bike.
