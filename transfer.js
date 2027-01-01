@@ -21,7 +21,7 @@ function validateTransfer(data){
  if(data.mode!==activeSlot)throw Error('Switch to '+(data.mode==='career'?'Career':'Free Roam')+' before importing this file.')
  const [trip,gear,entries]=data.records
  check(trip?.version===2&&[trip.x,trip.z,trip.t,trip.pitch,trip.yaw,trip.volume].every(Number.isFinite))
- check(Math.max(Math.abs(trip.x),Math.abs(trip.z))<=500&&trip.t>=0&&trip.t<1e10&&Math.abs(trip.pitch)<=2&&Math.abs(trip.yaw)<1e9)
+ check(Math.max(Math.abs(trip.x),Math.abs(trip.z))<=reserveEdge&&trip.t>=0&&trip.t<1e10&&Math.abs(trip.pitch)<=2&&Math.abs(trip.yaw)<1e9)
  check(trip.volume>=0&&trip.volume<=1&&Number(trip.drag)>=1&&Number(trip.drag)<=10)
  check([trip.third,trip.stowed,trip.guideOn].every(v=>typeof v==='boolean'))
  check(Array.isArray(trip.visited)&&trip.visited.every(s=>destinations.some(d=>d[0]===s)))
@@ -32,6 +32,7 @@ function validateTransfer(data){
   check(Number.isInteger(n)&&list[n]&&(list[n].price===0||gear.owned.includes(list[n].name)))
  }
  const extra=expeditionData(trip.trips)
+ check(extra.land==null||Array.isArray(extra.land)&&extra.land.length===new Set(extra.land).size&&extra.land.every(id=>properties.some(p=>p.id===id)))
  check(extra.offshoreDepth==null||Number.isFinite(extra.offshoreDepth)&&extra.offshoreDepth>=0&&extra.offshoreDepth<=oceanLimits.depth)
  check(Number.isInteger(extra.pitchSite)&&!!campPads[extra.pitchSite]&&Number.isFinite(extra.depth)&&extra.depth>=0&&extra.depth<=10)
  check([extra.meals,extra.cargo].every(n=>Number.isSafeInteger(n)&&n>=0&&n<1000000)&&Number.isFinite(extra.fedUntil))

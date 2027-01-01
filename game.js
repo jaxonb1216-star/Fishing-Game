@@ -1358,7 +1358,9 @@ viewBtn.onclick=toggleView
 function movementHint(){
  if(inCoast&&z>12&&!ride)return 'South to the surf · Walk inland to return'
  if(inCoast)return stowed?(ride?'Steer with A / D or the stick · Equip rod to anchor':'Equip rod to fish'):canFish()?'Aim at ripples · Hold to cast':ride?'Aim out to sea':'Move closer and face the surf'
- if(z>452&&Math.abs(x)<110)return ride?'Park and walk down to the surf':'Walk south to Breakwater Beach'
+ const parcel=propertyAt(x,z)
+ if(parcel&&!fieldMode)return ownsLand(parcel)?'Your hunting land / Equip rifle in backpack':'Private hunting land / '+currency(parcel.price)+' in Career & home'
+ if(z>452&&z<478&&Math.abs(x)<110)return ride?'Park and walk down to the surf':'Walk south to Breakwater Beach'
  if(inTent(x,z))return 'Inside tent · Trip to rest until dawn'
  if(padNear(x,z)>=0)return campPads[padNear(x,z)][0]+' · Trip for camping'
  if(radiusAt(x,z)>1.45)return 'Jetty '+Math.round(Math.hypot(x,z))+' m · Camp '+Math.round(Math.hypot(x,z-campZ))+' m · Map for trails'
@@ -1371,6 +1373,8 @@ function movementHint(){
  return touch?'Drag to look · Hold Cast to fish':'WASD walk · Shift run · V camera · Right-drag to aim'
 }
 function spotName(){
+ const parcel=propertyAt(x,z)
+ if(parcel)return parcel.name+(ownsLand(parcel)?' / Owned':' / Private')
  const stop=extraStops.find(([,a,b])=>Math.hypot(x-a,z-b)<11)
  if(stop&&stop[4]!=='secret')return stop[0]
  if(pierAt(x,z))return lakeFor(x,z).name+' jetty'
@@ -2101,7 +2105,7 @@ function showMap(){
  for(const k in keys)if(k!=='Space'||state!=='charge')keys[k]=false
  const mx=v=>Math.round(170+(v>90?v-120:v)*7.4),mz=v=>Math.round(219+(v<-100?v+141:v+16)*7.4)
  shop.classList.remove('trip');shop.classList.add('atlas')
- shop.innerHTML='<button id="closeMap" style="float:right">Back</button><small>Gippsland · Lake guide</small><h2>Gippsland waters</h2><button id="mapScale">Reserve map</button><div id="chart"></div><p class="mapNote">The gold arrow shows your position. Walk east to Fernwater, then north to Silver Reach. Follow the south trail to camp.</p><div id="speciesList"></div><p class="mapNote" id="fieldInfo"></p>'
+ shop.innerHTML='<button id="closeMap" style="float:right">Back</button><small>Gippsland · Lake guide</small><h2>Gippsland waters</h2><button id="mapScale">Reserve map</button> <button id="openLand">Hunting land</button> <button id="centralView">Central roads</button><div id="chart"></div><p class="mapNote">The gold arrow shows your position. Walk east to Fernwater, then north to Silver Reach. Follow the south trail to camp.</p><div id="speciesList"></div><p class="mapNote" id="fieldInfo"></p>'
  shop.querySelector('#closeMap').onclick=()=>shop.close()
  const chart=shop.querySelector('#chart'),list=shop.querySelector('#speciesList')
  function guideToStop(e){
@@ -2162,7 +2166,12 @@ function showMap(){
   chart.innerHTML=map+'<text x="310" y="120" text-anchor="middle">Reed Creek</text></svg>'
   shop.querySelector('.mapNote').textContent='Mint dots show feeding grounds. The creek joins the two lakes. Follow the western fork on the camp trail.'
  }
- let wide=true
+ let wide=true,central=false
+ const centerBtn=shop.querySelector('#centralView')
+ centerBtn.onclick=()=>{central=!central;drawScale()}
+ const landBtn=shop.querySelector('#openLand')
+ landBtn.disabled=state!=='ready'||inCoast
+ landBtn.onclick=landMarket
  function drawScale(){
   toggle.textContent=wide?'East lakes':'Reserve map'
   shop.querySelector('h2').textContent=wide?'Gippsland Reserve':'Gippsland waters'
@@ -2170,7 +2179,9 @@ function showMap(){
   shop.querySelector('.mapNote').textContent=wide?'Gold arrow = you · Triangles = camps · ? = secret spot. Tap a marker to guide you there.':'Lake detail · Distances compressed. Walk 158 m east to Fernwater, then 156 m north to Silver Reach.'
   list.style.display=wide?'none':''
   shop.querySelector('#fieldInfo').hidden=wide
-  if(wide)chart.innerHTML=reserveMap()
+  centerBtn.hidden=!wide
+  centerBtn.textContent=central?'Full reserve':'Central roads'
+  if(wide)chart.innerHTML=reserveMap(central)
   else selectSpecies(x< -34||x>230?2:localSchool().index)
  }
  toggle.onclick=()=>{wide=!wide;drawScale()}
@@ -2373,7 +2384,7 @@ function updateTrip(){
  else if((windingIn||reel)&&t>nextClick){fx('click');nextClick=t+.14}
  const job=trips.job
  const tip=job&&!job.done&&state==='ready'?jobs[job.id][0]+' · '+job.progress.length+'/'+jobs[job.id][2]+' · '+currency(jobs[job.id][3]):state==='fight'?'Line '+Math.round(condition)+'% · '+Math.floor(t-fightAt)+'s':
- guideOn?({ready:z>452&&Math.abs(x)<110?'Beach access · Walk south':atCamp()?'Trip · Rest until dawn':clerkHere()?'Talk to '+clerkHere().name:atStore()?'Tackle · Browse the counter':radiusAt(x,z)>1.45?'Follow the trail · Open Map for directions':stowed?'Equip your rod to fish':!catches.length?'Aim at ripples · Hold to cast, release to throw':'',
+ guideOn?({ready:z>452&&z<478&&Math.abs(x)<110?'Beach access · Walk south':atCamp()?'Trip · Rest until dawn':clerkHere()?'Talk to '+clerkHere().name:atStore()?'Tackle · Browse the counter':radiusAt(x,z)>1.45?'Follow the trail · Open Map for directions':stowed?'Equip your rod to fish':!catches.length?'Aim at ripples · Hold to cast, release to throw':'',
  wait:windingIn?'Tap to pause · Watch for a strike':'Tap to retrieve slowly and attract fish',bite:'Strike now!',net:'Tap to net your fish'})[state]:''
  tripStatus.hidden=diving||!!ride||!!fieldMode||!tip
  if(tip&&tripStatus.textContent!==tip)tripStatus.textContent=tip

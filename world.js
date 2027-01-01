@@ -1,5 +1,19 @@
 // Seeded Gippsland reserve. One world unit is one metre.
-const campZ=184
+const campZ=184,reserveEdge=1000
+const properties=[
+ {id:'gum',name:'Red Gum',a:-720,b:-700,price:2400},
+ {id:'spur',name:'Eagle Spur',a:720,b:-700,price:3800},
+ {id:'fern',name:'Fern Ridge',a:-720,b:700,price:5200},
+ {id:'glen',name:'Stag Glen',a:720,b:700,price:7600}
+]
+function propertyAt(a,b){
+ return properties.find(p=>Math.abs(a-p.a)<=150&&Math.abs(b-p.b)<=150)
+}
+function ownsLand(p){return trips.land?.includes(p.id)===true}
+function privateGround(a,b){
+ const p=propertyAt(a,b)
+ return p&&!ownsLand(p)?p:null
+}
 const tracks=[
  [[0,8.5],[0,19],[-8,40],[-6,57],[9,82],[13,104],[0,133],[-6,152],[0,170],[0,178]],
  [[-6,57],[-80,90],[-157,72],[-238,120],[-307,204],[-264,291],[-138,335],[0,309],[-12,218],[-10,183],[0,170]],
@@ -19,7 +33,15 @@ const tracks=[
  [[0,309],[-12,339],[4,378],[-6,412],[0,445],[0,465]],
  [[-264,291],[-220,359],[-143,395],[-71,421],[-6,412]],
  [[210,409],[150,433],[75,422],[0,445]],
- [[-287,-100],[-402,-184],[-418,-302],[-323,-399],[-95,-230]]
+ [[-287,-100],[-402,-184],[-418,-302],[-323,-399],[-95,-230]],
+ [[-323,-399],[-516,-470],[-615,-632],[-720,-700],[-860,-610],[-910,-352],[-861,24],[-915,350],[-720,700]],
+ [[-323,-399],[30,-450],[298,-566],[536,-518],[720,-700],[897,-434],[862,-164],[916,226],[815,478],[720,700]],
+ [[-720,-700],[-431,-857],[-158,-800],[30,-840],[320,-896],[720,-700]],
+ [[-720,700],[-446,838],[-192,766],[160,827],[412,769],[720,700]],
+ [[-416,23],[-562,94],[-724,29],[-861,24]],
+ [[-307,204],[-488,347],[-593,568],[-720,700]],
+ [[372,82],[514,164],[725,112],[916,226]],
+ [[210,409],[403,569],[584,555],[720,700]]
 ]
 const paths=tracks.flatMap(route=>route.slice(1).map(([b,d],i)=>{
  const [a,c]=route[i],u=b-a,v=d-c
@@ -32,9 +54,9 @@ function nearTrack(px,pz,width=2){
  })
 }
 function hills(a,b){
- if(b>438&&Math.abs(a)<145){
-  const m=T.MathUtils.smoothstep(b,438,474)*(1-T.MathUtils.smoothstep(Math.abs(a),108,145))
-  return hills(a,438)*(1-m)+sandHeight(-a,488-b)*m
+ if(b>438&&b<695&&Math.abs(a)<145){
+  const m=T.MathUtils.smoothstep(b,438,474)*(1-T.MathUtils.smoothstep(b,625,695))*(1-T.MathUtils.smoothstep(Math.abs(a),108,145))
+  return hills(a,438)*(1-m)+sandHeight(-a,488-Math.min(b,520))*m
  }
  const s=Math.min(1,Math.max(0,(Math.hypot(a,b+16)-41)/85))
  const h=9+4*Math.sin(a*.031+b*.013)+3*Math.cos(b*.038)+1.3*Math.sin(a*.075)*Math.sin(b*.069)
@@ -49,17 +71,31 @@ function fieldSeed(i,j){
  return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 }
 const forestGrid=new Map(),rails=[]
+function forestCell(i,j){
+ const key=i*256+j
+ if(forestGrid.has(key))return forestGrid.get(key)
+  const rand=fieldSeed(i,j),group=[]
+  for(let k=0;k<17;k++){
+   const a=(i+rand())*20,b=(j+rand())*20
+   if(extraStops.some(([,u,v])=>(u-a)**2+(v-b)**2<115)||padNear(a,b,8)>0||b>459&&b<640&&Math.abs(a)<142||rand()>.043+.84*clamp((bushDensity(a,b)+.25)*.61,0,1)||radiusAt(a,b)<(a< -34?1.16:1.72)||trail(a,b)||nearTrack(a,b,3.65)||Math.hypot(a,b-campZ)<13)continue
+   const h=4+rand()*10
+   group.push({x:a,z:b,y:ground(a,b),rad:.27+h*.017,h,spin:rand()*6})
+  }
+ const trees=group.filter(p=>Math.abs(p.x+9)>3.6||Math.abs(p.z-25)>4.6)
+ forestGrid.set(key,trees)
+ return trees
+}
 function forestCollision(a,b){
  const i=Math.floor(a/20),j=Math.floor(b/20)
  for(let m=i-1;m<=i+1;m++)for(let n=j-1;n<=j+1;n++){
-  const group=forestGrid.get(m*100+n)
+  const group=forestCell(m,n)
   if(group&&group.some(p=>(a-p.x)**2+(b-p.z)**2<p.rad**2))return true
  }
  return false
 }
 function inTent(a,b){return campPads.some(([,A,B],i)=>(!i||trips.pitchSite===i)&&Math.abs(a-A)<2.3&&Math.abs(b-B)<2.6)}
 function blockedField(a,b){
- if(Math.abs(a)<143&&b>477||Math.max(Math.abs(a),Math.abs(b))>500)return true
+ if(Math.abs(a)<143&&b>477&&b<640||Math.max(Math.abs(a),Math.abs(b))>reserveEdge)return true
  for(const [i,[,A,B]] of campPads.entries()){
  if(i!==0&&i!==trips.pitchSite)continue
  const dx=Math.abs(a-A),dz=b-B
@@ -70,7 +106,7 @@ function blockedField(a,b){
 }
 function makeCountryside(){
  const earth=new T.MeshStandardMaterial({vertexColors:true,map:maps.grass,color:new T.Color(1.92,1.98,1.91),roughness:.94,bumpMap:maps.soil,bumpScale:.018})
- for(let bx=-720;bx<720;bx+=120)for(let bz=-720;bz<720;bz+=120){
+ for(let bx=-1080;bx<1080;bx+=120)for(let bz=-1080;bz<1080;bz+=120){
   const step=bx===240&&bz===0?180:bx===120&&(bz===-120||bz===-240||bz===0)?180:bx<0&&bx>=-480&&bz===-120?120:60
   const geo=new T.PlaneGeometry(120,120,step,step)
   geo.rotateX(-PI/2);geo.translate(bx+60,0,bz+60)
@@ -83,7 +119,7 @@ function makeCountryside(){
    c.lerp(new T.Color(0x9b8261),clamp((slope-.22)*1.8,0,.76))
    c.multiplyScalar(.91+.06*sin(.41*a+.15*b)+.05*cos(.28*a-.31*b))
    if((a< -34||a>90)&&radiusAt(a,b)<1.09)c.setHex(radiusAt(a,b)<1?0x907653:0xb59e6b)
-   if(b>448&&Math.abs(a)<132)c.lerp(new T.Color(0xffd996),T.MathUtils.smoothstep(b,448,468))
+   if(b>448&&b<640&&Math.abs(a)<132)c.lerp(new T.Color(0xffd996),T.MathUtils.smoothstep(b,448,468))
    shade.push(c.r,c.g,c.b)
   }
   const idx=[]
@@ -100,23 +136,14 @@ function makeCountryside(){
  const field=trackField()
  finishGround(earth,field);finishGround(bankMat,field)
  // Independent seeds keep neighbouring cells stable when changing graphics quality.
- for(let i=-32;i<32;i++)for(let j=-32;j<32;j++){
-  const rand=fieldSeed(i,j),group=[]
-  for(let k=0;k<17;k++){
-   const a=(i+rand())*20,b=(j+rand())*20
-   if(extraStops.some(([,u,v])=>(u-a)**2+(v-b)**2<115)||padNear(a,b,8)>0||b>459&&Math.abs(a)<142||rand()>.043+.84*clamp((bushDensity(a,b)+.25)*.61,0,1)||radiusAt(a,b)<(a< -34?1.16:1.72)||trail(a,b)||nearTrack(a,b,3.65)||Math.hypot(a,b-campZ)<13)continue
-   const h=4+rand()*10
-   group.push({x:a,z:b,y:ground(a,b),rad:.27+h*.017,h,spin:rand()*6})
-  }
-  forestGrid.set(i*100+j,group.filter(p=>Math.abs(p.x+9)>3.6||Math.abs(p.z-25)>4.6))
- }
+ for(let i=-32;i<32;i++)for(let j=-32;j<32;j++)forestCell(i,j)
  // Broken stands of gums conceal the water, with gaps between the trunks.
  const groveSeed=fieldSeed(74,22)
  for(let k=0;k<68;k++){
   const angle=k*PI/34,r=1.52+groveSeed()*.65
   const a=backwater.cx+backwater.rx*r*cos(angle),b=backwater.cz+backwater.rz*r*sin(angle)
   if(nearTrack(a,b,3)||forestCollision(a,b)||Math.abs(sin(3*angle))<.16)continue
-  forestGrid.get(Math.floor(a/20)*100+Math.floor(b/20)).push({x:a,z:b,y:ground(a,b),rad:.44,h:6+groveSeed()*7,spin:groveSeed()*6})
+  forestGrid.get(Math.floor(a/20)*256+Math.floor(b/20)).push({x:a,z:b,y:ground(a,b),rad:.44,h:6+groveSeed()*7,spin:groveSeed()*6})
  }
  westernBed()
  buildPaddocks()
@@ -365,7 +392,7 @@ function createFields(){
   for(const m of all)m.count=0
   const X=cx*8,Z=cz*8
   for(let i=Math.floor(X/20)-7;i<=Math.floor(X/20)+7;i++)for(let j=Math.floor(Z/20)-7;j<=Math.floor(Z/20)+7;j++){
-   for(const p of forestGrid.get(i*100+j)||[]){
+   for(const p of forestCell(i,j)){
     const {x:a,y,z:b,h,spin}=p,dist=(a-X)**2+(b-Z)**2
     if(dist>135**2)continue
     scatter(trunks,a,y+h*.32-.2,b,h*.032,h*.73,h*.032,spin,0xaf9880,.009*sin(spin*2))
@@ -385,7 +412,7 @@ function createFields(){
    const rand=fieldSeed(i+900,j)
    for(let k=0;k<110*density;k++){
     const a=i*8+rand()*8,b=j*8+rand()*8,r=radiusAt(a,b)
-    if((Math.abs(a-9.7)<5.4&&Math.abs(b-185)<3.8)||deckAt(a,b)||padNear(a,b,5)>0||b>461&&Math.abs(a)<142||Math.abs(a+9)<3.2&&Math.abs(b-26)<2.8)continue
+    if((Math.abs(a-9.7)<5.4&&Math.abs(b-185)<3.8)||deckAt(a,b)||padNear(a,b,5)>0||b>461&&b<640&&Math.abs(a)<142||Math.abs(a+9)<3.2&&Math.abs(b-26)<2.8)continue
     if(r<(a< -34?1.065:1.24)||trail(a,b)||nearTrack(a,b,2.42)||Math.hypot(a,b-campZ)<4||atCounter(a,b))continue
     const y=ground(a,b),h=.19+rand()*.36,w=.23+rand()*.39,spin=rand()*6
     if(k<6&&r>1.35&&bushDensity(a,b)>.15&&!nearTrack(a,b,3.25)){
@@ -477,20 +504,27 @@ function createWildlife(){
   })
  }
 }
-function reserveMap(){
- let svg='<svg viewBox="-520 -520 1040 1040" aria-label="Reserve roads and numbered destinations, north up"><rect x="-500" y="-500" width="1000" height="1000" rx="18" fill="#b9bf8b"/>'
- for(let a=-475;a<500;a+=50)for(let b=-475;b<500;b+=50)if(bushDensity(a,b)>.25)svg+='<circle cx="'+a+'" cy="'+b+'" r="36" fill="#53704f" opacity=".47"/>'
- svg+='<rect x="-120" y="477" width="240" height="23" fill="#238995"/>'
+function reserveMap(central=false){
+ let svg='<svg viewBox="'+(central?'-520 -520 1040 1040':'-1040 -1040 2080 2080')+'" aria-label="Reserve roads and numbered destinations, north up"><rect x="-1000" y="-1000" width="2000" height="2000" rx="18" fill="#b9bf8b"/>'
+ for(let a=-975;a<1000;a+=50)for(let b=-975;b<1000;b+=50)if(bushDensity(a,b)>.25)svg+='<circle cx="'+a+'" cy="'+b+'" r="36" fill="#53704f" opacity=".47"/>'
+ svg+='<rect x="-120" y="477" width="240" height="163" fill="#238995"/>'
+ for(const p of properties){
+  const owned=ownsLand(p)
+  svg+='<rect x="'+(p.a-150)+'" y="'+(p.b-150)+'" width="300" height="300" rx="14" fill="'+(owned?'#15554e':'#71452d')+'" stroke="#ffdc92" stroke-width="8"/>'
+ }
  for(const route of tracks)svg+='<polyline fill="none" stroke="#835c37" stroke-linecap="round" stroke-linejoin="round" stroke-width="6" points="'+route.map(p=>p.join(',')).join(' ')+'"/>'
  svg+='<path d="M-307 -48 Q-278 -59 -257 -48 T-206 -48" stroke="#135c76" stroke-width="14" fill="none"/>'
  for(const l of visited.has(backwater.name)?[...lakes,backwater]:lakes)svg+='<ellipse fill="#135c76" cx="'+l.cx+'" cy="'+l.cz+'" rx="'+l.rx+'" ry="'+l.rz+'"/>'
+ for(const p of properties){
+  svg+='<text text-anchor="middle" style="font:bold 43px system-ui;fill:white;stroke:#362f21;stroke-width:7;paint-order:stroke" x="'+p.a+'" y="'+(p.b-76)+'">'+p.name+'<tspan x="'+p.a+'" dy="47">'+(ownsLand(p)?'Owned':currency(p.price))+'</tspan></text>'
+ }
  const offsets=[[-25,-80],[64,72],[0,53],[76,-25],[61,-55],[-6,64],[-65,-84],[0,-82],[0,-41]]
  destinations.forEach(([name,a,b],i)=>{
   const [dx,dz]=offsets[i]||destinations[i].slice(5),A=a+dx,B=b+dz
   svg+='<path d="M'+a+' '+b+' L'+A+' '+B+'" stroke="#243734" stroke-width="4"/>'+stopMarker(i,A,B,30)
  })
  for(const [,a,b] of campPads)svg+='<path d="M'+a+' '+b+'l-14 25h28z" fill="#ffe08c" stroke="#613e26" stroke-width="4"/>'
- for(const [a,b,name] of [[-448,-335,'West lakes'],[94,-295,'Silver Reach'],[-112,305,'South Camp'],[362,-406,'N ↑'],[-455,452,'1 km × 1 km'],[45,467,'Breakwater Beach']]){
+ for(const [a,b,name] of [[-448,-335,'West lakes'],[94,-295,'Silver Reach'],[-112,305,'South Camp'],[889,-924,'N ↑'],[-940,957,'2 km × 2 km'],[45,467,'Breakwater Beach']]){
   svg+='<text style="font:bold 37px system-ui;fill:#192f2c;stroke:#f1edce;stroke-width:6" x="'+a+'" y="'+b+'">'+name+'</text>'
  }
  return svg+'<path transform="translate('+x+' '+z+') rotate('+yaw*180/PI+')" d="M0 -30L19 22L0 12L-19 22Z" stroke="#20302c" stroke-width="5" fill="#ffda45"/></svg>'
@@ -604,7 +638,7 @@ function travelMenu(){
 function discoverTravel(){
  if(state!=='ready')return
  let location=extraStops.find(([,a,b])=>Math.hypot(x-a,z-b)<10)?.[0]
- if(!location&&z>=455&&Math.abs(x)<110)location='Beach access'
+ if(!location&&z>=455&&z<478&&Math.abs(x)<110)location='Beach access'
  else if(!location&&atCamp())location='South Camp'
  else if(!location&&atStore())location='Tackle counter'
  else if(!location&&(radiusAt(x,z)<1.25||deckAt(x,z)))location=lakeFor(x,z).name
@@ -1015,9 +1049,9 @@ function trackField(){
  for(const {a,c,u,v,len} of paths){
   const steps=Math.ceil(Math.sqrt(len)/2)
   for(let i=0;i<=steps;i++){
-   const X=Math.round(size/2+2*(a+u*i/steps)),Z=Math.round(size/2+2*(c+v*i/steps))
+   const X=Math.round(size/2+(a+u*i/steps)),Z=Math.round(size/2+(c+v*i/steps))
    for(let j=Z-8;j<=Z+8;j++)for(let k=X-8;k<=X+8;k++){
-    const dx=(k-size/2)*.5-a,dz=(j-size/2)*.5-c
+    const dx=k-size/2-a,dz=j-size/2-c
     const f=clamp((dx*u+dz*v)/len,0,1),index=j*size+k
     data[index]=min(data[index],Math.round(64*Math.hypot(dx-f*u,dz-f*v)))
    }
@@ -1039,7 +1073,7 @@ function finishGround(mat,field){
    vec3 fine=texture2D(meadow,mat2(.38,-.23,.23,.38)*g).rgb;
    float patchiness=.5+.26*sin(g.x*.32+g.y*.45)+.22*cos(g.x*.78-g.y*.24);
    diffuseColor.rgb*=mix(vec3(1.),fine*1.84,.4+.46*patchiness);
-   float distanceToTrack=texture2D(routeField,(g+512.25)/1024.).r*3.984375;
+   float distanceToTrack=texture2D(routeField,(g+1024.5)/2048.).r*3.984375;
    float edge=distanceToTrack+.12*sin(.73*g.x+.35*g.y)+.28*(fine.g-.45);
    float rut=1.-smoothstep(.18,.62,abs(distanceToTrack-1.08));
    vec3 dust=texture2D(dirt,g*.232).rgb*vec3(1.54,1.2,.81);
@@ -1058,7 +1092,8 @@ const extraStops=[
  ['Old windpump',210,409,Math.PI/2,'mill',68,-36],
  ['Hidden pond',280,67,0,'secret',68,-36],
  ['Blackwood ledge',-393,-48,Math.PI/2,'secret',-49,52],
- ['Silver shallows',158,-180,Math.PI,'secret',-70,-75]
+ ['Silver shallows',158,-180,Math.PI,'secret',-70,-75],
+ ...properties.map(p=>[p.name,p.a,p.b,0,'property',0,55])
 ]
 function stopTitle(d){return d[4]==='secret'&&!visited.has(d[0])?'? Secret spot':d[0]}
 function stopMarker(i,a,b,r){
@@ -1068,6 +1103,19 @@ function stopMarker(i,a,b,r){
 }
 function buildLandmarks(){
  for(const [name,a,b,angle,type] of extraStops){
+  if(type==='property'){
+   trailMarker(a+5,b+1,PI,name.toUpperCase())
+   const boundary=[]
+   for(const sign of [-1,1])for(let j=-150;j<=150;j+=30){
+    for(const [u,v] of [[a+j,b+sign*150],[a+sign*150,b+j]]){
+     if(nearTrack(u,v,3))continue
+     const h=ground(u,v)
+     boundary.push([u,h+.64,v,.14,1.36,.14,0x795839],[u,h+1.23,v,.154,.16,.154,0xf7ad53])
+    }
+   }
+   fittings(scene,boundary)
+   continue
+  }
   const hidden=type==='secret'
   const u=hidden?a+3.4*cos(angle):a+7*sin(angle),v=hidden?b+3.4*sin(angle):b-7*cos(angle)
   const y=ground(u,v)

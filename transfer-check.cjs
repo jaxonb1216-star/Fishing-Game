@@ -30,6 +30,7 @@ const server=http.createServer((req,res)=>{
    trips.garage.push(fleet[0].name);trips.kit.push('Field glasses');trips.harvests=trips.bucks=1;trips.bestRack=12
    trips.photos.push({name:'Magpie',photoId:'sample'})
    visited.add('South Camp')
+   x=properties[0].a;z=properties[0].b;trips.prizes=5000;trips.land=[properties[0].id]
   })
   const download=source.waitForEvent('download')
   await source.click('#exportTrip')
@@ -47,6 +48,7 @@ const server=http.createServer((req,res)=>{
   await tablet.waitForSelector('#applyTrip',{state:'visible'})
   await Promise.all([tablet.waitForEvent('load'),tablet.tap('#applyTrip')])
   await tablet.waitForFunction(()=>document.querySelector('#clock').textContent)
+  assert.deepEqual(await tablet.evaluate(()=>[ownsLand(properties[0]),x,z]),[true,-720,-700])
   assert.deepEqual(await tablet.evaluate(()=>[trips.kit[0],trips.bestRack,trips.bucks]),['Field glasses',12,1])
   assert.deepEqual(await tablet.evaluate(()=>[catches[0].name,catches[0].water]),['Yellowfin bream','Breakwater Beach'])
   const result=await tablet.evaluate(async()=>[catches.length,kit.selected.Bait,trips.garage.length,visited.has('South Camp'),(await photoStore(false,catches[0].photoId)).length,(await photoStore(false,trips.photos[0].photoId)).length])

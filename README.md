@@ -76,7 +76,7 @@ Stand near water with no cast out. Select Swim and then Lakebed, or press U then
 
 ## Gippsland Reserve
 
-Explore a 1 km × 1 km reserve on foot. H stows your rod. Walk south from Gumtree Jetty along the dirt path. Take the western fork for Lake Wattle, Reed Creek and Blackwood Dam. Stay on the main track to reach South Camp about 180 m south of the jetty. Walk through the open north side of the tent. Inside, the camera switches to first person until you exit. Open Trip near the tent to rest until 07:00.
+Explore a 2 km × 2 km reserve on foot. Open Map → Hunting land to buy a 9-hectare property and set a guide to its sign. Visit it once to unlock fast travel and Hunt at that property. Amber posts mark the boundary. Public hunting stays available outside the four properties. H stows your rod. Walk south from Gumtree Jetty along the dirt path. Take the western fork for Lake Wattle, Reed Creek and Blackwood Dam. Stay on the main track to reach South Camp about 180 m south of the jetty. Walk through the open north side of the tent. Inside, the camera switches to first person until you exit. Open Trip near the tent to rest until 07:00.
 
 Walk east from Gumtree Bend to Fernwater, then take the north track to Silver Reach. Press M or Map for the reserve, lake guide or West lakes view. The five lakes and creek support 141 fish across 47 schools. School positions vary when loading the game. The jetty school stays in place for practice.
 

@@ -132,6 +132,7 @@ function careerPanel(){
   }).disabled=balance()<cost
  }
  if(e.stage<3)buy(['Buy land','Build cabin','Extend to house'][e.stage],[900,3200,6200][e.stage],()=>e.stage++)
+ menuButton(shop,'Hunting land / 9 ha properties',landMarket)
  if(e.stage<2)return
  if(!e.table)buy('Table and benches',260,()=>e.table=true)
  if(!e.tank)buy('Freshwater aquarium',480,()=>e.tank=true)
@@ -226,6 +227,11 @@ function contextAction(){
   if(pad>0&&Math.hypot(x-campPads[pad][1],z-campPads[pad][2])>3.8&&!campModels[pad].visible)return show('Pitch tent',()=>{
    trips.pitchSite=pad;adjustCamp();saveTrip();messageField(campPads[pad][0])
   })
+  const parcel=propertyAt(x,z)
+  if(parcel&&Math.hypot(x-parcel.a,z-parcel.b)<11){
+   if(ownsLand(parcel))return show('Hunt '+parcel.name,()=>setFieldMode('hunt'))
+   return show('Buy land',landMarket)
+  }
   if(dealerAt())return show('Dealership',()=>openOutdoors())
   if(atStore())return show('Tackle shop',()=>openShop())
  }
@@ -614,4 +620,30 @@ function cabinTrim(parent){
  const trim=fittings(parent,parts,maps.linen)
  trim.userData.home=true
  trim.castShadow=true
+}
+
+function landMarket(){
+ lifePanel('Hunting land / '+currency(balance()),'trees')
+ lifeText('Each property covers 9 hectares. Amber posts mark the boundary. Public hunting areas stay open. Visit the property sign to unlock fast travel.')
+ for(const p of properties){
+  const own=ownsLand(p),d=Math.round(Math.hypot(x-p.a,z-p.b))
+  lifeText(p.name+' / '+(own?'Owned':currency(p.price))+' / '+d+' m')
+  if(!own)menuButton(shop,'Buy '+p.name+' / '+currency(p.price),()=>{
+   if(ownsLand(p)||balance()<p.price)return
+   trips.land??=[]
+   trips.land.push(p.id)
+   saveTrip();refreshKit();landMarket()
+  }).disabled=balance()<p.price
+  const index=destinations.findIndex(d=>d[0]===p.name)
+  menuButton(shop,'Guide to '+p.name,()=>{waypoint=index;shop.close()}).disabled=inCoast
+  if(own&&visited.has(p.name))menuButton(shop,'Hunt at '+p.name,()=>{
+   if(!ownsLand(p)||state!=='ready'||inCoast||swimPoint)return
+   if(ride)leaveRide()
+   if(ride)return
+   stopStick();setDive(false);waypoint=null
+   x=p.a;z=p.b;feet=ground(x,z);vertical=pace=0
+   yaw=targetYaw=0;pitch=targetPitch=-.08
+   shop.close();setFieldMode('hunt');shadowDirty=true;saveTrip()
+  }).disabled=inCoast||state!=='ready'||!!swimPoint
+ }
 }

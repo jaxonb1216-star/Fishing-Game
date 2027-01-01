@@ -155,7 +155,7 @@ This batch advances five milestones. The unchecked items below remain planned.
 |---|---|---|
 | Fishing | Aim, charge, cast, strike, fight, net, release and photograph | Physical snags, aquarium transfers and additional species |
 | Ecosystem | 10 playable species including 6 from the original 15, 51 freshwater schools and coastal fishing | Connect river, creek and estuary habitats to the other nine species |
-| World | Five lakes, creek, 1 km² reserve, South Camp, tackle counter and Breakwater Beach | Riverside camp, first town, winding river and discoverable waypoints |
+| World | Five lakes, creek, 4 km² reserve, South Camp, tackle counter and Breakwater Beach | Riverside camp, first town, winding river and discoverable waypoints |
 | Progress | Two saved modes, career bonuses, gear purchases, records and photos | Named saves, tutorial, missions and achievements |
 | Transport | Walking, running, bike, boats, ramps, utes and dealerships | Vehicle upgrades and additional cargo |
 | Life around fishing | Weather, day and night, journal, deer hunting and wildlife photography | Residents, seasonal events, homes, aquarium and trophy room |
@@ -355,3 +355,8 @@ Keep the gameplay milestones above intact while improving the look of the game. 
 ### Model and material detail
 - Bundled eight photographic materials for offline play. Updated clothing, camping equipment, cabin windows and trim, shop displays, transport and wildlife. Repeated hardware and cladding use instanced meshes.
 - Offline verification checks that all eight new material maps decode successfully.
+
+### Reserve expansion and hunting land
+- Expanded to 2 km × 2 km. The central road view retains the original map scale. New perimeter roads connect four properties and the existing highway network.
+- Buy a 300 m square property through Map → Hunting land. The sign unlocks the travel stop when visited. Each purchase unlocks deer hunting there. Public hunting, home upgrades and earlier travel numbers are preserved.
+- Added save transfer coverage for ownership and locations outside the old boundary.

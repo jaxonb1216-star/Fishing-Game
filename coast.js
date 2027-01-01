@@ -320,7 +320,7 @@ function walkCoast(){
   scene.add(coastPreview)
  }
  if(coastPreview){coastPreview.visible=z>360;coast.u.boat.value.w=0}
- if(z>475&&Math.abs(x)<109&&!ride&&state==='ready'){
+ if(z>475&&z<478&&Math.abs(x)<109&&!ride&&state==='ready'){
   const a=-x,heading=yaw-PI
   visitBeach(null);reserveTripWalk=true
   x=a;z=12.9;feet=sandHeight(x,z);yaw=targetYaw=heading;pitch=targetPitch=-.16

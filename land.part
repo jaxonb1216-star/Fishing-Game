@@ -1,0 +1,29 @@
+<script>
+window.onerror=(m,u,l)=>document.title='Uncaught '+m+' '+l
+window.requestAnimationFrame=()=>{}
+renderer.render=()=>{}
+function check(ok,msg){if(!ok)throw Error(msg)}
+frame(last+50)
+check(!walkable(1001,0)&&!walkable(0,-1001)&&walkable(0,827),'limits')
+for(const p of properties)check(walkable(p.a,p.b)&&propertyAt(p.a,p.b)===p,'entry '+p.name)
+const lot=properties[0]
+x=lot.a;z=lot.b;feet=ground(x,z);yaw=targetYaw=0
+discoverTravel()
+setFieldMode('hunt')
+for(const o of fieldAnimals)o.visible=false
+const animal=deer[0].g
+animal.visible=true;animal.position.set(x,feet,z-6)
+pitch=targetPitch=Math.atan2(.94-1.665,6);placeCamera()
+t+=2;fieldAction();check(!trips.harvests&&animal.visible,'private lock')
+setFieldMode('');showMap();shop.querySelector('#openLand').click()
+const purchase=()=>[...shop.querySelectorAll('button')].find(b=>b.textContent.startsWith('Buy Red Gum'))
+check(purchase().disabled,'balance check')
+trips.prizes=5000;landMarket();const old=balance();purchase().click()
+check(!purchase()&&balance()===old-lot.price&&ownsLand(lot),'single charge')
+check(JSON.parse(localStorage.getItem('fh27-trip')).trips.land[0]===lot.id,'saved')
+shop.close();setFieldMode('hunt');placeCamera();t+=2;fieldAction()
+check(trips.harvests===1,'harvest')
+landMarket();[...shop.querySelectorAll('button')].find(b=>b.textContent==='Hunt at Red Gum').click()
+check(fieldMode==='hunt'&&!shop.open&&x===lot.a,'visit')
+document.title='PASS 2km, buying, saving, private hunting restrictions and harvest'
+</script>
