@@ -208,7 +208,8 @@ function renderCoast(dt,day){
 
  const {dome,fill,key,u}=coast
  dome.position.copy(cam.position)
- key.target.position.set(x,0,z);key.position.copy(key.target.position).add(sun.position)
+ key.target.position.set(x,0,z);key.position.copy(sun.position).sub(sun.target.position).add(key.target.position)
+ key.color.copy(sun.color);fill.groundColor.copy(ambient.groundColor)
  key.intensity=sun.intensity;fill.intensity=ambient.intensity;fill.color.copy(ambient.color)
  coast.scene.fog.color.set(0xb9d9dd).multiplyScalar(day)
  rain.visible=rainAmount>.04
@@ -350,7 +351,8 @@ function makeReef(world){
    parts.push([A,sandHeight(A,B),B,s,s*.68,s*1.3,rand(),n%2?0x827966:0xc4baa3])
   }
   for(let j=-3;j<=3;j++){
-   plants.push([a+r+j*.08,h+.32,b+.19*sin(j),.036,.16+rand()*.52,.021,j*.126,[0x589749,0x41723b,0x789344][i%3]])
+   const px=a+r+j*.08,pz=b+.19*sin(j),height=.28+rand()*.85
+   if(j%2===0)plants.push([px,sandHeight(px,pz)+height*.46,pz,.48,height,.48,j*.046,[0x749f72,0x4d866b,0x9ea356][i%3]])
    if(i%3===0){
     const y=.14+rand()*.22
     parts.push([a+j*.085,h+.42*r+y,b,.075,y,.09,-j*.18,i%2?0xe88054:0xe5aa78])
@@ -368,13 +370,23 @@ function makeReef(world){
    if(j===1)for(let k=-1;k<2;k++)outer.push([A+.19*k,sandHeight(A,B)+r*.53,B,.105,.31+.09*k,.105,-k*.22,0xdc8050])
   }
  }
- patch(pebble,outer)
- const reefs=patch(pebble,parts);reefs.castShadow=reefs.receiveShadow=true
- const weeds=patch(new T.SphereGeometry(1,5,6),plants)
- weeds.material.onBeforeCompile=s=>{
-  s.uniforms.tide=uniforms.time
-  s.vertexShader='uniform float tide;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed.x+=pow(.5+.5*position.y,1.7)*(2.9*sin(tide*1.3+instanceMatrix[3].z)+1.55*cos(3.*position.y+instanceMatrix[3].x*9.+tide));')
+ // Avoid drawing the entire offshore shelf through opaque water.
+ const cells=new Map()
+ for(const row of outer){
+  const key=Math.floor(row[0]/84)+','+Math.floor(row[2]/84)
+  if(!cells.has(key))cells.set(key,[])
+  cells.get(key).push(row)
  }
+ const shelf=[]
+ for(const rows of cells.values()){
+  const batch=patch(pebble,rows)
+  batch.computeBoundingSphere()
+  shelf.push(batch)
+ }
+ world.userData.shelf=shelf
+ const reefs=patch(pebble,parts);reefs.castShadow=reefs.receiveShadow=true
+ const weeds=patch(waterFronds(true),plants)
+ weeds.material=frondMaterial(0xffffff)
  for(let i=0;i<18;i++){
   const g=new T.Group();reef.add(g)
   const turtle=i%3===0,base=turtle?0x75884a:0xcf6940
@@ -400,6 +412,11 @@ function makeReef(world){
  return fauna
 }
 function marineLife(){
+ const eye=swimPoint||cam.position
+ for(const batch of coast.scene.userData.shelf){
+  const bounds=batch.boundingSphere
+  batch.visible=bounds.center.distanceToSquared(eye)<(bounds.radius+(swimPoint?98:58))**2
+ }
  for(const [i,{g,turtle,flippers}] of coast.reef.entries()){
   const a=i?sin(i*34)*29:0,b=-16-i*2.8
   g.position.set(a+3*sin(t*.32+i),turtle?-.93+.23*sin(t*.6+i):sandHeight(a,b)+.13,b+1.2*cos(t*.32+i))
