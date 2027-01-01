@@ -50,9 +50,11 @@ float radius=max(.058,fwidth(starUV.x)*.57);
 vec2 delta=fract(starUV)-.2-.6*vec2(rnd(cell+41.),rnd(cell+13.));
 float stars=step(.982,seed)*(1.-smoothstep(.0,radius*1.55,length(delta)))*smoothstep(.01,.32,h);
 float clear=(1.-overcast)*(1.-smoothstep(.44,.72,cloud))*(1.-smoothstep(.1,.5,day));
-float moon=length(d-normalize(vec3(-.49,.57,-.8)));
+float moon=length(d+light);
+float maria=.76+.24*haze((d+light).xy*170.);
+clear*=smoothstep(.0,.08,h);
 vec3 night=mix(vec3(.056,.093,.16),vec3(.009,.022,.064),smoothstep(.0,.7,h));
-c=mix(night,c,day)+clear*vec3(.85,.93,1.)*(stars*(.82+.18*cos(seed*855.+time*1.3))+1.-smoothstep(.033,.036,moon)+.22*exp(-moon*13.));
+c=mix(night,c,day)+clear*vec3(.85,.93,1.)*(stars*(.82+.18*cos(seed*855.+time*1.3))+maria*(1.-smoothstep(.022,.024,moon))+.22*exp(-moon*13.));
 gl_FragColor=vec4(c,1.);}`}))
 const rt=new T.WebGLRenderTarget(768,512),reflection=cam.clone()
 uniforms.mirror.value=rt.texture
@@ -117,50 +119,15 @@ function inst(g,c,x,y,z,a,b,d,tilt=0){
  dummy.position.set(x,y,z);dummy.scale.set(a,b,d);dummy.rotation.set(0,landscapeRandom()*6,tilt);dummy.updateMatrix()
  groups.get(g).push([dummy.matrix.clone(),new T.Color(c)])
 }
-// Curved sprays in three directions give each branch a leafy volume.
-const leaves=new T.BufferGeometry()
-{
- const points=[],tex=[],faces=[]
- for(let layer=0;layer<3;layer++){
-  const angle=layer*PI/3
-  for(let j=0;j<=2;j++)for(let i=0;i<=2;i++){
-   const u=i/2,v=j/2,dx=u-.5,dy=v-.5
-   const z=.22*(1-4*dx*dx)-.12+.27*dy*(layer-1)
-   const n=points.length/3
-   points.push(dx*cos(angle)-z*sin(angle),dy+.08*sin(i*3+layer)-dx*dx*.3,dx*sin(angle)+z*cos(angle))
-   tex.push(u,v)
-   if(i&&j)faces.push(n-4,n-3,n,n-4,n,n-1)
-  }
- }
- leaves.setAttribute('position',new T.Float32BufferAttribute(points,3))
- leaves.setAttribute('uv',new T.Float32BufferAttribute(tex,2))
- leaves.setIndex(faces);leaves.computeVertexNormals()
-}
+// The unused Z scale of each upright card stores the atlas tile plus one.
+const leaves=new T.PlaneGeometry(1,1,1,3).translate(0,.5,0)
+const shoreTrees=[]
 function gum(x,y,z,h){
- function branch(from,to,width,color){
-  inst(trunk,color,...from.clone().lerp(to,.5).toArray(),width,from.distanceTo(to)*1.06,width)
-  dummy.quaternion.setFromUnitVectors(new V(0,1,0),to.clone().sub(from).normalize())
-  dummy.updateMatrix();groups.get(trunk).at(-1)[0]=dummy.matrix.clone()
- }
- const root=new V(x,y,z),fork=root.clone().add(new V(h*(landscapeRandom()-.5)*.065,h*.36,h*(landscapeRandom()-.5)*.06))
- branch(root,fork,h*.036,0x958574)
- for(let n=0;n<4;n++){
-  const a=n*1.57+x
-  branch(root.clone().lerp(fork,.2),root.clone().add(new V(h*.068*sin(a),-.17,h*.068*cos(a))),h*.023,0x90806f)
- }
- const crown=fork.clone().add(new V(h*.05,h*.38,h*.04))
- branch(root.clone().lerp(fork,.91),crown,h*.022,0x998c79)
- for(let k=0;k<7;k++){
-  const a=k*2.4+x,r=h*(.1+landscapeRandom()*.19),base=fork.clone().lerp(crown,k/7)
-  const joint=base.clone().add(new V(r*.52*cos(a),h*.12,r*.52*sin(a)))
-  const end=joint.clone().add(new V(r*.53*cos(a+.2),h*(.08+.14*landscapeRandom()),r*.53*sin(a+.2)))
-  branch(base,joint,h*.012,0xbfb7a5);branch(joint,end,h*.008,0xc6b99c)
-  for(let j=0;j<3;j++){
-   const p=end.clone().add(new V((landscapeRandom()-.5)*h*.19,(landscapeRandom()-.5)*h*.1,(landscapeRandom()-.5)*h*.18))
-   branch(joint,p,h*.005,0x9c9283)
-   inst(leaves,[0x54735b,0x86a064,0x47674c,0x9aaa68][(k+j)%4],p.x,p.y,p.z,h*(.37+landscapeRandom()*.15),h*(.26+landscapeRandom()*.09),h*.39,landscapeRandom()*.65-.325)
-  }
- }
+ const tile=Math.floor(Math.abs(x*13+z*9))%4
+ shoreTrees.push({x,y,z,h,tile})
+ inst(leaves,0xb7c0ac,x,y-.08,z,h*[.74,1.09,.9,.94][tile],h,tile+1)
+ // Preserve the original seeded placements of shoreline rocks and reeds.
+ for(let i=0;i<203;i++)landscapeRandom()
 }
 // Shore mesh and walking physics share the same elliptical height field.
 const lakes=[
@@ -1074,13 +1041,15 @@ function frame(now){
  let hr=(7+t/300)%24,phase=(hr-6)*PI/12,day=clamp(.55+sin(phase)*2,.09,1)
  clock.textContent=String(Math.floor(hr)).padStart(2,'0')+':'+String(Math.floor(hr%1*60)).padStart(2,'0')
  uniforms.time.value=t;uniforms.day.value=day
- let L=uniforms.light.value.set(.42*cos(phase),sin(phase)*.69,-.95).normalize()
- sun.position.copy(L).multiplyScalar(85);sun.intensity=max(0,L.y*14)*day;sun.intensity=min(3,sun.intensity)
+ let L=uniforms.light.value.set(cos(phase),sin(phase)*.79,-sin(phase)*.61).normalize()
+ sun.position.copy(L).multiplyScalar(L.y<0?-85:85)
+ sun.intensity=L.y<0?.36*T.MathUtils.smoothstep(-L.y,0,.36):3.15*T.MathUtils.smoothstep(L.y,0,.37)
  const elevation=clamp(L.y*2,0,1)
- sun.color.set(0xffc797).lerp(new T.Color(0xfff4df),elevation)
+ sun.color.set(L.y<0?0xa2bcff:0xffb576).lerp(new T.Color(0xfff4df),elevation)
+ const twilight=1-T.MathUtils.smoothstep(Math.abs(L.y),0,.26)
  ambient.color.set(0xa1c6f5).lerp(new T.Color(0xe0f0ff),elevation)
  ambient.groundColor.set(0xb58863).lerp(new T.Color(0x9f956e),elevation)
- ambient.intensity=1.7*day+.14;scene.fog.color.set(0xffdeb1).lerp(new T.Color(0xc4dfe6),elevation).multiplyScalar(day)
+ ambient.intensity=1.49*day+.23+.22*twilight;scene.fog.color.set(0xffdeb1).lerp(new T.Color(0xc4dfe6),elevation).multiplyScalar(day)
  updateWeather(hr,day,dt)
 
  if(state==='caught')follow=false
@@ -1105,6 +1074,7 @@ function frame(now){
  sky.position.copy(cam.position)
  if(!inCoast){updateFields();updateAnimals(dt);wildlife.surface(dt);updateDeer(dt)}
  sun.target.position.set(x,feet,z);sun.position.add(sun.target.position)
+ updateAir(day)
  rain.position.y=feet
  diveBtn.disabled=inCoast?state!=='ready':state==='ready'&&radiusAt(x,z)>1.45
  let msg=t<until?notice:movementHint(),label='Hold to cast'
@@ -1523,12 +1493,24 @@ const trim=new T.MeshStandardMaterial({color:0xe1b85a,metalness:.34,roughness:.2
 const graphite=new T.MeshStandardMaterial({color:0x1b303a,metalness:.38,roughness:.38})
 const tube=new T.CylinderGeometry(1,1,1,32)
 put(box,graphite,0,.064,0,.025,.13,.034,reelRig)
-put(sphere,graphite,0,0,0,.073,.081,.096,reelRig)
+// Turned gearbox profiles, ordered by the existing catalogue slots.
+const gearbox=put(sphere,graphite,0,0,0,1,1,1,reelRig)
+const housings=[
+ [70,78,70,57,41,27,0],[68,74,69,52,36,20,0],[73,81,80,70,42,26,0],
+ [63,68,60,43,26,15,0],[73,78,73,51,48,29,0],[78,84,82,79,68,44,0],[76,82,75,64,57,32,0]
+].map((radii,i)=>new T.LatheGeometry(radii.map((r,k)=>new T.Vector2(r*.001,(Math.min(k,5)-2)*[.024,.026,.024,.022,.029,.027,.032][i])),28))
+gearbox.rotation.x=PI/2
+const cap=put(tube,trim,0,0,.073,.039,.008,.039,reelRig)
+cap.rotation.x=PI/2
+const capBolt=put(new T.CylinderGeometry(1,1,1,6),alloy,0,0,.08,.015,.009,.015,reelRig)
+capBolt.rotation.x=PI/2
+const bezel=put(tube,graphite,0,0,.084,.008,.004,.008,reelRig)
+bezel.rotation.x=PI/2
 put(tube,alloy,-.06,0,0,.055,.043,.055,reelRig).rotation.z=PI/2
 put(tube,trim,-.085,0,0,.036,.014,.036,reelRig).rotation.z=PI/2
 crank.position.x=-.098
 put(box,alloy,-.014,.052,0,.022,.125,.018,crank).rotation.z=.25
-put(tube,graphite,-.072,.108,0,.023,.09,.023,crank).rotation.z=PI/2
+const knob=put(sphere,new T.MeshStandardMaterial({color:0x443d31}),-.072,.108,0,.047,.023,.023,crank)
 put(tube,trim,-.12,.108,0,.017,.009,.017,crank).rotation.z=PI/2
 for(const [depth,radius,width,mat] of [[-.064,.079,.043,graphite],[-.087,.078,.01,trim],[-.122,.061,.068,alloy],[-.158,.075,.012,trim],[-.174,.04,.025,graphite]]){
  put(tube,mat,0,0,depth,radius,width,radius,spool).rotation.x=PI/2
@@ -1537,8 +1519,30 @@ for(let i=0;i<11;i++)put(tube,i%2?0x88ada1:0xcde4ce,0,0,-.096-i*.0055,.063,.0054
 const bail=mesh(new T.TorusGeometry(.093,.004,8,30,PI),alloy,rotor)
 bail.rotation.x=-PI/2;bail.position.z=-.117
 for(let sign of [-1,1])put(box,graphite,sign*.088,0,-.085,.018,.022,.079,rotor)
+const vents=new T.InstancedMesh(sphere,new T.MeshStandardMaterial({color:0x10191d,roughness:.62}),12)
+spool.add(vents)
+for(let i=0;i<12;i++){
+ const a=i*PI/6
+ dummy.position.set(.079*cos(a),.079*sin(a),-.066)
+ dummy.rotation.set(0,0,a);dummy.scale.set(.002,.009,.014);dummy.updateMatrix()
+ vents.setMatrixAt(i,dummy.matrix)
+}
+let reelSlot=-1
+function fitReel(i){
+ reelSlot=i
+ gearbox.geometry=housings[i]
+ const depth=gearbox.geometry.parameters.points[5].y
+ cap.position.z=depth;capBolt.position.z=depth+.007;bezel.position.z=depth+.012
+ cap.scale.x=cap.scale.z=gearbox.geometry.parameters.points[5].x
+ const radius=[.94,.98,1,.84,1.035,1.11,1.13][i]
+ spool.scale.set(radius,radius,[.95,1,.98,.89,1.06,1.02,1.16][i])
+ rotor.scale.copy(spool.scale)
+ knob.scale.set(.047,[.023,.019,.028,.018,.024,.04,.034][i],i===5?.039:i%2?.015:.022)
+ vents.visible=i!==0&&i!==5
+}
 let spin=0
 function animateReel(dt){
+ if(reelSlot!==kit.selected.Reels)fitReel(kit.selected.Reels)
  const winding=windingIn||reel||state==='retrieve'
  spin+=dt*(winding?(windingIn?4:10)*equipped('Reels').speed:0)
  crank.rotation.x=spin;rotor.rotation.z=spin*3.1
@@ -1605,6 +1609,19 @@ for(const [name,src] of Object.entries(terrainPack)){
  maps[name]=tex
 }
 materialLibrary()
+finishSurface(alloy,maps.steel,.001,.31).color.multiplyScalar(2.7)
+finishSurface(trim,maps.steel,.0006,.29)
+graphite.bumpMap=maps.linen;graphite.bumpScale=.0007;graphite.roughness=.47
+finishSurface(knob.material,maps.leather,.0015,.76).color.multiplyScalar(3)
+rod.children.forEach((m,i)=>{
+ const mat=m.material
+ if(!i)finishSurface(mat,maps.leather,.0014,.78).color.multiplyScalar(2.8)
+ else{
+  const ferrule=i%4===1
+  mat.bumpMap=ferrule?maps.steel:maps.linen;mat.bumpScale=.00025
+  mat.metalness=ferrule?.53:.26;mat.roughness=ferrule?.31:.46
+ }
+})
 maps.grass.repeat.set(.35,.35);maps.road.repeat.set(.43,.43)
 maps.plank.repeat.set(.52,.43)
 scene.traverse(o=>{
@@ -1750,7 +1767,41 @@ const ceiling=mesh(new T.PlaneGeometry(980,540),new T.ShaderMaterial({
 }),depthScene)
 ceiling.rotation.x=PI/2;ceiling.position.z=-16
 const weedGeo=new T.ConeGeometry(.045,1,4)
-const weedMat=new T.MeshStandardMaterial({color:0x638847})
+// Curled, tapered ribbons. Shared by the lake and the coastal reef.
+function waterFronds(marine){
+ const xyz=[],colors=[],indices=[]
+ for(let j=0;j<4;j++){
+  const a=j*2.4,base=xyz.length/3
+  for(let k=0;k<=5;k++){
+   const v=k/5,w=(marine?.079:.135)*(1-v*v*.97),r=.065+v*v*(.27+.09*j)+.06*sin(v*6+j)
+   for(const side of [-1,1]){
+    xyz.push(r*cos(a)+side*w*sin(a+v),-.5+v*(1-.12*j),r*sin(a)-side*w*cos(a+v))
+    const l=.28+.74*v+.035*j
+    colors.push(l*(marine?.75:.94),l,l*(marine?.81:.5))
+   }
+   if(k){const n=base+k*2;indices.push(n-2,n-1,n,n,n-1,n+1)}
+  }
+ }
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
+ geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ geo.setIndex(indices);geo.computeVertexNormals()
+ return geo
+}
+function frondMaterial(color){
+ const mat=new T.MeshLambertMaterial({color,side:T.DoubleSide,vertexColors:true})
+ mat.onBeforeCompile=s=>{
+  s.uniforms.tide=uniforms.time
+  s.vertexShader='uniform float tide;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+   vec3 root=modelMatrix[3].xyz;
+   #ifdef USE_INSTANCING
+    root+=instanceMatrix[3].xyz;
+   #endif
+   transformed.x+=pow(max(0.,.5+position.y),2.)*(.23*sin(tide*1.3+root.z)+.12*cos(3.*position.y+root.x*3.+tide));`)
+ }
+ return mat
+}
+const lakePlant=waterFronds(false),weedMat=frondMaterial(0x89a363)
 const minnowMat=new T.MeshStandardMaterial({color:0x9ebbbc,roughness:.24})
 for(const s of schools){
  s.prey=new V(s.sx,.016,s.sz)
@@ -1766,7 +1817,7 @@ for(const s of schools){
   const a=R()*2*PI,r=1.85+R()*2.6,px=s.sx+cos(a)*r,pz=s.sz+sin(a)*r
   if(i%4===0)put(rock,0x5c6252,px,.06-depthAt(px,pz),pz,.23+R()*.36,.1+R()*.28,.32,benthic)
   const h=.24+R()*.82
-  put(weedGeo,weedMat,px,-depthAt(px,pz)+h*.42,pz,1,h,1,benthic).rotation.z=(R()-.5)*.7
+  put(lakePlant,weedMat,px,-depthAt(px,pz)+h*.42,pz,1,h,1,benthic).rotation.z=(R()-.5)*.7
  }
 }
 for(const f of swimmers){
@@ -1960,33 +2011,51 @@ function openJournal(index){
  logbook.scrollTop=0
 }
 
-// Eucalypt foliage atlas with branchlets and hanging leaf clusters.
-function canopyMap(){
- const tile=document.createElement('canvas');tile.width=tile.height=1024
- const pen=tile.getContext('2d'),rand=landscapeRandom;pen.scale(2,2)
- for(let i=0;i<56;i++){
-  const a=rand()*PI*2,r=Math.sqrt(rand())*190
-  const px=256+cos(a)*r,py=240+sin(a)*r*.79
-  pen.lineWidth=1.8;pen.strokeStyle='#625e46'
-  pen.beginPath();pen.moveTo(256,288);pen.quadraticCurveTo(px,py+47,px,py);pen.stroke()
-  for(let j=0;j<44;j++){
-   const b=rand()*PI*2,d=rand()*61,shade=Math.round(108+rand()*110+(270-py)*.14)
-   pen.fillStyle='rgb('+shade+','+(shade+11)+','+(shade-12)+')'
-   pen.beginPath();pen.ellipse(px+cos(b)*d,py+sin(b)*d*.64,1.6+rand()*3.8,6+rand()*15,rand()*2-1,0,2*PI);pen.fill()
-  }
- }
- const map=new T.CanvasTexture(tile);map.anisotropy=4
+// Offline cutouts share one texture per vegetation layer.
+function plantMap(name){
+ const map=new T.TextureLoader().load(plantImages[name])
+ map.anisotropy=2
  return map
 }
-const canopy=scene.children.find(o=>o.geometry===leaves)
-canopy.material=new T.MeshLambertMaterial({map:canopyMap(),alphaTest:.34,side:T.DoubleSide})
-canopy.material.onBeforeCompile=s=>{
- s.uniforms.elapsed=uniforms.time;s.uniforms.breeze=uniforms.wind
- s.vertexShader='varying float leafLight;\n'+s.vertexShader.replace('#include <project_vertex>','leafLight=clamp(.98+.34*position.y+.11*sin(instanceMatrix[3].x*4.3),.67,1.32);\n#include <project_vertex>')
- s.fragmentShader='varying float leafLight;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb*=vec3(leafLight,leafLight*1.07,.96*leafLight);')
- s.vertexShader='uniform float elapsed,breeze;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed.x+=.012*breeze*sin(instanceMatrix[3].x+elapsed*.83+position.y*2.);')
+function plantMaterial(trees){
+ const mat=new T.MeshLambertMaterial({map:plantMap(trees?'trees':'herbs'),alphaTest:trees?.24:.2,side:T.DoubleSide})
+ mat.defines={PLANT_ROWS:trees?'2.0':'4.0'}
+ mat.onBeforeCompile=plantShader
+ return mat
 }
-canopy.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:canopy.material.map,alphaTest:.34,side:T.DoubleSide})
+const groveCenter={value:new T.Vector2()}
+function plantShader(s){
+ s.uniforms.groveCenter=groveCenter
+ s.uniforms.elapsed=uniforms.time;s.uniforms.gustStrength=uniforms.wind
+ s.vertexShader='uniform vec2 groveCenter; uniform float elapsed,gustStrength; varying float plantShade,stemMask;\n'+s.vertexShader
+  .replace('#include <uv_vertex>',`#include <uv_vertex>
+   float tile=floor(length(instanceMatrix[2].xyz)+.5)-1.;
+   vec3 root=instanceMatrix[3].xyz;
+   vec2 localUV=uv;
+   if(sin(root.x*32.+root.z)<0.)localUV.x=1.-localUV.x;
+   vMapUv=(vec2(mod(tile,2.),PLANT_ROWS-1.-floor(tile*.5))+.008+.984*localUV)/vec2(2.,PLANT_ROWS);
+   float nearTree=PLANT_ROWS==2.0&&distance(root.xz,groveCenter)<30.?1.:0.;
+   stemMask=uv.y-nearTree*(tile<1.5?.295:.143);
+   plantShade=mix(.56,1.08,uv.y);`)
+  .replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(0.,1.,0.);')
+  .replace('#include <begin_vertex>',`
+   vec2 delta=cameraPosition.xz-root.xz;
+   vec3 right=normalize(vec3(delta.y+.00001,0.,-delta.x));
+   float wave=sin(root.x*.6+root.z*.4+elapsed*1.3+uv.y)*gustStrength;
+   float offset=position.x*length(instanceMatrix[0].xyz)+uv.y*uv.y*wave*(PLANT_ROWS==2.? .043:.024);
+   float lean=tile<.5?.056:tile<1.5?.013:-.033;
+   offset-=nearTree*lean*length(instanceMatrix[0].xyz)*(localUV.x==uv.x?1.:-1.)*(1.-smoothstep(.32,.68,uv.y));
+   vec3 transformed=vec3(0.,position.y,0.);
+   transformed.x=offset*dot(right,instanceMatrix[0].xyz)/dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz);
+   transformed.z=offset*dot(right,instanceMatrix[2].xyz)/dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz);
+  `)
+ s.fragmentShader='varying float plantShade,stemMask;\n'+s.fragmentShader.replace('#include <alphatest_fragment>','if(stemMask<0.)discard;\n#include <alphatest_fragment>').replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb*=plantShade/max(.52,diffuseColor.a);')
+}
+const canopy=scene.children.find(o=>o.geometry===leaves)
+canopy.material=plantMaterial(true)
+canopy.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:canopy.material.map,alphaTest:.24,side:T.DoubleSide})
+canopy.customDepthMaterial.defines={PLANT_ROWS:'2.0'}
+canopy.customDepthMaterial.onBeforeCompile=plantShader
 
 // Bake sky visibility at terrain samples using tree solid angles and the local horizon.
 const occlusion=[]
@@ -2014,11 +2083,13 @@ const aoUV=[]
 for(let j=0;j<rows;j++)for(let i=0;i<cols;i++)aoUV.push((i+.5)/cols,(j+.5)/rows)
 terrain.setAttribute('uv1',new T.Float32BufferAttribute(aoUV,2))
 const bankMat=scene.children.find(o=>o.geometry===terrain).material
+maps.relief=new T.TextureLoader().load(soilRelief)
+maps.relief.wrapS=maps.relief.wrapT=T.RepeatWrapping
 bankMat.aoMap=ao;bankMat.aoMapIntensity=.95;bankMat.needsUpdate=true
 
 // Shared habitat meshes are visible from above and below the waterline.
 const shallows=new T.InstancedMesh(rock,new T.MeshStandardMaterial({map:maps.earth,roughness:.92}),1100)
-const grassBed=new T.InstancedMesh(weedGeo,weedMat,1800)
+const grassBed=new T.InstancedMesh(lakePlant,weedMat,1800)
 for(let i=0;i<grassBed.count;i++){
  const a=landscapeRandom()*PI*2,r=.55+.44*landscapeRandom()
  const lake=lakes[i%3===0?1:0],px=lake.cx+lake.rx*r*sin(a),pz=lake.rz*r*cos(a)+lake.cz,depth=depthAt(px,pz)
@@ -2088,7 +2159,7 @@ function applyQuality(name){
  shadowDirty=true;shadowInterval=interval
  blades.count=Math.round(5800*density)
  grassBed.count=Math.round(1800*density)
- for(const node of lakeBed.children)if(node.geometry===weedGeo&&node.isInstancedMesh)node.count=grassBed.count
+ for(const node of lakeBed.children)if(node.geometry===lakePlant&&node.isInstancedMesh)node.count=grassBed.count
 }
 quality.onchange=()=>{applyQuality(quality.value);localStorage.setItem('fh27-quality',quality.value);quality.blur()}
 const savedQuality=localStorage.getItem('fh27-quality')
@@ -2273,10 +2344,47 @@ function threadRod(tip){
 }
 
 let guideOn=slotInfo?.guideOn??true,volume=slotInfo?.volume??.32,nextSave=12,nextClick=0,audioCtx
+// A single local particle cloud follows the camera without spawning meshes.
+const airborne=new T.Points(new T.BufferGeometry(),new T.PointsMaterial({color:0xffe3a0,size:.016,transparent:true,opacity:.4,depthWrite:false}))
+const airSeed=fieldSeed(17,43)
+airborne.geometry.setAttribute('position',new T.Float32BufferAttribute(Array.from({length:288},airSeed),3))
+airborne.frustumCulled=false
+let breezeAudio,lastMix=-1
+function mixAir(){
+ if(!breezeAudio)return
+ const {gain,filter}=breezeAudio,now=audioCtx.currentTime
+ const muted=document.hidden||logbook.open||shop.open
+ const surf=inCoast?.45+.3*cos(t*.88):0
+ gain.gain.setTargetAtTime(muted?0:volume*(diving?.18:.039+.003*windKph+.11*rainAmount+.095*surf),now,.14)
+ filter.frequency.setTargetAtTime(diving?210:430+330*surf+windKph*13+rainAmount*1800+72*sin(t*.57),now,.23)
+}
+for(const panel of [logbook,shop])new MutationObserver(mixAir).observe(panel,{attributes:true,attributeFilter:['open']})
+document.addEventListener('visibilitychange',mixAir)
+function updateAir(day){
+ if(Math.abs(t-lastMix)>.24){mixAir();lastMix=t}
+ airborne.visible=!diving&&rainAmount<.15&&day>.18
+ if(!airborne.visible)return
+ const parent=inCoast?coast.scene:scene
+ if(airborne.parent!==parent)parent.add(airborne)
+ airborne.material.opacity=.38*day*(1-rainAmount*6)
+ const p=airborne.geometry.attributes.position
+ for(let i=0;i<p.count;i++){
+  const phase=i*2.4
+  p.setXYZ(i,x-6+T.MathUtils.euclideanModulo(i*5.32+t*.24-x,12),feet+1.7+1.6*sin(phase+t*.31),z-6+T.MathUtils.euclideanModulo(i*3.13+t*.13+sin(phase+t*.45)-z,12))
+ }
+ p.needsUpdate=true
+}
 function enableEffects(){
  if(!volume||!window.AudioContext)return
  audioCtx??=new AudioContext()
  if(audioCtx.state==='suspended')audioCtx.resume()
+ if(!breezeAudio){
+  const buf=audioCtx.createBuffer(1,audioCtx.sampleRate*4,audioCtx.sampleRate),samples=buf.getChannelData(0)
+  for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
+  const src=audioCtx.createBufferSource(),filter=audioCtx.createBiquadFilter(),gain=audioCtx.createGain()
+  gain.gain.value=0;src.buffer=buf;src.loop=true;src.connect(filter).connect(gain).connect(audioCtx.destination)
+  breezeAudio={gain,filter};src.start();mixAir()
+ }
 }
 for(const ev of ['pointerdown','keydown'])addEventListener(ev,enableEffects,{passive:true})
 function fx(name){
@@ -2368,7 +2476,7 @@ function openTrip(){
  transferPanel()
  arrangeTrip()
  find('#fxTrip').value=volume*100
- find('#fxTrip').oninput=e=>{volume=e.target.value/100;enableEffects();fx('bite');saveTrip()}
+ find('#fxTrip').oninput=e=>{volume=e.target.value/100;mixAir();enableEffects();fx('bite');saveTrip()}
  shop.showModal();shop.scrollTop=0
 }
 scoreBtn.onclick=()=>{if(state!=='charge'){reel=false;contestMenu()}}

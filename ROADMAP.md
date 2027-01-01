@@ -360,3 +360,10 @@ Keep the gameplay milestones above intact while improving the look of the game. 
 - Expanded to 2 km × 2 km. The central road view retains the original map scale. New perimeter roads connect four properties and the existing highway network.
 - Buy a 300 m square property through Map → Hunting land. The sign unlocks the travel stop when visited. Each purchase unlocks deer hunting there. Public hunting, home upgrades and earlier travel numbers are preserved.
 - Added save transfer coverage for ownership and locations outside the old boundary.
+
+## Habitat and lighting pass
+
+- [x] Blend dry slopes, woodland and fern gullies. Add granite, deadwood, stones, flowers, swaying foliage, nearby procedural trunks and a matching terrain height blend.
+- [x] Animate freshwater plants and marine fronds, cull distant reef sections, move the sun and moon, add drifting pollen and volume-controlled wind and surf.
+- [x] Give the existing reels individual housing, spool and grip proportions. Reuse metal, linen and leather surfaces.
+- [ ] Profile the jetty and reef on a physical iPad at the 30 fps target.

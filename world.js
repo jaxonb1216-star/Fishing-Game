@@ -63,6 +63,10 @@ function hills(a,b){
  const k=Math.min(1,Math.max(0,(Math.hypot(a,b-campZ)-9)/28))
  return .6+s*s*(3-2*s)*(7+(h-7)*k*k*(3-2*k))
 }
+// Western gullies hold moisture, exposed eastern slopes dry out.
+function moisture(a,b){
+ return T.MathUtils.smoothstep(-a+.38*b+137*sin(.009*b+.004*a)+86*cos(.014*a-.007*b)+28*bushDensity(a,b),-470,470)
+}
 function bushDensity(a,b){
  return sin(.041*a+.017*b)+cos(.056*b-.031*a)+.65*sin(.12*a)*cos(.074*b)
 }
@@ -81,7 +85,7 @@ function forestCell(i,j){
    const h=4+rand()*10
    group.push({x:a,z:b,y:ground(a,b),rad:.27+h*.017,h,spin:rand()*6})
   }
- const trees=group.filter(p=>Math.abs(p.x+9)>3.6||Math.abs(p.z-25)>4.6)
+ const trees=group.filter(p=>p.spin/6<.32+.92*moisture(p.x,p.z)).filter(p=>Math.abs(p.x+9)>3.6||Math.abs(p.z-25)>4.6)
  forestGrid.set(key,trees)
  return trees
 }
@@ -104,6 +108,24 @@ function blockedField(a,b){
  }
  return rails.some(([px,lo,hi])=>Math.abs(a-px)<.32&&b>lo-.2&&b<hi+.2)||forestCollision(a,b)
 }
+// Grass, leaf litter and stony ground share UVs with the RGB height channels.
+function applyRelief(mat){
+ mat.bumpMap=maps.relief;mat.bumpScale=.72
+ mat.onBeforeCompile=s=>{
+  s.uniforms.litter={value:maps.soil};s.uniforms.stones={value:maps.meadow}
+  s.vertexShader='varying vec3 groundMix;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+   vec2 p=position.xz;
+   float patchiness=sin(p.x*.39+p.y*.21)*cos(p.y*.53)+.5*sin(p.y*.9-p.x*.65);
+   float damp=smoothstep(-470.,470.,-p.x+.38*p.y+137.*sin(.009*p.y+.004*p.x)+86.*cos(.014*p.x-.007*p.y));
+   float leaf=.81*smoothstep(.26,1.25,damp+.45*patchiness);
+   float gravel=.78*smoothstep(.22,1.22,-patchiness*.65+.33-damp*.49+4.*(1.-normal.y));
+   groundMix=vec3((1.-leaf)*(1.-gravel),leaf*(1.-gravel),gravel);`)
+  const bump=T.ShaderChunk.bumpmap_pars_fragment.replace(/texture2D\( bumpMap, vBumpMapUv(.*?)\s*\)\.x/g,'dot(texture2D(bumpMap,vMapUv$1).rgb,groundMix)').replaceAll('vBumpMapUv','vMapUv')
+  s.fragmentShader='varying vec3 groundMix; uniform sampler2D litter,stones;\n'+s.fragmentShader.replace('#include <bumpmap_pars_fragment>',bump).replace('#include <map_fragment>',`
+   diffuseColor.rgb*=texture2D(map,vMapUv).rgb*groundMix.x+texture2D(litter,vMapUv).rgb*groundMix.y*1.24+texture2D(stones,vMapUv).rgb*groundMix.z;
+  `)
+ }
+}
 function makeCountryside(){
  const earth=new T.MeshStandardMaterial({vertexColors:true,map:maps.grass,color:new T.Color(1.92,1.98,1.91),roughness:.94,bumpMap:maps.soil,bumpScale:.018})
  for(let bx=-1080;bx<1080;bx+=120)for(let bz=-1080;bz<1080;bz+=120){
@@ -115,6 +137,8 @@ function makeCountryside(){
    const a=p.getX(i),b=p.getZ(i)
    p.setY(i,bankHeight(a,b));uv.setXY(i,a*.4,b*.4)
    const c=new T.Color(0xb5a659).lerp(new T.Color(0x526539),clamp(.48+.26*bushDensity(a,b),0,1))
+   const wet=moisture(a,b)
+   c.lerp(new T.Color(0xc59962),.59*(1-wet)**3).lerp(new T.Color(0x40583c),.53*wet**3)
    const slope=Math.hypot(hills(a+1,b)-hills(a-1,b),hills(a,b+1)-hills(a,b-1))
    c.lerp(new T.Color(0x9b8261),clamp((slope-.22)*1.8,0,.76))
    c.multiplyScalar(.91+.06*sin(.41*a+.15*b)+.05*cos(.28*a-.31*b))
@@ -343,46 +367,50 @@ function scatter(obj,a,y,b,w,h,d,heading,color,tilt=0){
  obj.setMatrixAt(obj.count,dummy.matrix);obj.setColorAt(obj.count++,new T.Color(color))
 }
 function createFields(){
- const trunks=fieldPool(new T.CylinderGeometry(.46,1,1,6),new T.MeshLambertMaterial({color:new T.Color(1.9,1.9,1.9),map:maps.bark}),3500)
- const limbsPool=fieldPool(trunks.geometry,trunks.material,4800)
- limbsPool.castShadow=limbsPool.receiveShadow=true
- const crowns=fieldPool(leaves,canopy.material,7300)
+ const crowns=fieldPool(leaves,canopy.material,3900)
  crowns.customDepthMaterial=canopy.customDepthMaterial
- const shrubGeo=new T.DodecahedronGeometry(1,1)
- const bp=shrubGeo.attributes.position
- for(let i=0;i<bp.count;i++){
-  const a=bp.getX(i),b=bp.getY(i),c=bp.getZ(i),r=1+.19*sin(5*a+3*b)*cos(6*c-2*a)
-  bp.setXYZ(i,a*r,b*r,c*r)
+ crowns.castShadow=true
+ const herbs=fieldPool(leaves,plantMaterial(false),17500)
+ herbs.receiveShadow=herbs.userData.foliage=true
+ const deadwood=fieldPool(new T.CylinderGeometry(.78,1,1,7),new T.MeshLambertMaterial({map:maps.bark}),300)
+ deadwood.receiveShadow=true
+ const pebbles=fieldPool(new T.IcosahedronGeometry(1,0),new T.MeshLambertMaterial({map:maps.stone}),4500)
+ pebbles.receiveShadow=true
+ const patchPool=[herbs,pebbles,deadwood],cache=new Map()
+ // Broad granite seams remain visible beyond the grass draw distance.
+ const granite=new T.IcosahedronGeometry(1,1)
+ const points=granite.attributes.position
+ for(let i=0;i<points.count;i++){
+  const a=points.getX(i),b=points.getY(i),c=points.getZ(i)
+  points.setXYZ(i,a+.15*b,b*.8+.11*sin(4*a+c*2),c+.125*cos(3*a+b))
  }
- shrubGeo.computeVertexNormals()
- const shrubs=fieldPool(shrubGeo,new T.MeshLambertMaterial({map:maps.leaves}),1600)
- const grassMat=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})
- grassMat.onBeforeCompile=s=>{
-  s.uniforms.breeze=uniforms.time
-  s.vertexShader='uniform float breeze;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed.x+=position.y*.15*sin(breeze*2.+instanceMatrix[3].x*.6+instanceMatrix[3].z*.4);')
+ granite.computeVertexNormals()
+ const ledges=fieldPool(granite,new T.MeshLambertMaterial({map:maps.stone}),720)
+ ledges.receiveShadow=ledges.castShadow=true
+ // Near trunks, forks and flared roots share a single bark draw.
+ const barkShape=new T.CylinderGeometry(.27,1,1,9,5)
+ const barkPoints=barkShape.attributes.position
+ for(let i=0;i<barkPoints.count;i++){
+  const a=barkPoints.getX(i),b=barkPoints.getY(i),c=barkPoints.getZ(i)
+  const flare=1+.24*Math.max(0,-b*4-1)+.07*sin(7*a+3*c)
+  barkPoints.setXYZ(i,a*flare+.12*sin(7*b+2),b,c*flare+.09*cos(8*b))
  }
- const tuft=new T.BufferGeometry(),points=[]
- for(let k=0;k<11;k++){
-  const a=k*2.4,u=cos(a),v=sin(a),r=.24+.12*sin(k)
-  const h=.65+.31*cos(k),tip=[u*.79,h,v*.79]
-  const left=[r*u-.032*v,0,r*v+.032*u],right=[r*u+.032*v,0,r*v-.032*u]
-  const bend=[u*.4,h*.69,v*.4]
-  points.push(...left,...right,...bend,...left,...bend,...tip,...bend,...right,...tip)
+ barkShape.computeVertexNormals()
+ const wood=fieldPool(barkShape,new T.MeshLambertMaterial({map:maps.bark,color:new T.Color(.98,1.44,1.63)}),4200)
+ wood.castShadow=wood.receiveShadow=true
+ function closeTree(a,y,b,h,tile){
+  if(Math.hypot(a-groveCenter.value.x,b-groveCenter.value.y)>=30)return
+  const thick=tile>1,base=h*(thick?.049:.024),rise=h*(thick?.202:.36),spin=a*12+b*3
+  scatter(wood,a,y+rise*.48,b,base,rise*1.1,base,spin,0xb8aa98)
+  for(let k=0;k<3;k++){
+   const angle=spin+k*2.094
+   const root=base*1.55
+   scatter(wood,a+root*.5*cos(angle),y+base*.39,b+root*.5*sin(angle),base*.49,base*2.3,base*.54,-angle,0x998872,.86)
+   const spread=h*(.075+.047*sin(angle)),up=h*(.09+.042*cos(angle))
+   scatter(wood,a+spread*.5*cos(angle),y+rise*.82+up*.5,b+spread*.5*sin(angle),base*.28,Math.hypot(spread,up),base*.28,-angle,0xab9d89,-Math.atan2(spread,up))
+  }
  }
- tuft.setAttribute('position',new T.Float32BufferAttribute(points,3));tuft.computeVertexNormals()
- const grassShade=[]
- for(let i=1;i<points.length;i+=3){
-  const y=points[i],v=.35+.84*y
-  grassShade.push(v*(.86+.2*y),v,v*.82)
- }
- tuft.setAttribute('color',new T.Float32BufferAttribute(grassShade,3))
- const grass=fieldPool(tuft,grassMat,13400)
- const petals=fieldPool(new T.IcosahedronGeometry(.04,0),new T.MeshLambertMaterial(),1800)
- trunks.castShadow=crowns.castShadow=shrubs.castShadow=true
- grass.receiveShadow=trunks.receiveShadow=shrubs.receiveShadow=true
- grass.userData.foliage=petals.userData.foliage=true
- const patchPool=[shrubs,grass,petals],cache=new Map()
- const all=[trunks,limbsPool,crowns,...patchPool]
+ const all=[crowns,wood,ledges,...patchPool]
  let old=''
  return function(){
   const cx=Math.round(x/8),cz=Math.round(z/8),key=[cx,cz,quality.value].join()
@@ -391,20 +419,27 @@ function createFields(){
   const density=presets[quality.value][4]
   for(const m of all)m.count=0
   const X=cx*8,Z=cz*8
+  groveCenter.value.set(X,Z)
+  for(const p of shoreTrees)closeTree(p.x,p.y,p.z,p.h,p.tile)
   for(let i=Math.floor(X/20)-7;i<=Math.floor(X/20)+7;i++)for(let j=Math.floor(Z/20)-7;j<=Math.floor(Z/20)+7;j++){
+   const seed=fieldSeed(i-401,j+840)
+   const u=i*20+20*seed(),v=j*20+20*seed()
+   if(seed()<.47&&bushDensity(u,v)<-.28&&radiusAt(u,v)>1.65&&padNear(u,v,14)<0&&!nearTrack(u,v,9)&&!trail(u,v)&&!atCounter(u,v)&&!(v>452&&v<648&&Math.abs(u)<154)&&Math.hypot(u,v-campZ)>20){
+    const heading=.65+.44*sin(u*.043+v*.019)
+    for(let n=-3;n<=3;n++){
+     const a=u+n*1.28*cos(heading),b=v+n*1.28*sin(heading)+seed()*.82
+     if(nearTrack(a,b,5)||trail(a,b)||atCounter(a,b)||radiusAt(a,b)<1.4)continue
+     const size=(2.35+seed())/(1+.51*Math.abs(n))
+     scatter(ledges,a,ground(a,b)-.21,b,size,size*(.43+.4*seed()),size*.83,-heading,seed()<.5?0xb3aa9b:0x958f82,.28*sin(n))
+    }
+   }
    for(const p of forestCell(i,j)){
     const {x:a,y,z:b,h,spin}=p,dist=(a-X)**2+(b-Z)**2
     if(dist>135**2)continue
-    scatter(trunks,a,y+h*.32-.2,b,h*.032,h*.73,h*.032,spin,0xaf9880,.009*sin(spin*2))
-    for(let k=0;k<(dist<55**2?4:2);k++){
-     const dir=spin+k*2.4
-     const spread=.14+.061*cos(dir*2.3),height=.62+k*.092+.044*sin(dir)
-     if(dist<72**2){
-      const rise=height-(.375+k*.065)
-      scatter(limbsPool,a+spread*h*.5*cos(dir),y+h*(height-rise*.5),b+spread*h*.5*sin(dir),h*.012,h*Math.hypot(rise,spread),h*.012,-dir,0xa59676,-Math.atan2(spread,rise))
-     }
-     scatter(crowns,a+spread*h*cos(dir),y+h*height,b+spread*h*sin(dir),h*(.52+.1*sin(dir)),h*(.39+.09*cos(dir)),h*.46,dir,k%2?0x779454:0x496d52,.12*sin(dir))
-    }
+    const wet=moisture(a,b),tile=Math.floor(Math.abs(spin*23))%4
+    const width=h*[.73,1.12,.85,.97][tile]*(.88+.11*sin(spin)+.15*(1-wet))
+    closeTree(a,y-.025*h,b,h,tile)
+    scatter(crowns,a,y-.025*h,b,width,h,tile+1,spin,wet<.28?0xcac19b:0xa6b9a7)
    }
   }
   for(let i=cx-5;i<=cx+5;i++)for(let j=cz-5;j<=cz+5;j++){
@@ -415,11 +450,31 @@ function createFields(){
     if((Math.abs(a-9.7)<5.4&&Math.abs(b-185)<3.8)||deckAt(a,b)||padNear(a,b,5)>0||b>461&&b<640&&Math.abs(a)<142||Math.abs(a+9)<3.2&&Math.abs(b-26)<2.8)continue
     if(r<(a< -34?1.065:1.24)||trail(a,b)||nearTrack(a,b,2.42)||Math.hypot(a,b-campZ)<4||atCounter(a,b))continue
     const y=ground(a,b),h=.19+rand()*.36,w=.23+rand()*.39,spin=rand()*6
-    if(k<6&&r>1.35&&bushDensity(a,b)>.15&&!nearTrack(a,b,3.25)){
-     scatter(shrubs,a,y+.19,b,w*1.6,h*1.5,w*1.35,spin,k%3?0x61773a:0x73674e)
+    const wet=moisture(a,b)
+    const patch=sin(a*.38+b*.21)+cos(b*.54-a*.12)
+    const open=bushDensity(a,b)<.15
+    if(k<6+7*wet&&r>1.35&&!nearTrack(a,b,3.25)){
+     const tile=wet>.56&&k%2?3:k%3
+     scatter(herbs,a,y-.046,b,w*3,h*(open?2.3:3),tile+1,spin,open?0xd5c593:0xadc19d)
     }
-    scatter(grass,a,y-.034,b,w,h,w,spin,k%4===0?0xc0ac52:k%3?0x869342:0x637937)
-    if(k%9===0)scatter(petals,a,y+h*.78,b,1,.64,1,spin,k%2?0xffc342:0xfff7d3)
+    const tall=patch>.25
+    scatter(herbs,a,y-.035,b,w*(tall?2.3:1.45),h*(tall?1.25:.64),k%5?7:8,spin,wet<.28?0xe4c58d:k%3?0xa7b282:0x899c74)
+    if(k%6===0)scatter(herbs,a+.13,y-.03,b,w*1.3,h*.86,k%12?5:6,spin,0xd8d7bb)
+    // Broken rock outcrops and fallen timber in the gaps between groves.
+    if(k<3&&open&&r>1.4&&!nearTrack(a,b,5)&&padNear(a,b,8)<0&&!atCounter(a,b)){
+     if(patch>.58){
+      for(let n=0;n<4;n++){
+       const px=a+n*.43*cos(spin),pz=b+n*.43*sin(spin),size=(w+.52)/(1+.43*n)
+       scatter(pebbles,px,ground(px,pz)-.12,pz,size,size*(.5+.28*sin(spin+n)),size*.69,spin+n,0xa59c87,.31*sin(n))
+      }
+     }else if(k===0&&patch<-.58)scatter(deadwood,a,y+.085,b,.14,2+w*2,.14,spin,0xab9784,PI/2)
+    }
+    if(k%15===0&&sin(a*.39+b*.21)*cos(b*.53)+.5*sin(b*.9-a*.65)<.15){
+     for(let n=0;n<3;n++){
+      const size=(.056+w*.19)/(1+n*.71),px=a+cos(spin+n)*n*.14,pz=b+sin(spin+n)*n*.17
+      scatter(pebbles,px,ground(px,pz)-.008,pz,size,size*(.45+.2*cos(spin)),size*.77,spin+n,n%2?0xc5b496:0x99968b,.19*sin(spin))
+     }
+    }
    }
    })
   }
@@ -1062,7 +1117,10 @@ function trackField(){
  return tex
 }
 function finishGround(mat,field){
+ applyRelief(mat)
+ const relief=mat.onBeforeCompile
  mat.onBeforeCompile=s=>{
+  relief(s)
   s.uniforms.routeField={value:field}
   s.uniforms.dirt={value:maps.road}
   s.uniforms.meadow={value:maps.meadow}
