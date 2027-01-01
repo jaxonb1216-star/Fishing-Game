@@ -331,13 +331,28 @@ function effects(){
  })
  const rifle=new T.Group();cam.add(rifle)
  function stock(c,a,b,d,w,h,l){return put(box,c,a,b,d,w,h,l,rifle)}
- stock(0x845231,0,-.04,-.18,.092,.12,.71).material.map=maps.plank
+ const wood=stock(0xad6942,0,-.039,-.186,.098,.105,.78)
+ wood.material.map=maps.plank;wood.material.bumpMap=maps.plank;wood.material.bumpScale=.005
+ stock(0x563829,0,-.088,-.18,.075,.04,.65)
+ for(const d of [-.56,-.27,-.13]){
+  stock(0xba8f58,0,-.041,d,.1,.107,.011)
+ }
+ for(const d of [-.4,-.26])stock(0x1b2428,0,.106,d,.065,.106,.032)
+ for(const d of [-.53,-.45,-.198,-.15]){
+  const band=put(tube,0x586365,0,.16,d,.061,.012,.061,rifle)
+  band.rotation.x=PI/2
+ }
+ stock(0x242e31,.058,.05,-.21,.079,.021,.023)
+ put(sphere,0x464e51,.104,.05,-.21,.021,.021,.021,rifle)
+ put(sphere,0x86caca,-.012,.176,-.127,.021,.006,.004,rifle)
+ put(sphere,0x325659,.097,-.178,-.03,.071,.077,.217,rifle).rotation.y=.38
  stock(0x27373a,0,.026,-.29,.082,.074,.43)
  for(const [d,h,len,r] of [[-.69,.051,.59,.021],[-.32,.16,.33,.052],[-.5,.16,.084,.065],[-.17,.16,.058,.058]]){
   put(tube,0x2a3236,0,h,d,r,len,r,rifle).rotation.x=PI/2
  }
  stock(0x263237,0,.102,-.32,.05,.07,.13)
- put(tube,0x396e78,0,.16,-.138,.042,.009,.042,rifle).rotation.x=PI/2
+ const lens=put(tube,0x215067,0,.16,-.135,.043,.009,.043,rifle)
+ lens.rotation.x=PI/2;lens.material.roughness=.16;lens.material.emissive.setHex(0x0d2228)
  put(sphere,0xc58961,-.02,-.072,-.469,.068,.064,.089,rifle)
  put(sphere,0x31564b,-.13,-.16,-.29,.067,.071,.25,rifle).rotation.y=-.53
  rifle.visible=false
@@ -366,9 +381,10 @@ function moveEffects(dt){
  scopeBtn.hidden=!hunting
  reloadInfo.hidden=!hunting
  const reload=max(0,reloadAt-t)
- reloadInfo.textContent=reload?'Reloading · '+reload.toFixed(1)+' s':'Ready · Q scope'
- f.rifle.position.set(.23,-.325-.19*sin(PI*reload),-.34+.09*reload**7)
- f.rifle.rotation.set(-.31*sin(PI*reload),.19,.22*sin(PI*reload))
+ reloadInfo.textContent=reload?'Reloading · '+reload.toFixed(1)+' s':'Wattle rifle · Ready'
+ const bobble=sin(stride)*min(1,pace/4)
+ f.rifle.position.set(.24+.008*bobble,-.314+.006*bobble-.165*sin(PI*reload),-.48+.09*reload**7)
+ f.rifle.rotation.set(.068-.31*sin(PI*reload),.273,.22*sin(PI*reload))
  if(ride&&Math.abs(ride.velocity)>1&&t>smokeTime){
   const wet=ride.v.kind==='boat'
   smokeTime=t+.08
@@ -400,7 +416,7 @@ function setScope(on){
 function fieldImpact(){
  const ray=new T.Raycaster()
  ray.setFromCamera(new T.Vector2(),cam);ray.far=48
- const surfaces=scene.children.filter(o=>o.visible&&o.isMesh&&o!==water&&o!==sky&&o!==ring&&o!==line&&o!==grassBed&&o!==blades&&o.geometry!==leaves&&!fieldFX.marks.includes(o))
+ const surfaces=scene.children.filter(o=>o.visible&&o.isMesh&&o!==water&&o!==sky&&o!==ring&&o!==line&&o!==grassBed&&o!==blades&&o.geometry!==leaves&&!o.userData.foliage&&!fieldFX.marks.includes(o))
  for(const group of scene.children)if(group.visible&&group.userData.fixture)group.traverseVisible(o=>{if(o.isMesh)surfaces.push(o)})
  const hit=ray.intersectObjects(surfaces,false)[0]
  const p=ray.ray.intersectPlane(new T.Plane(new V(0,1,0),0),new V())
