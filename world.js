@@ -220,7 +220,7 @@ function buildTent(A,B){
   const m=put(box,c,a,y,b,w,h,d,home)
   if(c===canvas)m.userData.fabric=true
   if(!c.isMaterial){
-   m.material.map=c===wood?maps.plank:maps.earth;m.material.bumpMap=m.material.map;m.material.bumpScale=.007
+   m.material.map=c===wood?maps.cedar:c===canvas?maps.linen:maps.denim;m.material.bumpMap=m.material.map;m.material.bumpScale=.007
   }
   m.castShadow=m.receiveShadow=true
   return m
@@ -239,6 +239,15 @@ function buildTent(A,B){
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute([-2.38,2.31,0,2.38,2.31,0,0,3.27,0],3));g.computeVertexNormals()
   const panel=mesh(g,canvas,home);panel.position.z=side*2.62;panel.userData.gable=true
+  const gear=[]
+  for(const s of [-1,1]){
+   gear.push([side*1.64+s*.265,.35,-1.963,.074,.5,.025,0x4e4539],
+    [side*1.64+s*.265,.65,-1.61,.074,.037,.712,0x574d3d],
+    [side*1.62,.633,-.27+s*.13,1.07,.023,.04,0x47574d])
+  }
+  gear.push([side*1.64,.46,-1.968,.172,.107,.024,0xc4ae72],[side*1.64,.46,-1.988,.09,.035,.02,0x433830])
+  for(let j=0;j<5;j++)gear.push([side*1.17,.23+j*.47,-2.681,.16,.058,.045,0x284443])
+  fittings(home,gear)
  }
  // Folding table, kettle, mugs, field notes and storage.
  block(wood,0,.78,2.04,1.76,.085,.62)
@@ -249,7 +258,29 @@ function buildTent(A,B){
   block(wood,side*1.64,.32,-1.61,.88,.52,.68)
   block(trim,side*1.64,.61,-1.61,.9,.08,.7)
  }
- put(sphere,0x67716a,-.62,.956,2.03,.16,.15,.16,home)
+ const kettle=put(sphere,0x91a29e,-.62,.956,2.03,.16,.15,.16,home)
+ finishSurface(kettle.material,maps.steel,.003,.31)
+ put(tube,0x363e3c,-.62,1.085,2.03,.107,.026,.107,home)
+ put(sphere,0x181f21,-.62,1.117,2.03,.039,.028,.039,home)
+ put(trunk,0x697574,-.798,1.001,2.03,.028,.182,.048,home).rotation.z=.85
+ const loop=new T.TorusGeometry(1,.092,6,18)
+ put(loop,0x292a24,-.62,1.096,2.03,.131,.152,.124,home)
+ for(const s of [-1,1]){
+  put(loop,0xb6915e,s*.391,.896,1.96,.039,.044,.067,home)
+  put(tube,0x462e1c,s*.32,.961,1.96,.053,.006,.053,home)
+ }
+ const sewing=[]
+ for(const s of [-1,1]){
+  for(const z of [-.46,.44,1.34])sewing.push([s*1.62,.421,z,1.153,.069,.114,0x412e26])
+  for(let i=0;i<4;i++)sewing.push([s*1.62,.587,.625+i*.088,1.09,.033,.056,i%2?0x9d5937:0xbbae85])
+  sewing.push([s*2.26,1.11,.58,.057,.44,1.68,0x465948],[s*2.22,1.286,.58,.076,.097,1.78,0xdb9e5a])
+  for(let k=0;k<4;k++)sewing.push([s*2.212,1.058,.04+k*.38,.063,.305,.024,0xcac3a0])
+ }
+ for(let j=0;j<17;j++)sewing.push([0,.089,-.12+j*.091,1.49,.024,.093,[0x374d4b,0xd2a672,0x853d2a,0x375854,0x324948][j%5]])
+ sewing.push([0,1.81,2.538,1.34,1.04,.064,0x484239],[0,1.81,2.49,1.21,.91,.056,0xbdb994])
+ for(let j=0;j<4;j++)sewing.push([-.44+j*.272,1.84+.12*sin(j*2),2.451,.21,.3,.019,j%2?0xffdeb4:0xe4d3ac,0,0,.17*sin(j)])
+ fittings(home,sewing)
+
  block(0xe9d4a8,.58,.84,2.02,.31,.037,.34).rotation.y=.29
  block(trim,0,2.21,-2.63,2.12,.32,.12)
  block(wood,0,2.96,-.3,.035,.57,.035)
@@ -262,7 +293,7 @@ function buildTent(A,B){
  fireSites.push({pit,a:A+4,b:B-5})
  for(let i=0;i<10;i++){
   const a=i*PI/5
-  put(rock,0x786a5d,4+.73*cos(a),.1,-5+.73*sin(a),.27,.2,.26,pit)
+  finishSurface(put(rock,0xbfafa0,4+.73*cos(a),.1,-5+.73*sin(a),.27,.2,.26,pit).material,maps.concrete,.019)
  }
  for(let i=0;i<5;i++){
   const log=put(new T.CylinderGeometry(.082,.106,1.06,9),0x553122,4+.12*cos(i*2),.15+i*.06,-5+.13*sin(i*2),1,1,1,pit)
@@ -385,6 +416,12 @@ function createWildlife(){
   put(sphere,0x22252b,0,.01,.238,.089,.027,.16,bird)
   put(sphere,0xf3f0d6,0,.065,.092,.079,.028,.083,bird)
   for(const side of [-1,1])put(sphere,0x1a1513,.053*side,.067,-.194,.014,.014,.014,bird)
+  put(trunk,0x69634d,0,.022,-.317,.031,.131,.036,bird).rotation.x=-PI/2
+  for(const [j,wing] of wings.entries()){
+   const strokes=[]
+   for(let k=0;k<5;k++)strokes.push([(j?1:-1)*(.379+k*.034),.006,.034-k*.018,.169-k*.011,.018,.029,k<2?0x465267:0x202632,0,(j?1:-1)*(.13+k*.106)])
+   fittings(wing,strokes,maps.linen,rock)
+  }
   flock.push({bird,wings})
  }
  for(let i=0;i<10;i++){
@@ -405,6 +442,12 @@ function createWildlife(){
    put(sphere,coat,.089*side,.15,.092,.083,.118,.103,bunny)
   }
   bunny.traverse(m=>{if(m.isMesh){m.material.map=maps.earth;m.castShadow=true}})
+  const whiskers=[]
+  for(const s of [-1,1]){
+   for(let k=0;k<3;k++)whiskers.push([s*.074,.235-k*.011,-.279,.126,.002,.002,0xf4e4d6,0,-s*.12,s*(.28-.21*k)])
+   whiskers.push([s*.089,.297,-.25,.008,.008,.008,0xffffff])
+  }
+  fittings(bunny,whiskers)
   rabbits.push(bunny)
  }
  return dt=>{
@@ -680,6 +723,9 @@ function reserveWildlife(){
    form(bird,black,side*.085,.292,-.21,.01,.01,.01)
   }
   joint(bird,0x382820,[0,.08,.15],[0,.17,.36],.075)
+  const feathers=[]
+  for(const s of [-1,1])for(let k=0;k<6;k++)feathers.push([s*.149,.139-k*.008,.052+k*.026,.019,.015,.095,k<2?0x997352:k===2?0xf6d89a:0x285645,-.19])
+  fittings(bird,feathers,maps.linen,rock)
   ducks.push(bird)
  }
  for(let i=0;i<3;i++){
@@ -702,6 +748,9 @@ function reserveWildlife(){
    form(roo,0xbb9679,side*.079,1.01,-.181,.024,.089,.017,.34).rotation.z=-side*.31
    form(roo,0x28231e,side*.094,.453,-.334,.027,.042,.03,.45)
   }
+  const muzzle=[]
+  for(const s of [-1,1])muzzle.push([s*.049,.83,-.367,.036,.042,.044,0xb59370],[s*.027,.845,-.387,.013,.014,.017,0x1e1b18],[s*.096,.891,-.275,.006,.006,.006,0xf8ead1])
+  fittings(roo,muzzle,maps.linen,rock)
   roos.push(roo)
  }
  return {

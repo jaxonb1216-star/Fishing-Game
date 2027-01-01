@@ -1258,6 +1258,8 @@ for(const [i,f] of fish.entries()){
  float edge=plate.x+1.08*plate.y*plate.y-.42;
  float detail=smoothstep(-.54,-.38,uvF.x)*(1.-smoothstep(.72,.98,uvF.x))*(1.-smoothstep(.28,.9,fwidth(tile.x)));
  if(${i===6?'false':'true'}){
+  float nacre=sin(uvF.x*14.+uvF.y*35.+1.4*sin(uvF.x*5.));
+  diffuseColor.rgb+=detail*vec3(.018,.052,.085)*nacre;
   diffuseColor.rgb*=1.+detail*(.14*plate.x-.25*exp(-abs(edge)*20.)+.05*sin(floor(tile.y)*83.+floor(tile.x)*34.));
   diffuseColor.rgb+=vec3(.19,.24,.21)*detail*exp(-abs(edge+.086)*31.)*smoothstep(-.2,.21,plate.y);
  }
@@ -1598,6 +1600,7 @@ for(const [name,src] of Object.entries(terrainPack)){
  tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=4
  maps[name]=tex
 }
+materialLibrary()
 maps.grass.repeat.set(.35,.35);maps.road.repeat.set(.43,.43)
 maps.plank.repeat.set(.52,.43)
 scene.traverse(o=>{
@@ -1613,6 +1616,7 @@ scene.traverse(o=>{
  o.material.map=tex;o.material.bumpMap=tex;o.material.bumpScale=o.geometry===terrain?.045:.009
  o.material.needsUpdate=true
 })
+dressAngler()
 const grass=new T.ConeGeometry(.028,1,3),blades=new T.InstancedMesh(grass,new T.MeshStandardMaterial({color:0x93aa50}),5800)
 for(let i=0;i<blades.count;i++){
  const a=R()*2*PI,r=R()<.5?1.024+R()*.055:1.23+R()*.17
@@ -2238,7 +2242,8 @@ function threadRod(tip){
  const finish=stageStore(0),h=ground(5,10.5)
  function timber(c,dx,y,dz,w,b,d){
   const m=put(box,c,5+dx,h+y,10.5+dz,w,b,d)
-  m.material.map=maps.plank;m.material.bumpMap=maps.plank;m.material.bumpScale=.01
+  finishSurface(m.material,y===2.38?maps.roof:y===1.15?maps.steel:maps.cedar,.01)
+  m.material.color.multiplyScalar(y===1.15?2.5:1.23)
   m.castShadow=m.receiveShadow=true
  }
  for(const dx of [-1.75,1.75])for(const dz of [-.72,.72])timber(0x735038,dx,1.18,dz,.13,2.36,.13)
