@@ -20,7 +20,7 @@ function vehiclePrice(v){
  return [1250,4800,12500,3900,9500,440][fleet.indexOf(v)]
 }
 function expeditionBalance(){
- return trips.prizes-(trips.tent?2500:0)+trips.harvests*55+trips.bucks*45-fieldKit.reduce((sum,k)=>sum+(trips.kit.includes(k.name)?k.cost:0),0)+trips.photos.length*25-fleet.reduce((sum,v)=>sum+(trips.garage.includes(v.name)?(trips.paid?.[v.name]??v.cost):0),0)
+ return trips.prizes-properties.reduce((sum,p)=>sum+(ownsLand(p)?p.price:0),0)-(trips.tent?2500:0)+trips.harvests*55+trips.bucks*45-fieldKit.reduce((sum,k)=>sum+(trips.kit.includes(k.name)?k.cost:0),0)+trips.photos.length*25-fleet.reduce((sum,v)=>sum+(trips.garage.includes(v.name)?(trips.paid?.[v.name]??v.cost):0),0)
 }
 let contactMap
 function vehicleModel(v){
@@ -257,7 +257,7 @@ function dealerAt(){
 function vehicleClear(v,a,b,heading){
  for(const [other,m] of parked)if(other!==v&&m.parent===(inCoast?coast.scene:scene)&&Math.hypot(a-m.position.x,b-m.position.z)<2.6)return false
  if(inCoast)return v.kind==='boat'&&Math.abs(a)<oceanLimits.side&&b< -5&&b> -oceanLimits.boat
- if(v.kind==='ute'&&Math.abs(a)<130&&b>466)return false
+ if(v.kind==='ute'&&Math.abs(a)<130&&b>466&&b<640)return false
  const boat=v.kind==='boat',r=boat&&v===fleet[0]?.54:.97
  for(const side of [-r,0,r])for(const d of [-1.72,0,1.72]){
   const A=a+cos(heading)*side+sin(heading)*d,B=b+sin(heading)*side-cos(heading)*d
@@ -573,6 +573,8 @@ function fieldAction(){
  lastFieldAction=t
  const o=findWildlife()
  if(fieldMode==='hunt'){
+  const locked=privateGround(x,z)||(o&&privateGround(o.position.x,o.position.z))
+  if(locked)return messageField(locked.name+' / Buy hunting rights in Career & home')
   if(o&&!deer.some(d=>d.g===o))return messageField('Protected wildlife · Photos only')
   reloadAt=t+1;fx('report')
   if(!o){fieldImpact();messageField('Missed');return}
@@ -686,6 +688,12 @@ function updateOutdoors(){
  if(fieldMode){
   stowBtn.hidden=true
   fieldTarget=findWildlife()
+  const locked=fieldMode==='hunt'&&(privateGround(x,z)||(fieldTarget&&privateGround(fieldTarget.position.x,fieldTarget.position.z)))
+  if(locked){
+   fieldTarget=null;reticle.classList.remove('locked')
+   hint.textContent=locked.name+' / Private land / Buy in Career & home'
+   return
+  }
   reticle.classList.toggle('locked',!!fieldTarget)
   if(t>=until)hint.textContent=fieldTarget?(fieldTarget.userData.points?fieldTarget.userData.points+'-point buck':fieldTarget.name)+(trips.kit.includes('Field glasses')?' · '+Math.round(cam.position.distanceTo(fieldTarget.position))+' m':'')+(fieldMode==='hunt'&&!deer.some(d=>d.g===fieldTarget)?' · Protected':''):fieldMode==='hunt'?'Search grassland for deer':'Centre wildlife for a photo'
  }else if(ride){
