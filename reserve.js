@@ -128,7 +128,7 @@ function setupLocal(p,color){
  put(sphere,0xb9ad8c,0,.21,.71,.38,.11,.24,shelter)
  for(const side of [-1,1]){
   const tarp=put(box,color,side*.55,1.12,0,1.57,.045,2.65,shelter)
-  tarp.rotation.z=-side*.77;tarp.material.map=maps.earth
+  tarp.rotation.z=-side*.77;finishSurface(tarp.material,maps.linen)
   put(trunk,0x564330,side*1.09,.28,0,.047,.6,.047,shelter)
  }
 }
@@ -537,6 +537,22 @@ function dressStores(){
   [-9,26,6,3.15,'GUMTREE FIELD','OPTICS   /   HUNTING   /   BOOTS']]){
   const finish=stageStore(w===4?0:b===26?3:a<0?1:2)
   const floor=ground(a,b),front=b-(w===4?1.24:2.5)
+  const facade=new T.Group()
+  scene.add(facade);facade.position.set(a,floor,front)
+  const accent=w===4?0x297364:b===26?0x934029:a<0?0x2a637c:0x973e31
+  const trim=[]
+  for(let k=0;k<18;k++){
+   const u=-w/2+w*(k+.5)/18,c=k%2?accent:0xf3dfaa
+   trim.push([u,h-.32,-.29,w/18+.002,.057,.68,c,-.235],[u,h-.46,-.615,w/18+.002,.14,.04,c])
+  }
+  for(const s of [-1,1]){
+   const u=s*(w/2-.36)
+   trim.push([u,h-.53,-.2,.054,.057,.83,0x454439],[u,.42,.18,.075,.84,.075,0x423631])
+   for(let k=0;k<4;k++)trim.push([u,.12+k*.178,.15,.44,.136,.52,k%2?0xa16739:0xb8804f])
+   for(const side of [-1,1])trim.push([u+side*.19,.38,-.12,.056,.76,.044,0x684426])
+   trim.push([u,.45,-.145,.25,.093,.016,accent],[u,.65,-.145,.19,.044,.016,0xe0bf88])
+  }
+  fittings(facade,trim)
   badge(a,floor+h+.04,front-.14,name,sub)
   detail(a,floor+h,front,w,.37,.22,0x865637,true)
   for(const side of [-1,1]){
@@ -568,14 +584,26 @@ function dressStores(){
  for(const level of [1.31,1.69,2.04]){
   detail(5,y+level,10.95,3.5,.04,.34,0xad7749,true)
   for(let j=-5;j<=5;j++){
-   put(tube,0xd1c394,5+j*.28,y+level+.12,10.9,.09,.2,.09)
-   put(tube,[0xb2512f,0x20454a,0xcfa43b][(j+6)%3],5+j*.28,y+level+.22,10.9,.095,.05,.095)
+   if((j===-2&&level===1.69)||(j===3&&level===2.04))continue
+   const h=.135+.074*(1+sin(j*23+level*8)),px=5+j*.28+.023*cos(j*6.5+level*19)
+   const c=[0xb2512f,0x20454a,0xcfa43b][(j+6)%3]
+   put(tube,0xdbcda5,px,y+level+.022+h*.5,10.9,.09,h,.09)
+   put(tube,c,px,y+level+.038+h,10.9,.095,.042,.095)
+   put(tube,c,px,y+level+.022+h*.54,10.9,.091,h*.36,.091)
   }
  }
  for(let i=0;i<6;i++){
   put(trunk,0x2c3836,6.23+i*.1,y+1.22,9.65,.029,2.28,.03)
   put(tube,0xc29a52,6.23+i*.1,y+.57+i*.09,9.57,.083,.069,.083).rotation.z=PI/2
  }
+ const counterTrim=new T.Group()
+ scene.add(counterTrim);counterTrim.position.set(5,y,10.5)
+ const stock=[[0,.93,-.834,3.59,.067,.046,0xb9925f],[0,.099,-.832,3.59,.112,.048,0x806343]]
+ for(let k=-4;k<=4;k++){
+  stock.push([k*.36,1.245,-.5,.267,.041,.235,0xe0c38b],[k*.36,1.162,-.612,.132,.056,.015,0xe8dcba],
+   [k*.36,1.162,-.623,.093,.012,.01,0x324238],[k*.39,.51,-.833,.034,.78,.04,0x996d4a])
+ }
+ fittings(counterTrim,stock)
  finishTackle()
 }
 
@@ -682,7 +710,7 @@ function buildShopTeam(){
   g.position.set(p.a,h,p.b)
   const oval=(color,a,b,c,w,d,l,parent=g)=>part(parent,sphere,color,a,b,c,w,d,l)
   const dark=0x203032
-  oval(p.shirt,0,1.16,0,.29,.385,.17)
+  finishSurface(oval(p.shirt,0,1.16,0,.29,.385,.17).material,maps.linen)
   oval(dark,0,.88,0,.238,.157,.158)
   oval(p.skin,0,1.485,0,.093,.117,.1)
   head.position.y=1.65
@@ -699,6 +727,9 @@ function buildShopTeam(){
   part(g,box,0xffe9ad,.128,1.337,-.145,.109,.05,.019)
   part(g,box,dark,.128,1.338,-.156,.071,.009,.006)
   if(i===0)part(g,box,0x213e43,0,1.03,-.163,.391,.424,.036)
+  const uniform=[[0,1.31,-.161,.021,.132,.014,0xe1c399],[0,1.133,-.177,.01,.202,.018,0x33423e],[0,.945,-.139,.438,.061,.061,0x4f3728],[0,.951,-.181,.078,.047,.018,0xe8b458]]
+  for(const s of [-1,1])uniform.push([s*.091,1.41,-.126,.114,.091,.039,0x314847,0,0,s*.46],[s*.131,1.157,-.153,.135,.131,.043,0x354c45],[s*.131,1.208,-.178,.141,.035,.012,0xc6b078])
+  fittings(g,uniform)
   p.arms=[]
   for(const side of [-1,1]){
    oval(p.skin,side*.152,-.016,0,.028,.055,.027,head)
@@ -706,8 +737,8 @@ function buildShopTeam(){
    oval(0x28211e,side*.064,.009,-.15,.012,.015,.009,head)
    oval(0xffffff,side*.064+.004,.015,-.158,.004,.004,.003,head)
    oval(p.hair,side*.065,.052,-.142,.035,.008,.009,head)
-   oval(dark,side*.12,.49,0,.107,.46,.12)
-   oval(0x342923,side*.12,.075,-.045,.116,.079,.18)
+   finishSurface(oval(0x6c8291,side*.12,.49,0,.107,.46,.12).material,maps.denim)
+   finishSurface(oval(0xa4876b,side*.12,.075,-.045,.116,.079,.18).material,maps.leather)
    const arm=new T.Group();arm.position.set(side*.249,1.386,0);g.add(arm)
    oval(p.shirt,0,-.133,0,.099,.202,.098,arm)
    const fore=new T.Group();fore.position.y=-.284;arm.add(fore)

@@ -25,6 +25,7 @@ function expeditionBalance(){
 let contactMap
 function vehicleModel(v){
  const model=buildVehicle(v)
+ vehicleTrim(model,v)
  if(v.kind==='ute'){
   if(!contactMap){
    const c=document.createElement('canvas');c.width=c.height=64
@@ -38,8 +39,10 @@ function vehicleModel(v){
  model.traverse(o=>{
   if(!o.isMesh||!o.material.isMeshStandardMaterial||o.material.transparent||!o.geometry.attributes.uv)return
   const m=o.material
-  if(!m.map)m.map=maps.earth
-  m.roughnessMap=maps.soil;m.bumpMap=maps.earth;m.bumpScale=.004
+  if(!m.map&&o.parent===model&&o.geometry!==sphere){
+   finishSurface(m,maps.steel,.003,.49)
+   m.color.multiplyScalar(2.65)
+  }
  })
  return model
 }
@@ -203,7 +206,8 @@ function buildHuntingStore(){
  for(let j=0;j<12;j++)timber(0,.32+j*.22,2,5.7,.213,.18,j%2?0xaa7954:0x98714d)
  for(const s of [-1,1]){
   for(const d of [-2,2])timber(s*2.74,1.57,d,.22,3,.22,0x704127)
-  timber(s*1.61,3.36,0,3.48,.18,5.25,0x355147).rotation.z=-s*.32
+  const roof=timber(s*1.61,3.36,0,3.48,.18,5.25,0x698578)
+  roof.rotation.z=-s*.32;finishSurface(roof.material,maps.roof,.025,.47)
   timber(s*2.72,.7,0,.14,1,4)
   for(let i=0;i<3;i++)timber(s*1.86,1+i*.55,1.66,1.55,.09,.56)
   for(let j=0;j<3;j++){
@@ -232,12 +236,13 @@ function buildDealers(){
  const finishLodge=stageStore(3);buildHuntingStore();finishLodge()
  for(const [a,v,title] of [[-6,fleet[1],'BOAT SALES'],[6,fleet[3],'UTE SALES']]){
   const finish=stageStore(a<0?1:2),h=ground(a,16)
-  put(box,0x886642,a,h+.1,16,5.9,.2,4.7).material.map=maps.plank
+  finishSurface(put(box,0xbdafa0,a,h+.1,16,5.9,.2,4.7).material,maps.concrete,.018)
   for(const s of [-1,1])for(const d of [-1,1]){
    put(box,0x765638,a+s*2.72,h+1.52,16+d*2,.132,3.08,.132)
    obstacles.push([a+s*2.72,16+d*2,.35,true])
   }
-  put(box,a<0?0x286453:0x9c5436,a,h+3.1,16,6.18,.23,4.88).castShadow=true
+  const roof=put(box,a<0?0x448574:0xb96748,a,h+3.1,16,6.18,.23,4.88)
+  roof.castShadow=true;finishSurface(roof.material,maps.roof,.022,.54)
   const display=vehicleModel(v);occupied(display,false);display.userData.fixture=true
   scene.add(display);display.rotation.y=PI/2;display.position.set(a,h+.23,16)
   obstacles.push([a-1,16,1.36],[a+1,16,1.36])
@@ -449,6 +454,11 @@ function createDeer(){
   fur(0x3a2c20,0,.271,-.369,.084,.071,.086,head)
   fur(0xffe2b0,0,.987,.568,.107,.16,.074)
   for(const side of [-1,1]){
+   fur(0x2b231f,side*.048,.29,-.432,.017,.011,.012,head)
+   fur(0xe5be90,side*.105,.378,-.246,.035,.009,.045,head).rotation.z=side*.28
+   fur(0x4e3926,side*.097,.312,-.279,.013,.014,.072,head).rotation.x=-.28
+   fur(0xf6dfba,side*.145,.456,-.14,.021,.058,.014,head).rotation.z=-side*.85
+   for(let j=0;j<7;j++)fur(0xd59b66,side*.225,.896+.04*sin(j*3),-.224+j*.068,.019,.012,.023)
    fur(0xffebbe,side*.133,.356,-.254,.005,.006,.006,head)
    fur(0x181b18,side*.114,.348,-.244,.022,.024,.022,head)
    fur(coat,side*.138,.422,-.093,.065,.144,.044,head).rotation.z=-side*.85
@@ -475,6 +485,19 @@ function createDeer(){
   deer.push({g,head,legs,until:0,phase:i,placed:false})
  }
  fieldAnimals=scene.children.filter(o=>challenges.includes(o.name))
+ for(const animal of fieldAnimals){
+  const footprint={'Fallow deer':[.92,1.73],'Rabbit':[.39,.64],'Swamp wallaby':[.66,1.05]}[animal.name]
+  if(footprint&&contactMap){
+   const patch=mesh(new T.PlaneGeometry(...footprint),new T.MeshBasicMaterial({map:contactMap,transparent:true,depthWrite:false,opacity:.7}),animal)
+   patch.rotation.x=-PI/2;patch.position.y=.035
+  }
+  if(animal.name==='Fallow deer')continue
+  animal.traverse(o=>{
+   if(o.isMesh&&o.material.isMeshStandardMaterial&&!o.isInstancedMesh&&o.geometry.attributes.uv&&o.scale.x>.03){
+    o.material.map=hide;o.material.roughness=.86
+   }
+  })
+ }
 }
 function updateDeer(dt){
  for(const [i,d] of deer.entries()){

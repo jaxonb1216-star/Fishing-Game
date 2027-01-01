@@ -12,3 +12,20 @@ The game uses the following Poly Haven CC0 assets. The offline texture pack stor
 | Ground detail | [Forest Ground 04](https://polyhaven.com/a/forest_ground_04) | Poly Haven |
 
 The game adds material tints, bump shading and procedural vegetation. All textures are bundled for offline use. No asset server or API key is needed while playing.
+
+## Model materials
+
+The following [Poly Haven CC0 materials](https://polyhaven.com/license) are bundled in materials.js. The game uses 512 or 768 pixel WebP versions of the 1K diffuse maps, with tint and relief adjusted in the renderer. No runtime downloads are required.
+
+| Surface | Asset | Creator |
+| --- | --- | --- |
+| Canvas and jackets | [Rough Linen](https://polyhaven.com/a/rough_linen) | colormass, Rico Cilliers |
+| Workwear | [Denim Fabric 04](https://polyhaven.com/a/denim_fabric_04) | colormass, Rico Cilliers |
+| Packs and footwear | [Brown Leather](https://polyhaven.com/a/brown_leather) | Rob Tuytel |
+| Vehicles and fittings | [Metal Plate 02](https://polyhaven.com/a/metal_plate_02) | Rob Tuytel |
+| Roofing | [Worn Corrugated Iron](https://polyhaven.com/a/worn_corrugated_iron) | Jenelle van Heerden, Dimitrios Savva |
+| Cabin and shop panels | [Japanese Cedar Planks](https://polyhaven.com/a/japanese_cedar_planks) | Charlotte Baglioni, Rico Cilliers |
+| Garage and display bays | [Brushed Concrete](https://polyhaven.com/a/brushed_concrete) | Dario Barresi, Dimitrios Savva |
+| Foundations | [Rock Wall 06](https://polyhaven.com/a/rock_wall_06) | Dario Barresi, Dimitrios Savva |
+
+Wildlife retains generated hide and feather detailing. Fish scales and reflective color bands are shaded in the game.

@@ -153,7 +153,7 @@ function houseBlocked(a,b){
 function buildHome(){
  if(houseModel){
   scene.remove(houseModel)
-  houseModel.traverse(o=>{if(o.userData.home)o.material.dispose()})
+  houseModel.traverse(o=>{if(o.userData.home){if(o.isInstancedMesh)o.dispose();o.material.dispose()}})
  }
  const e=trips.estate||{}
  homeStage=e.stage||0
@@ -164,14 +164,22 @@ function buildHome(){
   const m=put(box,new T.MeshStandardMaterial({map:maps.plank,color:c}),a,b,d,w,h,l,houseModel)
   m.castShadow=m.receiveShadow=m.userData.home=true;return m
  }
- wood(-2,-.2,-3.6,.11,2.5,.11);wood(-2,.9,-3.6,1,.45,.1,homeStage?0x608475:0xdbac57)
+ if(homeStage<2){wood(-2,-.2,-3.6,.11,2.5,.11);wood(-2,.9,-3.6,1,.45,.1,homeStage?0x608475:0xdbac57)}
  if(homeStage<2)return
- wood(0,-.35,0,6,.7,6);wood(0,1.5,3,6,3,.1)
+ cabinTrim(houseModel)
+ finishSurface(wood(0,-.35,0,6,.7,6,0xcfb999).material,maps.stone,.035);wood(0,1.5,3,6,3,.1)
  for(const side of [-1,1]){
-  wood(side*2,1.5,-3,2,3,.12)
+  for(const [u,v,w,h] of [[2,.555,2,1.11],[2,2.57,2,.86],[1.29,1.625,.58,1.03],[2.71,1.625,.58,1.03]]){
+   finishSurface(wood(side*u,v,-3,w,h,.12,0xc9ae8c).material,maps.cedar,.016)
+  }
+  const windowPane=wood(side*2,1.625,-3,.84,1.03,.019,0x89b1bd)
+  Object.assign(windowPane.material,{map:null,transparent:true,opacity:.34,depthWrite:false,roughness:.2})
+  const light=wood(side*1.17,2.23,-3.17,.104,.19,.12,0xffd581)
+  light.material.emissive.setHex(0xffac41);light.material.emissiveIntensity=.45
   for(const end of [-1,1])wood(side*3,1.5,end*2,.1,3,2)
   wood(side*3,.5,0,.1,1,2);wood(side*3,2.7,0,.1,.6,2)
-  wood(side*1.65,3.54,0,3.6,.18,6.8,0x526d69).rotation.z=-side*.34
+  const metalRoof=wood(side*1.65,3.54,0,3.6,.18,6.8,0x7ea29c)
+  metalRoof.rotation.z=-side*.34;finishSurface(metalRoof.material,maps.roof,.028,.54)
  }
  wood(0,3.04,0,6,.12,6,0xb39572)
  wood(0,2.76,-3,2,.48,.1)
@@ -182,7 +190,7 @@ function buildHome(){
  }
  if(homeStage===3){
   wood(4.7,2.7,0,3.7,.16,6,0x486667);wood(6.4,1.35,0,.14,2.7,6);wood(4.7,1.35,3,3.4,2.7,.14)
-  wood(4.7,-.3,0,3.4,.6,6)
+  finishSurface(wood(4.7,-.3,0,3.4,.6,6,0xd9d5c8).material,maps.concrete,.012)
  }
  function specimen(i,a,b,d,size){
   const f=fish[i].clone();houseModel.add(f);f.visible=true;f.position.set(a,b,d);f.scale.setScalar(size);f.rotation.set(0,0,0);return f
@@ -478,4 +486,132 @@ function livewellMenu(el){
   use.disabled=current;use.onclick=()=>{selectItem('Bait',i);openShop('Bait')}
  }
  btn.onclick=throwBaitNet
+}
+
+// Share maps and geometry between fixtures. Small fittings share a single draw call.
+function materialLibrary(){
+ const table={linen:'rough_linen',denim:'denim_fabric_04',leather:'brown_leather',steel:'metal_plate_02',roof:'worn_corrugated_iron',cedar:'japanese_cedar_planks',concrete:'brushed_concrete',stone:'rock_wall_06'}
+ const loader=new T.TextureLoader()
+ for(const [key,id] of Object.entries(table)){
+  const map=maps[key]=loader.load(modelPack[id])
+  map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4
+  map.name=id
+ }
+}
+function finishSurface(m,map,depth=.006,rough=.82){
+ m.map=map;m.bumpMap=map;m.bumpScale=depth;m.roughness=rough
+ return m
+}
+function fittings(parent,rows,map=maps.linen,shape=box){
+ const material=new T.MeshStandardMaterial({map,roughness:map===maps.steel?.51:.82})
+ const group=new T.InstancedMesh(shape,material,rows.length)
+ const o=new T.Object3D()
+ rows.forEach(([x,y,z,w,h,d,color,rx=0,ry=0,rz=0],i)=>{
+  o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(rx,ry,rz);o.updateMatrix()
+  group.setMatrixAt(i,o.matrix)
+  group.setColorAt(i,new T.Color(color).multiplyScalar(map===maps.steel?2.65:1.45))
+ })
+ group.receiveShadow=true;parent.add(group)
+ return group
+}
+function dressAngler(){
+ const c=angler.children
+ // Preserve skin, hair and glasses. The earlier general-purpose ground map covered faces.
+ angler.traverse(m=>{if(m.material?.map===maps.earth){m.material.map=m.material.bumpMap=null}})
+ for(const j of [0,3,4])finishSurface(c[j].material,maps.linen)
+ for(const j of [5,6])finishSurface(c[j].material,maps.leather).color.multiplyScalar(3)
+ for(const {arm,leg} of limbs){
+  finishSurface(arm.children[0].material,maps.linen)
+  finishSurface(leg.children[0].material,maps.denim).color.setHex(0x96a693)
+  for(const i of [1,3,4])finishSurface(leg.children[i].material,maps.leather)
+ }
+ const trim=[[0,1.33,.35,.345,.042,.03,0xc09a61],[0,1.11,.348,.355,.036,.027,0x2c3332],[0,1.25,.35,.114,.068,.016,0xc28e4e],[0,1.25,.362,.072,.022,.008,0xf9df96],[0,1.22,-.202,.018,.05,.016,0xe7aa56]]
+ for(const s of [-1,1]){
+  trim.push([s*.142,1.18,.35,.032,.39,.03,0x26362c],[s*.142,1.1,.367,.055,.056,.015,0xbab695],
+   [s*.125,1.31,-.153,.047,.2,.024,0x5d523e,0,0,-s*.32],[s*.145,1.233,-.18,.066,.044,.017,0xc0a26b],
+   [s*.207,1.09,.175,.068,.154,.12,0x40524b],[s*.207,1.17,.175,.07,.024,.125,0xcab48a])
+ }
+ fittings(angler,trim)
+}
+function vehicleTrim(g,v){
+ const parts=[]
+ if(v.kind==='ute'){
+  parts.push([0,1.12,.57,1.71,.065,.1,0xc6cfca],[0,1.01,1.65,1.45,.065,.062,0x747d77],
+   [-.4,.93,.93,.64,.32,.49,0x32444b],[-.4,1.109,.93,.68,.056,.53,0xe3cfab],
+   [.41,.93,.9,.62,.3,.45,0x9b6137],[.41,1.1,.9,.66,.06,.48,0xb57b44])
+  for(const s of [-1,1]){
+   parts.push([s*.64,1.87,-.3,.058,.076,1.68,0x283434],[s*.65,1.82,.499,.038,.052,.044,0xb9c2b8],
+    [s*.893,.81,1.31,.065,.068,1.39,0xd8b364],[s*.97,.414,-.05,.17,.062,1.69,0x343936],
+    [s*.635,.83,2.145,.16,.044,.022,0xffd99b],[s*.332,.49,2.246,.066,.068,.024,0xcbd0ca],
+    [.41+s*.19,.983,1.14,.052,.32,.028,0x39372f],[.41+s*.19,1.14,.9,.052,.028,.49,0x39372f])
+   for(let i=0;i<3;i++)parts.push([s*(.51+.12*i),1.3,.482,.023,.49,.029,0x435254])
+  }
+  parts.push([0,.545,-2.225,.43,.124,.017,0xc3af75],[0,.871,-2.163,.152,.102,.026,0xdce8e4],
+   [0,1.09,-1.42,1.52,.027,.055,0x243339])
+  for(const side of [-1,1]){
+   parts.push([side*.32,1.19,-1.29,.53,.03,.032,0x152529,0,0,side*.16],
+    [side*.69,1.08,-1.64,.053,.023,.78,0x303f41],[side*.48,1.224,-1.294,.038,.17,.025,0x202f31,0,0,side*.82],
+    [side*.94,.928,-.53,.036,.053,.24,0xd3d2bd],[side*.943,.807,-.13,.025,.5,.019,0x1a3033],
+    [side*.715,.919,-2.166,.229,.051,.034,0xfda357],[side*.702,.799,-2.173,.164,.109,.035,0xffefbc])
+  }
+  for(const wheel of g.userData.wheels){
+   const tread=[]
+   for(let k=0;k<24;k++){
+    const a=PI*k/12
+    tread.push([0,.424*cos(a),.424*sin(a),.307,.033,.068,0x202421,a])
+   }
+   fittings(wheel,tread,maps.steel)
+  }
+  for(const d of [-.93,.27])parts.push([0,1.929,d,1.52,.062,.076,0x485358])
+ }else if(v.kind==='boat'){
+  const small=v===fleet[0],w=small?.43:.78
+  if(!small){
+   const rope=new T.TorusGeometry(.117,.014,6,24)
+   const coils=[]
+   for(let j=0;j<4;j++)coils.push([.343,.773+.023*j,1.12,1,.94,1,0xd8ab62,PI/2])
+   fittings(g,coils,maps.linen,rope)
+   for(let i=0;i<5;i++)parts.push([-.38,.84,.91+i*.102,.51,.018,.012,0x8eb9b4])
+   for(const s of [-1,1])parts.push([-.38+s*.18,.661,.872,.053,.101,.034,0xc3b999],
+    [s*.74,.46,.9,.033,.033,.92,0x8e9e9f],[s*.75,.481,.647,.122,.078,.21,0x324249])
+  }
+  for(const s of [-1,1]){
+   for(const d of [.52,1.24]){
+    parts.push([s*w,.415,d,.08,.045,.195,0xd2dbcd],[s*w,.457,d,.036,.045,.092,0x454c4d])
+   }
+   parts.push([s*w,.325,.59,.022,.055,1.64,0xf1cc68])
+   if(!small)parts.push([s*.68,.734,1.21,.065,.62,.065,0x8c9e96],[s*.68,1.04,1.21,.089,.074,.084,0xdb643b])
+  }
+  if(small)for(let i=0;i<4;i++)parts.push([0,.473,.73+i*.145,.58,.024,.025,0x292f2b,0,i%2?.28:-.28])
+  else parts.push([.346,.54,1.12,.5,.32,.46,0xc77a34],[.346,.72,1.12,.52,.061,.48,0xffdb96],[.346,.59,.875,.12,.09,.035,0x303c3c])
+ }else{
+  for(const s of [-1,1])parts.push([s*.269,1.14,-.39,.121,.049,.058,0x1c2829],[s*.091,.666,-.525,.035,.43,.059,0xabaea9,-.34],
+   [s*.073,.667,.424,.03,.54,.033,0x995422,-.82])
+  parts.push([0,1.096,-.464,.101,.074,.044,0xffecca],[0,.827,.286,.083,.045,.066,0xe0401d])
+ }
+ fittings(g,parts,maps.steel)
+}
+function cabinTrim(parent){
+ const parts=[],dark=0x334642,cream=0xe5ce99
+ for(const s of [-1,1]){
+  for(const b of [-3,3])parts.push([s*2.982,1.5,b,.17,3.07,.16,dark],[s*1.66,3.547,b*1.131,3.58,.17,.137,cream,0,0,-s*.34])
+  parts.push([s*1.02,1.28,-3.11,.156,2.56,.139,dark],[s*3.036,1.04,0,.26,.112,2.31,cream],
+   [s*3.017,2.38,0,.14,.105,2.16,dark],[s*3.01,1.71,0,.104,.071,2.05,cream],
+   [s*3.25,2.96,0,.135,.152,6.7,dark])
+  for(const z of [-1,0,1])parts.push([s*3.016,1.7,z,.114,1.4,.085,cream])
+  for(const y of [.22,.48,.74,.99,2.26,2.51,2.76])parts.push([s*2,y,-3.065,1.86,.026,.025,0x634635])
+  for(const u of [1.54,2,2.46])parts.push([s*u,1.625,-3.083,u===2?.045:.089,1.19,.117,dark])
+  for(const h of [1.09,1.67,2.16])parts.push([s*2,h,-3.092,1.03,h===1.67?.048:.094,.128,dark])
+  parts.push([s*2,1.03,-3.15,1.18,.085,.28,cream],[s*1.17,2.35,-3.17,.18,.067,.174,dark],
+   [s*1.17,2.11,-3.17,.153,.053,.166,dark],[s*1.09,1.23,-3.2,.042,.34,.065,0xd9ac58])
+  for(let k=0;k<5;k++)parts.push([s*2.72,1.23+k*.192,-3.11,.302,.159,.084,0x365350,.13])
+ }
+ for(const b of [-3,3])for(let k=0;k<10;k++){
+  parts.push([0,3.1+k*.098,b,5.86-k*.565,.094,.123,k%2?0x947553:0xa48562])
+ }
+ parts.push([0,2.55,-3.105,2.3,.17,.152,dark],[0,4.16,0,.21,.133,6.85,dark],[0,.066,-3.22,2.01,.13,.49,0x976947],
+ [-1.9,3.86,1.64,.49,1.59,.49,0x874e37],[-1.9,4.69,1.64,.64,.132,.63,0x303d42])
+ if(homeStage===3)for(let k=0;k<6;k++)parts.push([4.7,.15+k*.38,2.72,3.25,.08,.078,0x413327])
+ const trim=fittings(parent,parts,maps.linen)
+ trim.userData.home=true
+ trim.castShadow=true
 }

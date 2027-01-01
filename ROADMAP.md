@@ -351,3 +351,7 @@ Keep the gameplay milestones above intact while improving the look of the game. 
 - Reworked the existing rifle view, added direct equip at Gumtree Hunting Store, and fixed reload input timing.
 - Added speed-dependent steering, progressive braking, wheel movement and damped body tilt to utes.
 - Updated sunlight, canopy shading and ute detail. Batched bodywork and deer coats, split scenery by shoreline and reduced redundant reflection passes.
+
+### Model and material detail
+- Bundled eight photographic materials for offline play. Updated clothing, camping equipment, cabin windows and trim, shop displays, transport and wildlife. Repeated hardware and cladding use instanced meshes.
+- Offline verification checks that all eight new material maps decode successfully.
