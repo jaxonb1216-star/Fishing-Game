@@ -38,3 +38,7 @@ The two offline WebP atlases in foliage.js use these [Poly Haven CC0 assets](htt
 - Understory from [Shrub 01](https://polyhaven.com/a/shrub_01), [Shrub 02](https://polyhaven.com/a/shrub_02), [Shrub 03](https://polyhaven.com/a/shrub_03), [Shrub 04](https://polyhaven.com/a/shrub_04) and [Fern 02](https://polyhaven.com/a/fern_02).
 - Ground cover from [Grass Medium 01](https://polyhaven.com/a/grass_medium_01), [Grass Bermuda 01](https://polyhaven.com/a/grass_bermuda_01), [Dandelion 01](https://polyhaven.com/a/dandelion_01), [Weed Plant 02](https://polyhaven.com/a/weed_plant_02) and [Flower Gazania](https://polyhaven.com/a/flower_gazania).
 - Soil relief stores matching Grass Path 3, Forest Ground 04 and Aerial Grass Rock displacement maps in red, green and blue. The shader uses these for lighting. Larger rocks use separate geometry.
+
+## Close tree and ground assets
+
+The offline pack includes simplified trunk meshes and foliage placement derived from the CC0 Tree Small 02 and Island Tree 01 models linked above. The leaf spray uses Tree Small 02 leaf textures. The ground shader combines the existing rock and soil surfaces with [Leafy Grass](https://polyhaven.com/a/leafy_grass), [Sparse Grass](https://polyhaven.com/a/sparse_grass) and [Leaves Forest Ground](https://polyhaven.com/a/leaves_forest_ground) from Poly Haven under CC0.

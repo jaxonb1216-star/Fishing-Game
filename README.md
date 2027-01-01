@@ -10,7 +10,7 @@ While swimming, look for shallow baitfish schools, rising bubbles and moving sha
 
 ## Photo menu, controls and parking
 
-Press Escape or select Menu. Explore opens the picture grid. Controls shows a landscape iPad with numbered hotspots. Select a number or control name to see what it does. Keyboard and Controller list other bindings. Use **J**, the touch Jump button or a left-stick click to jump. The top compass shows the camera heading and a turquoise marker for a map waypoint.
+Press Escape or select Menu. Explore opens the picture grid. Controls shows a landscape iPad with numbered hotspots. Select a number or control name to see what it does. Keyboard and Controller list other bindings. Use **Space** or **J**, the touch Jump button or a left-stick click to jump. The top compass shows the camera heading and a turquoise marker for a map waypoint.
 
 **My trip** separates Overview (save, change mode, competitions), Camping (sleep, cook, fire and tent), Settings (quality, tips, sound) and Save files (export, import and undo). When camping or managing ute supplies the Camping tab opens first.
 
@@ -36,7 +36,7 @@ Walk up to a counter and press E or tap Talk. Mia sells tackle, Finn handles boa
 ## Reserve guide
 
 - **Competitions** — In Trip choose Competitions, then Longest fish, Most fish or Heaviest bag. Each round lasts three minutes of gameplay. There are three simulated rivals and no entry cost. Land fish in any water and tap the timer for standings. First place or a tie for first with a catch pays 100 in-game credits.
-- **Casting** — Aim at the water. Hold left, Space or Cast and release in the green band to match the marker. An early release falls short, a late release goes long, up to the bank or rod limit. Set fishing depth in Tackle under Rig. Zero selects automatic depth. The bottom rig follows the bed. After landing a carp or a coastal fish, choose Sell or Release.
+- **Casting** — Aim at the water. Hold left, C or Cast and release in the green band to match the marker. An early release falls short, a late release goes long, up to the bank or rod limit. Set fishing depth in Tackle under Rig. Zero selects automatic depth. The bottom rig follows the bed. After landing a carp or a coastal fish, choose Sell or Release.
 - **Getting around** — Open Map for a north-up reserve view. Brown tracks are roads. Numbers correspond to the travel list. Choose Guide to show a direction and distance or tap a visited name to travel. Travel stores your vehicle. The bike is in the Ute shop. Boat ramps at Fernwater, Wattle and Blackwood let you dock close to land.
 - **Beach walk** — Follow the trail south past South Camp and the beach sign. Park at the dunes and continue on foot. Walk inland from the beach to return to the southern trail. Menu → Beach remains available as a shortcut.
 - **Camping** — Look for triangle markers. South Camp is permanent. Walk into the clearing at Wattle Grove or Dune Camp and open Trip to pitch or pack your tent. Cooking a meal improves running speed for six minutes. Restock at South Camp. Transfer meals in Trip when driving a ute. Sleep to a selected hour outside competitions.
@@ -64,7 +64,7 @@ After the strike, watch the tension bar and listen for the spool. A fish can tak
 
 ## Fishing and walking
 
-Hold the right mouse button and drag to look around. Hold left on the river or the cast button to charge, then release to cast. Quick taps do not cast. Left-click a bite and hold left to reel. During a fight scroll up to tighten drag or down to loosen it. Shift-scroll zooms. Walk with WASD relative to the camera. Hold S to back off the jetty onto the trail. Hold Shift to run and press V to switch views. On touchscreens use the left joystick, Run and camera buttons. Drag the scene to look. Movement pauses from charging through landing. Retrieve or release to walk again. Choose a worm or spinner. Hold the cast button or Space for power and release. Strike within three seconds of a bite. Reel in bursts, releasing before tension reaches 100%. Higher drag increases speed and tension. When the net appears, release the reel and click again or press Space to scoop. Photo downloads a PNG. Journal data stays in the browser profile and may be lost when clearing browser data or moving the game.
+Hold the right mouse button and drag to look around. Hold left on the river or the cast button to charge, then release to cast. Quick taps do not cast. Left-click a bite and hold left to reel. During a fight scroll up to tighten drag or down to loosen it. Shift-scroll zooms. Walk with WASD relative to the camera. Hold S to back off the jetty onto the trail. Hold Shift to run and press V to switch views. On touchscreens use the left joystick, Run and camera buttons. Drag the scene to look. Movement pauses from charging through landing. Retrieve or release to walk again. Choose a worm or spinner. Hold the cast button or C for power and release. Strike within three seconds of a bite. Reel in bursts, releasing before tension reaches 100%. Higher drag increases speed and tension. When the net appears, release the reel and click again or press Space to scoop. Photo downloads a PNG. Journal data stays in the browser profile and may be lost when clearing browser data or moving the game.
 
 ## Travel and wildlife
 
@@ -146,3 +146,9 @@ The tackle shop’s Rig tab remembers separate freshwater and ocean settings. Oc
 Walk up to a fire ring at any of the seven camps, even without a tent. Use the touch prompt, E or controller A to light it or put it out. The same controls switch the post lamps at camps and jetties. Lit lamps attract flying insects after dusk. The game saves each switch separately.
 
 Nell drives from South Camp to Gumtree Tackle around dawn and returns in the evening. Look for her on the bench around 20:30. Ash also visits the tackle counter. Other anglers move along the shore, cook and sleep under their shelters. Clerks take staggered lunch breaks and finish at 20:00. You can still use the shops while they are away.
+
+### Trail riding
+
+Press E for the nearby action, to enter a parked vehicle or to park. On foot Space jumps and C casts. After casting Space still works for striking, reeling and scooping.
+
+Buy the Outback MX 250 from the ute shop for $2,750. Hold Shift while moving to lift the front wheel. Press Space to hop and again on the way up for a whip. Hold Shift during the trick for a tabletop. Steer to choose the side. Touch players can toggle Mono and tap Hop, then Trick. Larger rocks block walking and act as ramps for bikes and utes at speed.

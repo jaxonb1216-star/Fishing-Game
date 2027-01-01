@@ -5,7 +5,8 @@ const fleet=[
  {name:'Tournament 450',kind:'boat',cost:480,speed:15,color:0xc14335},
  {name:'Paddock ute',kind:'ute',cost:115,speed:13,color:0x89905b},
  {name:'Ridge 4WD',kind:'ute',cost:340,speed:19,color:0xad5230},
- {name:'Bush trail bike',kind:'bike',cost:40,speed:9,color:0xc25a31}
+ {name:'Bush trail bike',kind:'bike',cost:40,speed:9,color:0xc25a31},
+ {name:'Outback MX 250',kind:'bike',motor:true,cost:2750,speed:23,color:0xde481e}
 ]
 const challenges=['Rabbit','Swamp wallaby','Pacific black duck','Magpie','Fallow deer']
 let ride=null,fieldMode='',fieldTarget=null,fieldAnimals=[],deer=[],lastFieldAction=-10
@@ -17,7 +18,7 @@ function expeditionData(saved){
  return {garage:[],photos:[],harvests:0,kit:[],bucks:0,bestRack:0,prizes:0,event:null,lastEvent:null,depth:0,meals:3,cargo:0,pitchSite:0,fedUntil:0,...saved}
 }
 function vehiclePrice(v){
- return [1250,4800,12500,3900,9500,440][fleet.indexOf(v)]
+ return [1250,4800,12500,3900,9500,440,2750][fleet.indexOf(v)]
 }
 function expeditionBalance(){
  return trips.prizes-properties.reduce((sum,p)=>sum+(ownsLand(p)?p.price:0),0)-(trips.tent?2500:0)+trips.harvests*55+trips.bucks*45-fieldKit.reduce((sum,k)=>sum+(trips.kit.includes(k.name)?k.cost:0),0)+trips.photos.length*25-fleet.reduce((sum,v)=>sum+(trips.garage.includes(v.name)?(trips.paid?.[v.name]??v.cost):0),0)
@@ -47,7 +48,7 @@ function vehicleModel(v){
  return model
 }
 function buildVehicle(v){
- if(v.kind==='bike')return trailBike()
+ if(v.kind==='bike')return trailBike(v.motor)
  const g=new T.Group(),paint=v.color,dark=0x263335,metal=0xb2bdb9
  const wheels=[]
  function block(c,a,b,d,w,h,l){
@@ -261,7 +262,7 @@ function vehicleClear(v,a,b,heading){
  const boat=v.kind==='boat',r=boat&&v===fleet[0]?.54:.97
  for(const side of [-r,0,r])for(const d of [-1.72,0,1.72]){
   const A=a+cos(heading)*side+sin(heading)*d,B=b+sin(heading)*side-cos(heading)*d
-  if(boat?(radiusAt(A,B)>.985||deckAt(A,B)):(!walkable(A,B)||deckAt(A,B)||inTent(A,B)))return false
+  if(boat?(radiusAt(A,B)>.985||deckAt(A,B)):(!walkable(A,B,ride?.v===v)||deckAt(A,B)||inTent(A,B)))return false
  }
  // Wildlife steers clear of moving vehicles. Keep spawn points clear too.
  return ride?.v===v||!fieldAnimals.some(o=>o.visible&&o.position.y<(boat?0:ground(a,b))+3.4&&Math.hypot(o.position.x-a,o.position.z-b)<2.65)
@@ -310,7 +311,7 @@ function positionRide(){
  ride.model.rotation.z=ride.v.kind==='boat'?.012*sin(t*1.65):0
 }
 function leaveRide(){
- if(!ride||state!=='ready')return
+ if(!ride||state!=='ready'||ride.airborne)return
  const {model,origin,oldView,v}=ride
  let safe=origin
  for(let d=1.68;d<4.5;d+=.65){
@@ -320,10 +321,42 @@ function leaveRide(){
  }
  const dock=dockNearby()
  if(dock)safe=dock.slice(1,3)
+ model.rotation.set(0,-ride.heading,0);if(v.kind!=='boat')model.position.y=rideFloor(x,z)
  parkVehicle(ride,false)
  ride=null;x=safe[0];z=safe[1];feet=ground(x,z);vertical=0
  if(third!==oldView)toggleView()
  saveTrip();messageField('Parked · Walk up to enter or call from Garage')
+}
+function bikeAction(){
+ if(!ride?.v.motor||state!=='ready')return
+ if(!ride.airborne){
+  ride.lift=4.8;ride.airborne=true
+ }else if(ride.lift>1&&!ride.trick){
+  ride.trick=ride.steer<0?-1:1
+  ride.tabletop=!!(keys.ShiftLeft||keys.ShiftRight||ride.mono)
+  ride.trickTime=0
+  ride.trickLength=min(.72,.16+ride.lift*.12)
+ }
+}
+function rideFloor(a,b){return ground(a,b)+rockRise(a,b)}
+function suspension(r,dt,oldRise){
+ const rise=rockRise(x,z),floor=ground(x,z)+rise,speed=Math.abs(r.velocity)
+ if(!r.airborne&&rise>oldRise&&dt>0){
+  r.rampSpeed=min(6.4,speed*.52,max((r.rampSpeed||0)*Math.exp(-dt*1.45),(rise-oldRise)/dt))
+ }
+ if(!r.airborne&&oldRise>.1&&rise<oldRise&&r.rampSpeed>1.25&&speed>4){
+  r.airborne=true;r.lift=r.rampSpeed;r.rampSpeed=0
+ }
+ if(r.airborne){
+  r.lift-=11.4*dt
+  feet+=r.lift*dt
+  if(feet<=floor&&r.lift<=0){
+   feet=floor;r.airborne=false;r.lift=0;r.trick=0;r.rampSpeed=0
+  }else feet=max(feet,floor)
+ }else{
+  feet=floor
+  if(rise<.01||speed<3)r.rampSpeed=0
+ }
 }
 function drive(dt,f,s){
  const r=ride,v=r.v,enabled=state==='ready'&&stowed&&!diving
@@ -346,6 +379,7 @@ function drive(dt,f,s){
    wheel.rotation.y=wheel.position.z<0?-steeringAngle:0
   }
  }else r.velocity+=(v.speed*traction*clamp(f,-.56,1)-r.velocity)*(1-Math.exp(-dt*(f*r.velocity<0?6:f?(wet?1.35:2.45):wet?.96:2.9)))
+ const oldRise=wet?0:rockRise(x,z)
  const steps=Math.ceil(Math.abs(r.velocity*dt)/.19)
  for(let k=0;k<steps;k++){
   const d=r.velocity*dt/steps
@@ -363,11 +397,11 @@ function drive(dt,f,s){
   r.effort+=(power-r.effort)*(1-Math.exp(-dt*7))
   if(power)r.stroke+=dt*(f<0?-1:1)*(3.3+1.5*power)
  }
- if(!wet)feet=ground(x,z)
+ if(!wet)suspension(r,dt,oldRise)
  positionRide()
  if(ute){
   const u=sin(r.heading),v=cos(r.heading),body=r.model
-  const grade=ground(x+u*1.36,z-v*1.36)-ground(x-u*1.36,z+v*1.36)
+  const grade=r.airborne?r.lift*.11:rideFloor(x+u*1.36,z-v*1.36)-rideFloor(x-u*1.36,z+v*1.36)
   const bank=ground(x+v*.9,z+u*.9)-ground(x-v*.9,z-u*.9)
   const acceleration=clamp((r.velocity-previous)/max(.001,dt),-11,6)
   const blend=1-Math.exp(-dt*9)
@@ -379,7 +413,16 @@ function drive(dt,f,s){
  if(!wet){
   const dx=sin(r.heading)*.65,dz=-cos(r.heading)*.65
   r.model.rotation.order='YXZ'
-  r.model.rotation.x=Math.atan2(ground(x+dx,z+dz)-ground(x-dx,z-dz),1.3)
+  const pitch=r.airborne?clamp(r.lift*.051,-.41,.41):Math.atan2(rideFloor(x+dx,z+dz)-rideFloor(x-dx,z-dz),1.3)
+  const mono=v.motor&&!r.airborne&&(keys.ShiftLeft||keys.ShiftRight||r.mono)&&r.velocity>2
+  r.wheelie=(r.wheelie||0)+((mono?.79:0)-(r.wheelie||0))*(1-Math.exp(-7*dt))
+  r.model.rotation.x=pitch+r.wheelie
+  r.model.position.y+=.64*sin(r.wheelie)
+  if(r.trick){
+   r.trickTime+=dt
+   const whip=sin(PI*min(1,r.trickTime/r.trickLength))*r.trick
+   r.model.rotation.y+=whip*(r.tabletop?.44:1.32);r.model.rotation.z+=whip*(r.tabletop?1.48:.74)
+  }
  }
  r.model.rotation.z+=(bike?-.4:wet?-.09:.055)*r.steer*r.velocity/v.speed
 }
@@ -660,7 +703,7 @@ function openOutdoors(tab=dealerAt()||'garage',receipt){
    if(tab==='garage'?!owned:(v.kind==='bike'?'ute':v.kind)!==tab)continue
    const row=add(shop,'div','','item'),name=add(row,'div',v.name)
    itemPicture(row,'Garage',fleet.indexOf(v),v)
-   add(name,'p',['Quiet paddle craft for shallow water','Stable fishing boat with an outboard','Fast offshore boat for distant schools','Carry camp meals on dirt roads','High-speed four-wheel drive','Lightweight bike for short trail rides'][fleet.indexOf(v)])
+   add(name,'p',['Quiet paddle craft for shallow water','Stable fishing boat with an outboard','Fast offshore boat for distant schools','Carry camp meals on dirt roads','High-speed four-wheel drive','Lightweight bike for short trail rides','Dirt bike · Shift for mono · Space to hop, again in air for a whip · Hold mono for a tabletop'][fleet.indexOf(v)])
    add(name,'p',v.speed+' m/s · '+(owned?'Owned':currency(price)+(price>balance()?' · Save '+currency(price-balance())+' more':'')))
    const spot=trips.parking[v.name]
    if(spot)add(name,'p',spot.sea?'Parked at Breakwater Beach':'Parked · '+Math.round(Math.hypot(x-spot.a,z-spot.b))+' m away')
@@ -698,7 +741,7 @@ function updateOutdoors(){
   if(t>=until)hint.textContent=fieldTarget?(fieldTarget.userData.points?fieldTarget.userData.points+'-point buck':fieldTarget.name)+(trips.kit.includes('Field glasses')?' · '+Math.round(cam.position.distanceTo(fieldTarget.position))+' m':'')+(fieldMode==='hunt'&&!deer.some(d=>d.g===fieldTarget)?' · Protected':''):fieldMode==='hunt'?'Search grassland for deer':'Centre wildlife for a photo'
  }else if(ride){
   stowBtn.hidden=ride.v.kind!=='boat'
-  if(t>=until)hint.textContent=ride.v.name+(stowed?' · '+Math.round(Math.abs(ride.velocity)*3.6)+' km/h · Steer with A / D':' · Anchored · Hold to cast')
+  if(t>=until)hint.textContent=ride.v.name+(stowed?' · '+Math.round(Math.abs(ride.velocity)*3.6)+' km/h · E park'+(ride.v.motor?' · Shift mono · Space hop / trick':''):' · Anchored · Hold to cast')
  }else if(t>=until&&dealerAt())hint.textContent='E · '+(dealerAt()==='boat'?'Boat shop':dealerAt()==='store'?'Hunting store':'Ute shop')
 }
 
@@ -720,7 +763,7 @@ function restoreParking(sea){
   const data=trips.parking[v.name]
   if(!data||!!data.sea!==sea||parked.has(v)||!trips.garage.includes(v.name))continue
   const {a,b,heading}=data
-  if(![a,b,heading].every(Number.isFinite)||Math.max(Math.abs(a),Math.abs(b))>500)continue
+  if(![a,b,heading].every(Number.isFinite)||Math.max(Math.abs(a),Math.abs(b))>reserveEdge)continue
   const model=vehicleModel(v)
   model.position.set(a,v.kind==='boat'?0:ground(a,b),b)
   model.rotation.y=-heading;occupied(model,false);parked.set(v,model)

@@ -411,7 +411,7 @@ function setScope(on){
  scopeOn=on&&fieldMode==='hunt'
  document.body.classList.toggle('scoped',scopeOn)
  scopeBtn.textContent=scopeOn?'Lower':'Scope'
- fov=scopeOn?19:59
+ fov=scopeOn?19:66
 }
 function fieldImpact(){
  const ray=new T.Raycaster()
@@ -651,8 +651,8 @@ function dockNearby(){
  if(!ride||ride.v.kind!=='boat'||inCoast)return null
  return destinations.find(([name,a,b])=>['Fernwater','Lake Wattle','Blackwood Dam'].includes(name)&&Math.hypot(x-a,z-b)<10)
 }
-function trailBike(){
- const g=new T.Group(),wheels=[],frame=0xc25a31,metal=0xabb1ac,tyre=0x222625
+function trailBike(motor=false){
+ const g=new T.Group(),wheels=[],frame=motor?0xde481e:0xc25a31,metal=0xabb1ac,tyre=0x222625
  const V3=(x,y,z)=>new V(x,y,z)
  function bar(a,b,r,color,parent=g){
   const part=put(tube,color,0,0,0,1,1,1,parent)
@@ -660,7 +660,7 @@ function trailBike(){
   return part
  }
  const front=V3(0,.36,-.64),back=V3(0,.36,.64),post=V3(0,.92,.19),crank=V3(0,.38,.06),fork=V3(0,.86,-.45)
- const rim=new T.TorusGeometry(.33,.036,8,32)
+ const rim=new T.TorusGeometry(motor?.293:.33,motor?.072:.036,8,32)
  for(const p of [front,back]){
   const w=new T.Group();g.add(w);w.position.copy(p)
   mesh(rim,tyre,w).rotation.y=PI/2
@@ -671,6 +671,27 @@ function trailBike(){
  bar(fork,V3(0,1.14,-.39),.026,metal)
  bar(V3(-.32,1.14,-.39),V3(.32,1.14,-.39),.022,tyre)
  put(sphere,tyre,0,.936,.19,.116,.051,.166,g)
+ if(motor){
+  const red=new T.MeshStandardMaterial({color:frame,roughness:.38,metalness:.21})
+  put(sphere,red,0,.8,-.22,.182,.169,.29,g)
+  put(sphere,tyre,0,.919,.23,.153,.067,.43,g)
+  put(box,red,0,.81,-.69,.192,.049,.52,g).rotation.x=.13
+  put(box,red,0,.882,.59,.19,.054,.42,g).rotation.x=-.22
+  const steel=new T.MeshStandardMaterial({map:maps.steel,metalness:.44,roughness:.45})
+  put(box,steel,0,.51,-.06,.31,.27,.32,g).rotation.x=-.24
+  for(let j=0;j<5;j++)put(box,tyre,0,.53+j*.032,-.09,.33,.014,.3,g)
+  bar(V3(.136,.46,.02),V3(.174,.76,.64),.038,steel)
+  bar(V3(.174,.76,.44),V3(.174,.84,.85),.066,steel)
+  for(const wheel of wheels){
+   const tread=new T.InstancedMesh(box,new T.MeshLambertMaterial({color:0x242523}),32)
+   for(let i=0;i<32;i++){
+    const a=i*PI/16
+    dummy.rotation.set(-a,0,0);dummy.position.set(0,.364*sin(a),.364*cos(a));dummy.scale.set(.114,.032,.023);dummy.updateMatrix()
+    tread.setMatrixAt(i,dummy.matrix)
+   }
+   wheel.add(tread)
+  }
+ }
  const rider=angler.clone();rider.traverse(o=>{if(o.isMesh)o.material=o.material.clone()});g.add(rider);rider.visible=true;rider.position.set(0,.136,.39);rider.rotation.set(-.23,0,0);rider.scale.setScalar(1)
  const knees=[]
  for(const {leg,arm,sign} of limbs){
@@ -681,7 +702,8 @@ function trailBike(){
   const hip=V3(.121*sign,.98,.19),foot=put(sphere,0x302922,0,0,0,.086,.065,.146,g)
   const upper=bar(hip,post,.105,0x374346),lower=bar(hip,post,.079,0x374346)
   knees.push(()=>{const a=wheels[0].rotation.x*.42+(sign>0?PI:0)
-   foot.position.set(.15*sign,.424+.148*cos(a),.06+.148*sin(a))
+   if(motor)foot.position.set(.185*sign,.374,.096)
+   else foot.position.set(.15*sign,.424+.148*cos(a),.06+.148*sin(a))
    const knee=hip.clone().lerp(foot.position,.5)
    const D=hip.distanceTo(foot.position),offset=Math.sqrt(max(0,.425**2-D*D/4))
    knee.addScaledVector(V3(0,hip.z-foot.position.z,foot.position.y-hip.y).normalize(),offset)

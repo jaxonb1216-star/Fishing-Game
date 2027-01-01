@@ -7,11 +7,13 @@ const faults=[]
 function check(ok,msg){if(!ok)faults.push(msg)}
 function key(code,down=true,repeat=false){window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,repeat}))}
 tick()
-key('Space');tick(6);key('KeyM');key('Space',false);shop.close();tick()
+key('Space');tick();key('Space',false)
+check(vertical>0&&state==='ready','space jumps on foot');tick(23)
+key('KeyC');check(state==='charge','C starts charge');tick(6);key('KeyM');key('KeyC',false);shop.close();tick()
 check(state==='ready','map stuck charge')
 reset()
-key('Space');tick(6);key('KeyM');key('KeyM',false);shop.close();key('Space',false);tick()
-check(state!=='charge','lost space release')
+key('KeyC');tick(6);key('KeyM');key('KeyM',false);shop.close();key('KeyC',false);tick()
+check(state!=='charge','lost cast release')
 reset()
 change('fight');reel=true;keys.Space=true;showMap();key('Space',false);shop.close()
 check(!reel,'map stuck reel')

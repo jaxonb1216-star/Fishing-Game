@@ -71,7 +71,7 @@ function controlGuide(panel){
    ['Jump','Jump while on foot, including while running.',94,436],
    ['My trip','Manage camping, options and save files.',956,445]
   ],
-  Keyboard:[['W A S D','Move or steer'],['Shift','Run'],['J','Jump'],['Drag / arrows','Look around'],['Space / left click','Cast, strike and reel'],['F','Retrieve line'],['H','Stow or equip'],['V','Camera'],['U / B','Swim / lakebed'],['I / L','Backpack / light'],['E','Interact'],['M / G','Map / Outdoors'],['P / Esc','My trip / Menu']],
+  Keyboard:[['W A S D','Move or steer'],['Shift','Run'],['Space / J','Jump on foot'],['Shift / Space','Dirt bike mono / hop · Space in air for trick'],['Drag / arrows','Look around'],['C / left click','Cast, strike and reel · Space also works after casting'],['F','Retrieve line'],['H','Stow or equip'],['V','Camera'],['U / B','Swim / lakebed'],['I / L','Backpack / light'],['E','Interact, enter, park or surface'],['M / G','Map / Outdoors'],['P / Esc','My trip / Menu']],
   Controller:[['Left stick','Walk or steer'],['Right stick','Look around'],['A','Cast, reel or select'],['B','Swim or back'],['X','Stow rod'],['Y','Camera'],['LB','Backpack'],['RB','Flashlight'],['D-pad','Move between buttons'],['Start','Menu'],['Left stick click','Jump']]
  }
  const tabs=document.createElement('div'),body=document.createElement('div')

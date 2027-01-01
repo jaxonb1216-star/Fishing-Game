@@ -367,3 +367,9 @@ Keep the gameplay milestones above intact while improving the look of the game. 
 - [x] Animate freshwater plants and marine fronds, cull distant reef sections, move the sun and moon, add drifting pollen and volume-controlled wind and surf.
 - [x] Give the existing reels individual housing, spool and grip proportions. Reuse metal, linen and leather surfaces.
 - [ ] Profile the jetty and reef on a physical iPad at the 30 fps target.
+
+## Close scenery and riding
+
+- [x] Switch between 3D trunks with clustered foliage near the camera and whole-tree cutouts farther away. Replace flat grass strips with wind-blown blade geometry and add finer terrain textures.
+- [x] Widen the default vertical field of view to 66 degrees. Use E for nearby actions, Space for jumping and C for casting.
+- [x] Add solid outcrops, vehicle jumps, the Outback MX 250, wheelies, whips and tabletops.

@@ -8,7 +8,7 @@ function itemPicture(row,type,i,item){
  let art
  switch(type){
  case 'Garage':
-  art=i===5?wheels+line('M23 46L39 23 48 46H23M48 46L67 23H39M75 46L64 14H72M32 21H43',4,c):
+  art=i===6?wheels+body("M20 26L45 25 61 18 68 30 53 41H38Z")+line("M22 46L45 33 75 46 63 13H71",4)+line("M56 27H82",4,c):i===5?wheels+line('M23 46L39 23 48 46H23M48 46L67 23H39M75 46L64 14H72M32 21H43',4,c):
    i<3?body('M6 30L94 26 78 45H21Z')+line('M16 36H82',3,'white')+(i?line('M19 31V19H10',7):line('M23 50L72 14'))+(i===2?body('M42 29V13H59L70 29Z'):''):
    body('M6 45V26H39V13H64L76 28 93 31V45Z')+line('M46 21H62L66 25',7)+wheels;break
  case 'Field':art=i?body('M26 9H54V32L79 43V53H25Z')+line('M25 52H80M42 20H54M42 26H54',4):line('M27 43L36 17H64L73 43',15)+disc(27,43,14)+disc(73,43,14)+disc(27,43,9,'#23516a')+disc(73,43,9,'#23516a');break
