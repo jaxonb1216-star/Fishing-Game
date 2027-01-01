@@ -407,12 +407,27 @@ function meadowTuft(count,curved){
 }
 // Close trees use indexed trunk meshes and leaf sprays centred on the
 // original canopy. Connect each spray to the nearest wood surface.
-function groveMeshes(tree){
+function groveMeshes(tree,distant=false){
  const pts=tree.verts.map(v=>v/4096),idx=tree.faces.slice(),uv=[]
  const foliage=[],uvs=[],leafIdx=[],rand=fieldSeed(25,13)
  for(let i=0;i<pts.length;i+=3)uv.push(pts[i]*4+pts[i+2]*2,pts[i+1]*2)
+ // Far trees retain a tapered trunk, forked branches and fixed leaf
+ // clusters in world space. Only their triangle count changes.
+ const capacity=distant?4200:260
+ if(distant){
+  const thick=tree===groveAssets.trees[1]
+  pts.length=idx.length=uv.length=0
+  for(let ring=0;ring<3;ring++)for(let i=0;i<6;i++){
+   const r=(thick?.055:.029)*[1,.72,.26][ring],a=i*PI/3
+   pts.push(r*cos(a)+ring*(thick?-.014:.026),[0,.24,.56][ring],r*sin(a))
+   uv.push(i/5,ring)
+   const k=ring*6+i
+   if(i&&ring)idx.push(k-7,k-1,k,k-7,k,k-6)
+  }
+ }
  const stemCount=pts.length
- for(const cluster of tree.clusters){
+ const clusters=distant?tree.clusters.filter((_,i)=>i%4===0):tree.clusters
+ for(const cluster of clusters){
   const tip=new V(...cluster).multiplyScalar(1/4096)
   let best=Infinity,start=new V()
   for(let j=0;j<stemCount;j+=3){
@@ -428,8 +443,8 @@ function groveMeshes(tree){
    const k=base+2*j
    if(j)idx.push(k-2,k-1,k,k,k-1,k+1)
   }
-  const scale=.23+rand()*.14
-  for(let j=0;j<3;j++){
+  const scale=distant?.4+rand()*.13:.23+rand()*.14
+  for(let j=0;j<(distant?2:3);j++){
    const angle=rand()*PI+j*PI/3,tilt=j===2?1.23:rand()*.7-.35
    const n=foliage.length/3
    for(const [u,v] of [[0,0],[1,0],[0,1],[1,1]]){
@@ -445,15 +460,15 @@ function groveMeshes(tree){
   g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(t,2))
   g.setIndex(f);g.computeVertexNormals();return g
  }
- const bark=fieldPool(geo(pts,uv,idx),new T.MeshLambertMaterial({map:maps.bark,side:T.DoubleSide}),240)
+ const bark=fieldPool(geo(pts,uv,idx),new T.MeshLambertMaterial({map:maps.bark,side:T.DoubleSide}),capacity)
  const mat=new T.MeshLambertMaterial({map:maps.spray,side:T.DoubleSide,alphaTest:.32})
  mat.onBeforeCompile=s=>{
   s.uniforms.breeze=uniforms.wind;s.uniforms.elapsed=uniforms.time
   s.vertexShader='uniform float breeze,elapsed;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed.x+=.003*breeze*sin(elapsed*1.4+instanceMatrix[3].x+position.z*5.)*position.y;')
  }
- const sprays=fieldPool(geo(foliage,uvs,leafIdx),mat,240)
+ const sprays=fieldPool(geo(foliage,uvs,leafIdx),mat,capacity)
  sprays.userData.foliage=true
- bark.castShadow=bark.receiveShadow=sprays.castShadow=true
+ bark.castShadow=bark.receiveShadow=sprays.castShadow=!distant
  sprays.customDepthMaterial=new T.MeshDepthMaterial({map:maps.spray,alphaTest:.32,depthPacking:T.RGBADepthPacking,side:T.DoubleSide})
  return [bark,sprays]
 }
@@ -491,9 +506,6 @@ function rockRise(x,z,walking=false){
  return top
 }
 function createFields(){
- const crowns=fieldPool(leaves,canopy.material,3900)
- crowns.customDepthMaterial=canopy.customDepthMaterial
- crowns.castShadow=true
  const sod=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})
  sod.onBeforeCompile=s=>{
   s.uniforms.wind=uniforms.wind;s.uniforms.elapsed=uniforms.time
@@ -509,7 +521,7 @@ function createFields(){
  const bladesNear=fieldPool(meadowTuft(62,true),sod,1250)
  const bladesFar=fieldPool(meadowTuft(14,false),sod,13000)
  for(const tuft of [bladesNear,bladesFar])tuft.receiveShadow=tuft.userData.foliage=true
- const herbs=fieldPool(new T.PlaneGeometry(1,1,1,3).translate(0,.5,0),plantMaterial(false),17500)
+ const herbs=fieldPool(new T.PlaneGeometry(1,1,1,3).translate(0,.5,0),plantMaterial(),17500)
  herbs.receiveShadow=herbs.userData.foliage=true
  const deadwood=fieldPool(new T.CylinderGeometry(.78,1,1,7),new T.MeshLambertMaterial({map:maps.bark}),300)
  deadwood.receiveShadow=true
@@ -526,21 +538,13 @@ function createFields(){
  granite.computeVertexNormals()
  const ledges=fieldPool(granite,new T.MeshLambertMaterial({map:maps.stone}),720)
  ledges.receiveShadow=ledges.castShadow=true
- const detailed=groveAssets.trees.map(groveMeshes)
- const shore=[]
- for(let i=0;i<canopy.count;i++){
-  const m=new T.Matrix4()
-  canopy.getMatrixAt(i,m)
-  const e=m.elements
-  shore.push([e[12],e[13],e[14],Math.hypot(e[0],e[2]),e[5],Math.round(Math.hypot(e[8],e[10]))-1,e[12]*3])
- }
- canopy.visible=false
- const all=[crowns,ledges,...detailed.flat(),...patchPool]
- function placeTree(a,y,b,width,h,tile,spin,tint=0xb7c0ac){
-  const [bark,sprays]=detailed[tile<2?0:1]
-  if((x-a)**2+(z-b)**2>20**2||bark.count===bark.instanceMatrix.count){
-   scatter(crowns,a,y,b,width,h,tile+1,spin,tint);return
-  }
+ const detailed=groveAssets.trees.map(tree=>groveMeshes(tree))
+ const distant=groveAssets.trees.map(tree=>groveMeshes(tree,true))
+ const all=[ledges,...detailed.flat(),...distant.flat(),...patchPool]
+ function placeTree(a,y,b,h,tile,spin,tint=0xb7c0ac){
+  const kind=tile<2?0:1
+  const close=(x-a)**2+(z-b)**2<=20**2&&detailed[kind][0].count<260
+  const [bark,sprays]=(close?detailed:distant)[kind]
   const scale=h*(tile<2?.85:.8)
   scatter(bark,a,y,b,scale,h,scale,spin,0xc2bdb2)
   scatter(sprays,a,y,b,scale,h,scale,spin,tint)
@@ -553,7 +557,7 @@ function createFields(){
   const density=presets[quality.value][4]
   for(const m of all)m.count=0
   const X=cx*8,Z=cz*8
-  for(const args of shore)placeTree(...args)
+  for(const args of shoreTrees)if((args[0]-X)**2+(args[2]-Z)**2<135**2)placeTree(...args)
   for(let i=Math.floor(X/20)-7;i<=Math.floor(X/20)+7;i++)for(let j=Math.floor(Z/20)-7;j<=Math.floor(Z/20)+7;j++){
    const seed=fieldSeed(i-401,j+840)
    const u=i*20+20*seed(),v=j*20+20*seed()
@@ -570,8 +574,7 @@ function createFields(){
     const {x:a,y,z:b,h,spin}=p,dist=(a-X)**2+(b-Z)**2
     if(dist>135**2)continue
     const wet=moisture(a,b),tile=Math.floor(Math.abs(spin*23))%4
-    const width=h*[.73,1.12,.85,.97][tile]*(.88+.11*sin(spin)+.15*(1-wet))
-    placeTree(a,y-.025*h,b,width,h,tile,spin,wet<.28?0xcac19b:0xa6b9a7)
+    placeTree(a,y-.025*h,b,h,tile,spin,wet<.28?0xcac19b:0xa6b9a7)
    }
   }
   for(let i=cx-5;i<=cx+5;i++)for(let j=cz-5;j<=cz+5;j++){

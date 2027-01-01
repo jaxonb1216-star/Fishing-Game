@@ -32,9 +32,9 @@ Wildlife retains generated hide and feather detailing. Fish scales and reflectiv
 
 ## Foliage and relief
 
-The two offline WebP atlases in foliage.js use these [Poly Haven CC0 assets](https://polyhaven.com/license). The game ships rendered cutouts and texture composites. The source meshes stay out of the runtime.
+The offline textures and meshes in foliage.js use these [Poly Haven CC0 assets](https://polyhaven.com/license). The game ships simplified 3D trees and a ground cover atlas.
 
-- Tree profiles from [Tree Small 02](https://polyhaven.com/a/tree_small_02) and [Island Tree 01](https://polyhaven.com/a/island_tree_01).
+- Tree geometry and leaf placement from [Tree Small 02](https://polyhaven.com/a/tree_small_02) and [Island Tree 01](https://polyhaven.com/a/island_tree_01).
 - Understory from [Shrub 01](https://polyhaven.com/a/shrub_01), [Shrub 02](https://polyhaven.com/a/shrub_02), [Shrub 03](https://polyhaven.com/a/shrub_03), [Shrub 04](https://polyhaven.com/a/shrub_04) and [Fern 02](https://polyhaven.com/a/fern_02).
 - Ground cover from [Grass Medium 01](https://polyhaven.com/a/grass_medium_01), [Grass Bermuda 01](https://polyhaven.com/a/grass_bermuda_01), [Dandelion 01](https://polyhaven.com/a/dandelion_01), [Weed Plant 02](https://polyhaven.com/a/weed_plant_02) and [Flower Gazania](https://polyhaven.com/a/flower_gazania).
 - Soil relief stores matching Grass Path 3, Forest Ground 04 and Aerial Grass Rock displacement maps in red, green and blue. The shader uses these for lighting. Larger rocks use separate geometry.

@@ -416,7 +416,7 @@ function setScope(on){
 function fieldImpact(){
  const ray=new T.Raycaster()
  ray.setFromCamera(new T.Vector2(),cam);ray.far=48
- const surfaces=scene.children.filter(o=>o.visible&&o.isMesh&&o!==water&&o!==sky&&o!==ring&&o!==line&&o!==grassBed&&o!==blades&&o.geometry!==leaves&&!o.userData.foliage&&!fieldFX.marks.includes(o))
+ const surfaces=scene.children.filter(o=>o.visible&&o.isMesh&&o!==water&&o!==sky&&o!==ring&&o!==line&&o!==grassBed&&o!==blades&&!o.userData.foliage&&!fieldFX.marks.includes(o))
  for(const group of scene.children)if(group.visible&&group.userData.fixture)group.traverseVisible(o=>{if(o.isMesh)surfaces.push(o)})
  const hit=ray.intersectObjects(surfaces,false)[0]
  const p=ray.ray.intersectPlane(new T.Plane(new V(0,1,0),0),new V())
