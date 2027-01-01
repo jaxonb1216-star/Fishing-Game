@@ -1,6 +1,6 @@
 const T=THREE,V=T.Vector3,R=Math.random,{sin,cos,PI,min,max}=Math,clamp=T.MathUtils.clamp
 const tabletRender=matchMedia("(any-pointer:coarse)").matches
-const renderer=new T.WebGLRenderer({antialias:!tabletRender,preserveDrawingBuffer:true}),scene=new T.Scene(),cam=new T.PerspectiveCamera(59,1,.03,320)
+const renderer=new T.WebGLRenderer({antialias:!tabletRender,preserveDrawingBuffer:true}),scene=new T.Scene(),cam=new T.PerspectiveCamera(66,1,.03,320)
 document.body.prepend(renderer.domElement)
 renderer.setPixelRatio(min(devicePixelRatio,tabletRender?1:1.5))
 onresize=()=>{renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
@@ -120,11 +120,16 @@ function inst(g,c,x,y,z,a,b,d,tilt=0){
  groups.get(g).push([dummy.matrix.clone(),new T.Color(c)])
 }
 // The unused Z scale of each upright card stores the atlas tile plus one.
-const leaves=new T.PlaneGeometry(1,1,1,3).translate(0,.5,0)
-const shoreTrees=[]
+// Keep the photographed trunk and its crown on one continuous surface.
+// Concentrate vertices near the centre so the lower trunk can curve.
+const leaves=new T.PlaneGeometry(1,1,6,3).translate(0,.5,0)
+for(let i=0;i<leaves.attributes.position.count;i++){
+ const u=[0,.36,.46,.5,.54,.64,1][i%7]
+ leaves.attributes.position.setX(i,u-.5)
+ leaves.attributes.uv.setX(i,u)
+}
 function gum(x,y,z,h){
  const tile=Math.floor(Math.abs(x*13+z*9))%4
- shoreTrees.push({x,y,z,h,tile})
  inst(leaves,0xb7c0ac,x,y-.08,z,h*[.74,1.09,.9,.94][tile],h,tile+1)
  // Preserve the original seeded placements of shoreline rocks and reeds.
  for(let i=0;i<203;i++)landscapeRandom()
@@ -812,12 +817,49 @@ refreshKit()
 tackle.onclick=()=>openShop()
 bait.onclick=()=>openShop('Bait')
 
-onkeydown=e=>{if(logbook.open||shop.open)return;if(e.code==='KeyE'&&!e.repeat&&!nearAction.hidden){nearAction.click();return}if(e.code==='KeyN'&&!e.repeat){throwBaitNet();return}if(e.code==='KeyJ'&&!e.repeat){jumpPlayer();return}if(e.code==='KeyE'&&!e.repeat&&!boardRide.hidden){boardRide.click();return}if(e.code==='KeyL'&&!e.repeat){toggleLamp();return}if(e.code==='KeyI'&&!e.repeat){backpack();return}if(e.code==='KeyE'&&!e.repeat&&!campUse.hidden){campUse.click();return}if(e.code==='Escape'&&!e.repeat){mainMenu();return}if(inCoast&&['KeyG','KeyM','KeyE','KeyP','KeyB'].includes(e.code)){if(!e.repeat)worldsMenu();return}if(logbook.open||shop.open||e.target===quality)return;if(e.code==='KeyQ'&&fieldMode==='hunt'&&!e.repeat){setScope(!scopeOn);return}if(e.code==='KeyG'&&!e.repeat){openOutdoors();return}if(e.code==='KeyE'&&!e.repeat&&clerkHere()){talkToClerk();return}if(e.code==='KeyE'&&!e.repeat&&dealerAt()){openOutdoors();return}if(e.code==='KeyB'&&!e.repeat){toggleBed();return}if(e.code==='KeyE'&&!e.repeat&&atStore()){openShop();return}if(e.code==='KeyP'&&!e.repeat){openTrip();return}if(e.code==='KeyH'&&!e.repeat){toggleRod();return}if(e.code==='KeyM'&&!e.repeat){showMap();return}if(e.code==='KeyU'&&!e.repeat){toggleDive();return}if(e.code==='KeyF'&&!e.repeat){if(state==='wait'&&!windingIn)slowReel();else retrieveCast();return}if(e.code==='KeyV'&&!e.repeat){toggleView();return}if(e.code==='KeyT'){openShop();return}keys[e.code]=true;if(e.code==='KeyR')centre();if(e.code==='Space'){e.preventDefault();if(!e.repeat)press()}}
-onkeyup=e=>{const held=keys[e.code];keys[e.code]=false;if(held&&e.code==='Space')release()}
+function interactNearby(){
+ if(diving){toggleDive();return}
+ if(state!=='ready')return
+ if(ride){
+  if(ride.airborne){messageField('Land before parking');return}
+  if(inCoast)visitBeach(null);else leaveRide()
+  return
+ }
+ for(const button of [boardRide,campUse,talkBtn,nearAction]){
+  if(!button.hidden&&!button.disabled){button.click();return}
+ }
+ if(inCoast){if(!coastAction.hidden)coastAction.click();return}
+ if(clerkHere())talkToClerk()
+ else if(dealerAt())openOutdoors()
+ else if(atStore())openShop()
+}
+onkeydown=e=>{
+ if(logbook.open||shop.open||e.target===quality)return
+ const k=e.code
+ if(k==='KeyE'){if(!e.repeat)interactNearby();return}
+ if(k==='Space'||k==='KeyC'){
+  e.preventDefault()
+  if(e.repeat)return
+  if(k==='Space'&&state==='ready'&&!ride){jumpPlayer();return}
+  if(k==='Space'&&ride?.v.motor){bikeAction();return}
+  keys[k]=true;press();return
+ }
+ if(inCoast&&['KeyG','KeyM','KeyP','KeyB'].includes(k)){if(!e.repeat)worldsMenu();return}
+ const commands={KeyN:throwBaitNet,KeyJ:jumpPlayer,KeyL:toggleLamp,KeyI:backpack,Escape:mainMenu,
+  KeyQ:()=>{if(fieldMode==='hunt')setScope(!scopeOn)},KeyG:openOutdoors,KeyB:toggleBed,
+  KeyP:openTrip,KeyH:toggleRod,KeyM:showMap,KeyU:toggleDive,
+  KeyF:()=>state==='wait'&&!windingIn?slowReel():retrieveCast(),KeyV:toggleView,KeyT:openShop,KeyR:centre}
+ if(commands[k]){if(!e.repeat)commands[k]();return}
+ keys[k]=true
+}
+onkeyup=e=>{
+ const held=keys[e.code];keys[e.code]=false
+ if(held&&(e.code==='Space'||e.code==='KeyC'))release()
+}
 onblur=()=>{stopStick();fishingPointer=null;pointers.clear();if(state==="charge")reset();else release();for(let k in keys)keys[k]=false}
 
 const canvas=renderer.domElement,pointers=new Map()
-let targetYaw=0,targetPitch=-.13,fov=59,follow=false
+let targetYaw=0,targetPitch=-.13,fov=66,follow=false
 const activeLine=()=>['cast','wait','bite','fight','net','scoop'].includes(state)
 function pan(dx,dy){
  follow=false
@@ -831,11 +873,11 @@ function centre(){
  if(inCoast){
   const aim=follow?angle:ride?.heading??0
   targetYaw=yaw+Math.atan2(sin(aim-yaw),cos(aim-yaw))
-  targetPitch=-.16;fov=59;return
+  targetPitch=-.16;fov=66;return
  }
  const l=lakeFor(x,z)
  const aim=mainDeck(x,z)?0:l===stream?Math.atan2(0,z-creekZ(x)):Math.atan2(l.cx-x,z-l.cz)
- targetYaw=follow?angle:yaw+Math.atan2(sin(aim-yaw),cos(aim-yaw));targetPitch=-.13;fov=59
+ targetYaw=follow?angle:yaw+Math.atan2(sin(aim-yaw),cos(aim-yaw));targetPitch=-.13;fov=66
 }
 homeCam.onclick=centre
 plusCam.onclick=()=>zoomBy(-7)
@@ -898,7 +940,7 @@ function cameraStep(dt){
  const blend=1-Math.exp(-14*dt)
  yaw+=(targetYaw-yaw)*blend;pitch+=(targetPitch-pitch)*blend
  cam.fov+=(fov+(state==="fight"?battle.surge*6:0)-cam.fov)*blend;cam.updateProjectionMatrix()
- const scale=Math.tan(cam.fov*PI/360)/Math.tan(59*PI/360)
+ const scale=Math.tan(cam.fov*PI/360)/Math.tan(66*PI/360)
  rod.scale.set(scale,scale,1)
  zoomLevel.textContent=(1/scale).toFixed(1)+'×'
  homeCam.textContent=activeLine()?'Track':'Reset'
@@ -1316,7 +1358,7 @@ stick.onpointerdown=e=>{
 }
 stick.onpointermove=steer
 stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>{if(joy.id===e.pointerId)stopStick()}
-runBtn.onclick=()=>{joy.run=!joy.run;runBtn.setAttribute('aria-pressed',String(joy.run));runBtn.textContent=joy.run?'Running':'Run'}
+runBtn.onclick=()=>{if(ride?.v.motor){ride.mono=!ride.mono;return}joy.run=!joy.run;runBtn.setAttribute('aria-pressed',String(joy.run));runBtn.textContent=joy.run?'Running':'Run'}
 function toggleView(){
  if(fieldMode||(ride&&ride.v.kind!=='boat')&&third)return
  if(diving)setDive(false)
@@ -1363,9 +1405,10 @@ function spotName(){
  if(Math.abs(x)>Math.abs(z+16)*.77)return x>0?'East Bank':'West Bank'
  return z<-16?'North Point':'South Shore'
 }
-function walkable(px,pz){
+function walkable(px,pz,driving=false){
  if(inCoast)return Math.abs(px)<110&&pz>=.95&&pz<17
  const r=radiusAt(px,pz)
+ if(!driving&&rockRise(px,pz,true)>.09)return false
  if(houseBlocked(px,pz))return false
  const onPier=pierAt(px,pz,.18)||Math.abs(px)<=1.71&&pz>=-2.35&&pz<=6
  if(counterSolid(px,pz)||blockedField(px,pz))return false
@@ -1373,7 +1416,9 @@ function walkable(px,pz){
  return !obstacles.some(([ox,oz,radius])=>(px-ox)**2+(pz-oz)**2<radius**2)
 }
 function movePlayer(dt){
- jumpBtn.hidden=!!ride||diving||state!=='ready'
+ jumpBtn.hidden=!!ride&&!ride.v.motor||diving||state!=='ready'
+ jumpBtn.textContent=ride?.v.motor?(ride.airborne?'Trick':'Hop'):'Jump'
+ runBtn.textContent=ride?.v.motor?(ride.mono?'Lower':'Mono'):joy.run?'Running':'Run'
  walkUI.hidden=state!=='ready'||diving&&!swimPoint
  viewBtn.disabled=state==='charge'||state==='caught'
  if(walkUI.hidden||shop.open||logbook.open)stopStick()
@@ -1622,7 +1667,11 @@ rod.children.forEach((m,i)=>{
   mat.metalness=ferrule?.53:.26;mat.roughness=ferrule?.31:.46
  }
 })
-maps.grass.repeat.set(.35,.35);maps.road.repeat.set(.43,.43)
+for(const [id,url] of Object.entries(groveAssets.assets)){
+ const tex=maps[id]=new T.TextureLoader().load(url)
+ tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=4
+}
+maps.grass.repeat.set(1.22,1.22);maps.road.repeat.set(.43,.43)
 maps.plank.repeat.set(.52,.43)
 scene.traverse(o=>{
  if(!o.isMesh||!o.material.isMeshStandardMaterial)return
@@ -2023,19 +2072,15 @@ function plantMaterial(trees){
  mat.onBeforeCompile=plantShader
  return mat
 }
-const groveCenter={value:new T.Vector2()}
 function plantShader(s){
- s.uniforms.groveCenter=groveCenter
  s.uniforms.elapsed=uniforms.time;s.uniforms.gustStrength=uniforms.wind
- s.vertexShader='uniform vec2 groveCenter; uniform float elapsed,gustStrength; varying float plantShade,stemMask;\n'+s.vertexShader
+ s.vertexShader='uniform float elapsed,gustStrength; varying float plantShade;\n'+s.vertexShader
   .replace('#include <uv_vertex>',`#include <uv_vertex>
    float tile=floor(length(instanceMatrix[2].xyz)+.5)-1.;
    vec3 root=instanceMatrix[3].xyz;
    vec2 localUV=uv;
    if(sin(root.x*32.+root.z)<0.)localUV.x=1.-localUV.x;
    vMapUv=(vec2(mod(tile,2.),PLANT_ROWS-1.-floor(tile*.5))+.008+.984*localUV)/vec2(2.,PLANT_ROWS);
-   float nearTree=PLANT_ROWS==2.0&&distance(root.xz,groveCenter)<30.?1.:0.;
-   stemMask=uv.y-nearTree*(tile<1.5?.295:.143);
    plantShade=mix(.56,1.08,uv.y);`)
   .replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(0.,1.,0.);')
   .replace('#include <begin_vertex>',`
@@ -2043,13 +2088,17 @@ function plantShader(s){
    vec3 right=normalize(vec3(delta.y+.00001,0.,-delta.x));
    float wave=sin(root.x*.6+root.z*.4+elapsed*1.3+uv.y)*gustStrength;
    float offset=position.x*length(instanceMatrix[0].xyz)+uv.y*uv.y*wave*(PLANT_ROWS==2.? .043:.024);
-   float lean=tile<.5?.056:tile<1.5?.013:-.033;
-   offset-=nearTree*lean*length(instanceMatrix[0].xyz)*(localUV.x==uv.x?1.:-1.)*(1.-smoothstep(.32,.68,uv.y));
    vec3 transformed=vec3(0.,position.y,0.);
-   transformed.x=offset*dot(right,instanceMatrix[0].xyz)/dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz);
-   transformed.z=offset*dot(right,instanceMatrix[2].xyz)/dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz);
+   vec3 across=right*offset;
+   if(PLANT_ROWS==2.){
+    float curve=1.-smoothstep(.0,.085,abs(position.x));
+    float radius=length(instanceMatrix[1].xyz)*(tile<1.5?.019:.044);
+    across+=vec3(-right.z,0.,right.x)*curve*radius*(1.-smoothstep(.0,.38,uv.y));
+   }
+   transformed.x=dot(across,instanceMatrix[0].xyz)/dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz);
+   transformed.z=dot(across,instanceMatrix[2].xyz)/dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz);
   `)
- s.fragmentShader='varying float plantShade,stemMask;\n'+s.fragmentShader.replace('#include <alphatest_fragment>','if(stemMask<0.)discard;\n#include <alphatest_fragment>').replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb*=plantShade/max(.52,diffuseColor.a);')
+ s.fragmentShader='varying float plantShade;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb*=plantShade/max(.52,diffuseColor.a);')
 }
 const canopy=scene.children.find(o=>o.geometry===leaves)
 canopy.material=plantMaterial(true)
@@ -2173,7 +2222,7 @@ function showMap(){
  weather.open=false;stopStick()
  // Keep the cast key paired with its keyup even if the map takes focus.
  reel=false
- for(const k in keys)if(k!=='Space'||state!=='charge')keys[k]=false
+ for(const k in keys)if((k!=='Space'&&k!=='KeyC')||state!=='charge')keys[k]=false
  const mx=v=>Math.round(170+(v>90?v-120:v)*7.4),mz=v=>Math.round(219+(v<-100?v+141:v+16)*7.4)
  shop.classList.remove('trip');shop.classList.add('atlas')
  shop.innerHTML='<button id="closeMap" style="float:right">Back</button><small>Gippsland · Lake guide</small><h2>Gippsland waters</h2><button id="mapScale">Reserve map</button> <button id="openLand">Hunting land</button> <button id="centralView">Central roads</button><div id="chart"></div><p class="mapNote">The gold arrow shows your position. Walk east to Fernwater, then north to Silver Reach. Follow the south trail to camp.</p><div id="speciesList"></div><p class="mapNote" id="fieldInfo"></p>'
@@ -2816,6 +2865,7 @@ function updateCompass(){
 }
 
 function jumpPlayer(){
+ if(ride?.v.motor){bikeAction();return}
  if(ride||diving||shop.open||logbook.open||state!=='ready'||vertical!==0)return
  const floor=inCoast?sandHeight(x,z):ground(x,z)
  if(feet<=floor+.03)vertical=inTent(x,z)?2.9:4.85

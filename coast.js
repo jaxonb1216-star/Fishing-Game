@@ -47,7 +47,7 @@ function visitBeach(v){
   document.body.classList.add('beach')
  }else storeBeachBoat()
  shadowDirty=true;x=0;z=v?-10:6;feet=v ? .38 : sandHeight(x,z);vertical=pace=0
- yaw=targetYaw=0;pitch=targetPitch=-.15;fov=59;stowed=!!v
+ yaw=targetYaw=0;pitch=targetPitch=-.15;fov=66;stowed=!!v
  if(v){
   // Keep the launch lane clear when swapping boats at the beach.
   for(const lane of [0,4,-4,8,-8]){
