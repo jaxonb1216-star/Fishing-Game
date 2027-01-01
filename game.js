@@ -119,20 +119,12 @@ function inst(g,c,x,y,z,a,b,d,tilt=0){
  dummy.position.set(x,y,z);dummy.scale.set(a,b,d);dummy.rotation.set(0,landscapeRandom()*6,tilt);dummy.updateMatrix()
  groups.get(g).push([dummy.matrix.clone(),new T.Color(c)])
 }
-// The unused Z scale of each upright card stores the atlas tile plus one.
-// Keep the photographed trunk and its crown on one continuous surface.
-// Concentrate vertices near the centre so the lower trunk can curve.
-const leaves=new T.PlaneGeometry(1,1,6,3).translate(0,.5,0)
-for(let i=0;i<leaves.attributes.position.count;i++){
- const u=[0,.36,.46,.5,.54,.64,1][i%7]
- leaves.attributes.position.setX(i,u-.5)
- leaves.attributes.uv.setX(i,u)
-}
+const shoreTrees=[]
 function gum(x,y,z,h){
  const tile=Math.floor(Math.abs(x*13+z*9))%4
- inst(leaves,0xb7c0ac,x,y-.08,z,h*[.74,1.09,.9,.94][tile],h,tile+1)
+ shoreTrees.push([x,y-.08,z,h,tile,x*3])
  // Preserve the original seeded placements of shoreline rocks and reeds.
- for(let i=0;i<203;i++)landscapeRandom()
+ for(let i=0;i<204;i++)landscapeRandom()
 }
 // Shore mesh and walking physics share the same elliptical height field.
 const lakes=[
@@ -1677,7 +1669,6 @@ scene.traverse(o=>{
  if(!o.isMesh||!o.material.isMeshStandardMaterial)return
  let tex
  if(o.geometry===terrain){tex=maps.grass;o.material.color.setRGB(1.87,1.94,1.85)}
- if(o.geometry===leaves)return
  if(o.isInstancedMesh)tex=o.geometry===trunk?maps.bark:o.geometry===box?maps.plank:maps.leaves
  if(o.parent===rod)tex=maps.plank
  if(o.parent===angler||limbs.some(({leg,arm})=>o.parent===leg||o.parent===arm))tex=maps.earth
@@ -2066,9 +2057,9 @@ function plantMap(name){
  map.anisotropy=2
  return map
 }
-function plantMaterial(trees){
- const mat=new T.MeshLambertMaterial({map:plantMap(trees?'trees':'herbs'),alphaTest:trees?.24:.2,side:T.DoubleSide})
- mat.defines={PLANT_ROWS:trees?'2.0':'4.0'}
+function plantMaterial(){
+ const mat=new T.MeshLambertMaterial({map:plantMap('herbs'),alphaTest:.2,side:T.DoubleSide})
+ mat.defines={PLANT_ROWS:'4.0'}
  mat.onBeforeCompile=plantShader
  return mat
 }
@@ -2087,24 +2078,15 @@ function plantShader(s){
    vec2 delta=cameraPosition.xz-root.xz;
    vec3 right=normalize(vec3(delta.y+.00001,0.,-delta.x));
    float wave=sin(root.x*.6+root.z*.4+elapsed*1.3+uv.y)*gustStrength;
-   float offset=position.x*length(instanceMatrix[0].xyz)+uv.y*uv.y*wave*(PLANT_ROWS==2.? .043:.024);
+   float offset=position.x*length(instanceMatrix[0].xyz)+uv.y*uv.y*wave*.024;
    vec3 transformed=vec3(0.,position.y,0.);
    vec3 across=right*offset;
-   if(PLANT_ROWS==2.){
-    float curve=1.-smoothstep(.0,.085,abs(position.x));
-    float radius=length(instanceMatrix[1].xyz)*(tile<1.5?.019:.044);
-    across+=vec3(-right.z,0.,right.x)*curve*radius*(1.-smoothstep(.0,.38,uv.y));
-   }
+
    transformed.x=dot(across,instanceMatrix[0].xyz)/dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz);
    transformed.z=dot(across,instanceMatrix[2].xyz)/dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz);
   `)
  s.fragmentShader='varying float plantShade;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb*=plantShade/max(.52,diffuseColor.a);')
 }
-const canopy=scene.children.find(o=>o.geometry===leaves)
-canopy.material=plantMaterial(true)
-canopy.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:canopy.material.map,alphaTest:.24,side:T.DoubleSide})
-canopy.customDepthMaterial.defines={PLANT_ROWS:'2.0'}
-canopy.customDepthMaterial.onBeforeCompile=plantShader
 
 // Bake sky visibility at terrain samples using tree solid angles and the local horizon.
 const occlusion=[]
