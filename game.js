@@ -11,8 +11,9 @@ const sun=new T.DirectionalLight(0xffd393,2.8),ambient=new T.HemisphereLight(0xd
 scene.add(sun,ambient)
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
 sun.castShadow=true;sun.shadow.mapSize.set(2048,2048)
-Object.assign(sun.shadow.camera,{left:-68,right:68,top:42,bottom:-42,far:200})
-sun.shadow.normalBias=.028;sun.shadow.bias=-.00012;sun.shadow.radius=2
+Object.assign(sun.shadow.camera,{left:-35,right:35,top:28,bottom:-28,far:165})
+sun.shadow.camera.updateProjectionMatrix()
+sun.shadow.normalBias=.042;sun.shadow.bias=-.00022;sun.shadow.radius=2
 function mesh(g,c,parent=scene){
  let m=new T.Mesh(g,c.isMaterial?c:new T.MeshStandardMaterial({color:c,side:T.DoubleSide}))
  parent.add(m);return m
@@ -296,7 +297,22 @@ for(let i=0;i<380;i++){
  inst(trunk,0x939044,px,.12,pz,.019,.31+landscapeRandom()*.48,.019,.18)
  if(i%5===0)inst(pad,0x63945a,px-.5*sin(a),.018,pz-.5*cos(a),.23,1,.22)
 }
-for(let [g,items] of groups){
+// Cull separate banks independently instead of submitting every lake's reeds together.
+const reedStem=new T.CylinderGeometry(.55,1,1,5,1,true),petalGeo=new T.IcosahedronGeometry(1,0)
+function sceneryBatches(g,list){
+ if(g!==trunk&&g!==rock)return [[g,list]]
+ const bins=new Map()
+ for(const pair of list){
+  const m=pair[0].elements
+  const width=Math.hypot(m[0],m[1],m[2])
+  const shape=g===rock&&width<.09?petalGeo:g===trunk&&width<.048?reedStem:g
+  const key=shape.id+':'+Math.round(m[12]/70)+':'+Math.round(m[14]/70)
+  if(!bins.has(key))bins.set(key,[shape,[]])
+  bins.get(key)[1].push(pair)
+ }
+ return bins.values()
+}
+for(const [source,list] of groups)for(const [g,items] of sceneryBatches(source,list)){
  let obj=new T.InstancedMesh(g,new T.MeshStandardMaterial(),items.length)
  items.forEach(([m,c],i)=>{if(g===box){
    m.makeRotationY(.0025*sin(i*7)).scale(new V(3.97+.065*sin(i*83),.126+.009*cos(i),.277+.005*sin(i))).setPosition(.023*cos(i),.3,i*.29-2.5)
@@ -1061,10 +1077,10 @@ function frame(now){
  let L=uniforms.light.value.set(.42*cos(phase),sin(phase)*.69,-.95).normalize()
  sun.position.copy(L).multiplyScalar(85);sun.intensity=max(0,L.y*14)*day;sun.intensity=min(3,sun.intensity)
  const elevation=clamp(L.y*2,0,1)
- sun.color.set(0xffbd80).lerp(new T.Color(0xfff3de),elevation)
- ambient.color.set(0x9dbadc).lerp(new T.Color(0xe8f3ff),elevation)
+ sun.color.set(0xffc797).lerp(new T.Color(0xfff4df),elevation)
+ ambient.color.set(0xa1c6f5).lerp(new T.Color(0xe0f0ff),elevation)
  ambient.groundColor.set(0xb58863).lerp(new T.Color(0x9f956e),elevation)
- ambient.intensity=1.58*day+.13;scene.fog.color.set(0xffdeb1).lerp(new T.Color(0xc4dfe6),elevation).multiplyScalar(day)
+ ambient.intensity=1.7*day+.14;scene.fog.color.set(0xffdeb1).lerp(new T.Color(0xc4dfe6),elevation).multiplyScalar(day)
  updateWeather(hr,day,dt)
 
  if(state==='caught')follow=false
@@ -1431,7 +1447,7 @@ function placeCamera(){
   arm.rotation.x=stowed?-sign*swing*.56:sign===1?1.6+pitch:1.05+swing*.32;arm.rotation.z=sign*(.11+.04*sin(t*2))
   arm.rotation.x+=state==='charge'?power*.98:state==='cast'?.72*Math.exp(-(t-start)*6):reel?.14*sin(t*12):.037*sin(t*2.4)
  }
- if(angler.visible){
+ if(angler.visible&&(!ride||seated)){
   const tilt=clamp(pitch-.16,-1.12,.12)
   cam.rotation.set(tilt,-yaw,0,'YXZ')
   const behind=new V(-sin(yaw)*cos(tilt),-sin(tilt),cos(yaw)*cos(tilt))
@@ -1958,6 +1974,8 @@ const canopy=scene.children.find(o=>o.geometry===leaves)
 canopy.material=new T.MeshLambertMaterial({map:canopyMap(),alphaTest:.34,side:T.DoubleSide})
 canopy.material.onBeforeCompile=s=>{
  s.uniforms.elapsed=uniforms.time;s.uniforms.breeze=uniforms.wind
+ s.vertexShader='varying float leafLight;\n'+s.vertexShader.replace('#include <project_vertex>','leafLight=clamp(.98+.34*position.y+.11*sin(instanceMatrix[3].x*4.3),.67,1.32);\n#include <project_vertex>')
+ s.fragmentShader='varying float leafLight;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb*=vec3(leafLight,leafLight*1.07,.96*leafLight);')
  s.vertexShader='uniform float elapsed,breeze;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed.x+=.012*breeze*sin(instanceMatrix[3].x+elapsed*.83+position.y*2.);')
 }
 canopy.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:canopy.material.map,alphaTest:.34,side:T.DoubleSide})
@@ -2009,14 +2027,16 @@ for(let i=0;i<grassBed.count;i++){
 }
 benthic.add(shallows,grassBed)
 const lakeBed=benthic.clone()
+// The refracted surface needs only the stone silhouettes. Retain detailed rocks when submerged.
+lakeBed.children[benthic.children.indexOf(shallows)].geometry=new T.IcosahedronGeometry(1,0)
 lakeBed.traverse(o=>{if(o.isMesh)o.receiveShadow=true})
 scene.add(lakeBed)
 
 // On touch devices, keep input and the main view at display cadence.
 let reflectedAt=-1,ratioLimit=1,sampleTime=0,sampleFrames=0,fastWindows=0
 function reflectionDue(){
- if(!tabletRender||t<reflectedAt||t-reflectedAt>.12)return true
- const interval=renderer.getPixelRatio()<.9?1/20:1/30
+ if(reflectedAt<0||t<reflectedAt||t-reflectedAt>.12)return true
+ const interval=tabletRender?1/15:1/30
  return t-reflectedAt>=interval-.002||(reflection.position.x-cam.position.x)**2+(reflection.position.z-cam.position.z)**2+(reflection.position.y+cam.position.y)**2>.5||
   Math.abs(reflection.rotation.y+yaw)>.055||Math.abs(reflection.rotation.x+cam.rotation.x)>.055
 }
@@ -2245,12 +2265,17 @@ function enableEffects(){
 for(const ev of ['pointerdown','keydown'])addEventListener(ev,enableEffects,{passive:true})
 function fx(name){
  if(!audioCtx||!volume)return
- const duration={splash:.34,bite:.13,land:.48,click:.026}[name]
+ const duration={splash:.34,bite:.13,land:.48,click:.026,report:.38}[name]
  const count=Math.floor(duration*audioCtx.sampleRate),buf=audioCtx.createBuffer(1,count,audioCtx.sampleRate)
  const samples=buf.getChannelData(0)
  let noise=0
  for(let i=0;i<count;i++){
   noise=noise*.68+(Math.random()-.5)*.32
+  if(name==='report'){
+   const seconds=i/audioCtx.sampleRate
+   samples[i]=volume*(noise*1.9+.36*sin(2*PI*seconds*(105-100*seconds)))*Math.exp(-seconds*16)
+   continue
+  }
   samples[i]=noise*(1-i/count)*volume*(name==='click'?.38:1.4)
  }
  const src=audioCtx.createBufferSource()

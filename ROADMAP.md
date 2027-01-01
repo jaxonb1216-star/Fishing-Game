@@ -346,3 +346,8 @@ Keep the gameplay milestones above intact while improving the look of the game. 
 - New facial details, articulated knees, cooking stoves, sleeping shelters, glowing coals, smoke, sparks and animated flames.
 - Proposed two-player private trips are described in CO-OP.md. Networking remains future work.
 - Seven fire rings work independently of tents. Thirteen switchable lamp posts at camps and piers attract insects at night.
+
+### Hunting and ute maintenance
+- Reworked the existing rifle view, added direct equip at Gumtree Hunting Store, and fixed reload input timing.
+- Added speed-dependent steering, progressive braking, wheel movement and damped body tilt to utes.
+- Updated sunlight, canopy shading and ute detail. Batched bodywork and deer coats, split scenery by shoreline and reduced redundant reflection passes.

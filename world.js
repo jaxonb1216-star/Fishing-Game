@@ -322,6 +322,7 @@ function createFields(){
  const petals=fieldPool(new T.IcosahedronGeometry(.04,0),new T.MeshLambertMaterial(),1800)
  trunks.castShadow=crowns.castShadow=shrubs.castShadow=true
  grass.receiveShadow=trunks.receiveShadow=shrubs.receiveShadow=true
+ grass.userData.foliage=petals.userData.foliage=true
  const patchPool=[shrubs,grass,petals],cache=new Map()
  const all=[trunks,limbsPool,crowns,...patchPool]
  let old=''

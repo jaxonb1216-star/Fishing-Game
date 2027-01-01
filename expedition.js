@@ -22,8 +22,19 @@ function vehiclePrice(v){
 function expeditionBalance(){
  return trips.prizes-(trips.tent?2500:0)+trips.harvests*55+trips.bucks*45-fieldKit.reduce((sum,k)=>sum+(trips.kit.includes(k.name)?k.cost:0),0)+trips.photos.length*25-fleet.reduce((sum,v)=>sum+(trips.garage.includes(v.name)?(trips.paid?.[v.name]??v.cost):0),0)
 }
+let contactMap
 function vehicleModel(v){
  const model=buildVehicle(v)
+ if(v.kind==='ute'){
+  if(!contactMap){
+   const c=document.createElement('canvas');c.width=c.height=64
+   const ctx=c.getContext('2d'),gradient=ctx.createRadialGradient(32,32,0,32,32,32)
+   gradient.addColorStop(0,'#000b');gradient.addColorStop(.58,'#0008');gradient.addColorStop(1,'#0000')
+   ctx.fillStyle=gradient;ctx.fillRect(0,0,64,64);contactMap=new T.CanvasTexture(c)
+  }
+  const contact=mesh(new T.PlaneGeometry(3.25,5.85),new T.MeshBasicMaterial({map:contactMap,transparent:true,depthWrite:false}),model)
+  contact.rotation.x=-PI/2;contact.position.y=.058
+ }
  model.traverse(o=>{
   if(!o.isMesh||!o.material.isMeshStandardMaterial||o.material.transparent||!o.geometry.attributes.uv)return
   const m=o.material
@@ -77,6 +88,27 @@ function buildVehicle(v){
     wheels.push(axle)
    }
   }
+  // Cab pillars, a ribbed tray, tailgate fittings and bumper.
+  for(const side of [-1,1]){
+   for(const end of [-1.2,.43])block(paint,side*.837,1.395,end,.081,.76,.083)
+   block(0xffb14a,side*.72,.934,2.14,.21,.054,.04)
+   block(metal,side*.62,.65,2.131,.22,.048,.046)
+   block(dark,side*.908,1.13,1.27,.064,.053,1.51)
+   block(dark,side*.392,1.16,.22,.51,.58,.14)
+  }
+  for(let i=-5;i<=5;i++)block(0x39474c,i*.14,.775,1.28,.045,.04,1.32)
+  block(metal,0,.48,2.16,1.93,.16,.16)
+  block(dark,0,.987,2.14,.32,.089,.04)
+  block(0xe4cb87,0,.624,2.14,.41,.12,.032)
+  block(0xdb4739,0,1.78,.51,.4,.046,.035)
+  // One draw call for all opaque body panels, independent of wheels and glass.
+  const panels=g.children.filter(o=>o.geometry===box&&!o.material.transparent)
+  const batch=new T.InstancedMesh(box,new T.MeshStandardMaterial({roughness:.55,metalness:.18}),panels.length)
+  panels.forEach((o,i)=>{
+   o.updateMatrix();batch.setMatrixAt(i,o.matrix)
+   batch.setColorAt(i,o.material.color.clone().multiplyScalar(1.38));g.remove(o)
+  })
+  batch.castShadow=batch.receiveShadow=true;g.add(batch)
   if(v.speed>15){
    block(dark,0,1.98,-.28,1.63,.11,1.65)
    for(let i=-2;i<=2;i++)block(0xffe3a7,i*.291,2.08,-1.13,.21,.14,.1)
@@ -293,10 +325,22 @@ function drive(dt,f,s){
  if(!enabled){r.velocity=0;positionRide();return}
  const wet=v.kind==='boat',bike=v.kind==='bike'
  r.steer=((r.steer||0)-s)*Math.exp(-dt*(wet?4:10))+s
- const turn=r.steer*dt*(r.velocity<-.2?-1:1)*(v.kind==='ute'?1.75-.7*Math.abs(r.velocity)/v.speed:1.98),heading=r.heading+turn
+ const ute=v.kind==='ute',previous=r.velocity
+ const steeringAngle=r.steer*(.58-.31*min(1,Math.abs(previous)/v.speed))
+ const turn=dt*(ute?previous*Math.tan(steeringAngle)/2.73:r.steer*(previous<-.2?-1:1)*1.98)
+ const heading=r.heading+turn
  if(turn&&vehicleClear(v,x,z,heading)){r.heading=heading;targetYaw+=turn}
  const traction=v.kind==='ute'&&!nearTrack(x,z,2.45)?.72:1
- r.velocity+=(v.speed*traction*clamp(f,-.56,1)-r.velocity)*(1-Math.exp(-dt*(f*r.velocity<0?6:f?(wet?1.35:2.45):wet?.96:2.9)))
+ if(ute){
+  const goal=v.speed*traction*clamp(f,-.42,1)
+  const braking=f*previous<0
+  const rate=braking?11:!f?3.6:previous>goal&&f>0?4.5:5.9*traction
+  r.velocity+=clamp((braking?0:goal)-previous,-rate*dt,rate*dt)
+  for(const wheel of r.model.userData.wheels){
+   wheel.rotation.order='YXZ'
+   wheel.rotation.y=wheel.position.z<0?-steeringAngle:0
+  }
+ }else r.velocity+=(v.speed*traction*clamp(f,-.56,1)-r.velocity)*(1-Math.exp(-dt*(f*r.velocity<0?6:f?(wet?1.35:2.45):wet?.96:2.9)))
  const steps=Math.ceil(Math.abs(r.velocity*dt)/.19)
  for(let k=0;k<steps;k++){
   const d=r.velocity*dt/steps
@@ -316,6 +360,17 @@ function drive(dt,f,s){
  }
  if(!wet)feet=ground(x,z)
  positionRide()
+ if(ute){
+  const u=sin(r.heading),v=cos(r.heading),body=r.model
+  const grade=ground(x+u*1.36,z-v*1.36)-ground(x-u*1.36,z+v*1.36)
+  const bank=ground(x+v*.9,z+u*.9)-ground(x-v*.9,z-u*.9)
+  const acceleration=clamp((r.velocity-previous)/max(.001,dt),-11,6)
+  const blend=1-Math.exp(-dt*9)
+  r.tilt=(r.tilt||0)+(Math.atan2(grade,2.72)+acceleration*.004-(r.tilt||0))*blend
+  r.roll=(r.roll||0)+(Math.atan2(bank,1.8)+clamp(turn*r.velocity/max(.001,dt),-12,12)*.007-(r.roll||0))*blend
+  body.rotation.set(r.tilt,-r.heading,r.roll,'YXZ')
+  return
+ }
  if(!wet){
   const dx=sin(r.heading)*.65,dz=-cos(r.heading)*.65
   r.model.rotation.order='YXZ'
@@ -407,6 +462,16 @@ function createDeer(){
    }
    fur(0xdca582,side*.14,.426,-.128,.041,.1,.022,head).rotation.z=-side*.85
   }
+  // Keep the animated head separate, but draw each coat and its spots together.
+  for(const group of [g,head]){
+   const pieces=group.children.filter(o=>o.geometry===low)
+   const batch=new T.InstancedMesh(low,new T.MeshStandardMaterial({map:hide,roughness:.95}),pieces.length)
+   pieces.forEach((o,j)=>{
+    o.updateMatrix();batch.setMatrixAt(j,o.matrix);batch.setColorAt(j,o.material.color)
+    group.remove(o)
+   })
+   batch.castShadow=batch.receiveShadow=true;group.add(batch)
+  }
   deer.push({g,head,legs,until:0,phase:i,placed:false})
  }
  fieldAnimals=scene.children.filter(o=>challenges.includes(o.name))
@@ -416,6 +481,8 @@ function updateDeer(dt){
   const o=d.g,p=o.position
   if(t<d.until){o.visible=false;continue}
   if(!d.placed||Math.hypot(p.x-x,p.z-z)>72){
+   if(!d.placed&&t<d.retryAt)continue
+   d.retryAt=t+.35
    const a=i*1.52+Math.floor(t*.24)*.78
    const A=x+sin(a)*31,B=z-cos(a)*31
    o.visible=d.placed=animalClear(A,B)&&Math.hypot(A,B)>30
@@ -435,7 +502,7 @@ function updateDeer(dt){
 }
 let fieldView=null
 function setFieldMode(mode){
- if(ride||state!=='ready')return
+ if(ride||inCoast||swimPoint||state!=='ready')return
  if(scopeOn)setScope(false)
  if(mode&&!fieldMode){
   fieldView={third,fov}
@@ -455,19 +522,20 @@ function setFieldMode(mode){
 }
 function findWildlife(){
  let best=null,score=.132
- const eye=cam.position
+ const eye=cam.position,point=new V(),projected=new V(),q=new V()
  for(const o of fieldAnimals){
   if(!o.visible)continue
-  const p=o.position.clone()
+  const p=point.copy(o.position)
   p.y+=o.name==='Fallow deer'?.94*o.scale.y:o.name==='Swamp wallaby'?.51:o.name==='Magpie'?0:.18
-  const projected=p.clone().project(cam)
+  projected.copy(p).project(cam)
   const gap=Math.hypot(projected.x*cam.aspect,projected.y)
   if(projected.z>1||projected.z<0||gap>=score||eye.distanceTo(p)>45)continue
   let visible=true
   const n=Math.ceil(eye.distanceTo(p)*2)
   for(let k=1;k<n;k++){
-   const q=eye.clone().lerp(p,k/n)
-   if(q.y<ground(q.x,q.z)||q.y<ground(q.x,q.z)+3&&
+   q.lerpVectors(eye,p,k/n)
+   const floor=ground(q.x,q.z)
+   if(q.y<floor||q.y<floor+3&&
     (forestCollision(q.x,q.z)||inTent(q.x,q.z)||atCounter(q.x,q.z)||obstacles.some(([a,b,r,tree])=>tree&&(q.x-a)**2+(q.z-b)**2<r*r))){
     visible=false;break
    }
@@ -478,13 +546,13 @@ function findWildlife(){
 }
 function fieldAction(){
  if(!fieldMode||ride||state!=='ready'||shop.open||logbook.open||t-lastFieldAction<.45)return
+ if(fieldMode==='hunt'&&t<reloadAt)return
  lastFieldAction=t
  const o=findWildlife()
  if(fieldMode==='hunt'){
-  if(t<reloadAt)return
   if(o&&!deer.some(d=>d.g===o))return messageField('Protected wildlife · Photos only')
-  reloadAt=t+1;fx('click')
-  if(!o){fieldImpact();return}
+  reloadAt=t+1;fx('report')
+  if(!o){fieldImpact();messageField('Missed');return}
  }
  if(!o)return messageField('Centre an animal within 45 m')
  if(fieldMode==='hunt'){
@@ -534,6 +602,9 @@ function openOutdoors(tab=dealerAt()||'garage',receipt){
     trips.kit.push(k.name);saveTrip();refreshKit();openOutdoors('store',k.name+' purchased. They’re ready to use in Wildlife mode.')
    }
   }
+  const rifle=add(shop,'button','Equip Wattle hunting rifle')
+  rifle.disabled=!!ride
+  rifle.onclick=()=>{shop.close();setFieldMode('hunt')}
   add(shop,'button','Open Wildlife').onclick=()=>openOutdoors('wild')
  }else if(tab==='wild'){
   add(shop,'h3','Wildlife album · '+trips.photos.length+' / '+challenges.length)

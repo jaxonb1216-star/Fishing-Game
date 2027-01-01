@@ -27,7 +27,8 @@ retrieveCast();tick(64);check(state==='ready','reset boat')
 leaveRide();tick()
 check(!ride&&limbs.every(l=>l.leg.visible&&l.arm.visible)&&walkable(x,z),'disembark')
 x=0;z=33;feet=ground(x,z);yaw=targetYaw=0;pitch=targetPitch=0
-setFieldMode('hunt');tick()
+openOutdoors('store');[...shop.querySelectorAll('button')].find(b=>b.textContent.includes('Wattle hunting rifle')).click();tick()
+check(fieldMode==='hunt'&&fieldFX.rifle.visible,'equip from store')
 for(const a of fieldAnimals)a.visible=false
 function centreAnimal(o){
  o.visible=true;o.position.set(x,feet,z-6)
@@ -50,7 +51,16 @@ t++;fieldAction();check(balance()===140,'repeat reward')
 setFieldMode('');trips.prizes+=3785;deal('ute',0);tick()
 for(const animal of fieldAnimals)animal.visible=false
 startRide(fleet[3]);tick();check(ride&&ride.v.kind==='ute','ute')
-keys.KeyW=true;tick(10);keys.KeyW=false
+const startHeading=ride.heading
+keys.KeyD=true;tick(6);keys.KeyD=false
+check(ride.heading===startHeading,'stationary steering')
+ride.steer=0
+keys.KeyW=true;tick(10)
+check(ride.velocity>1&&ride.velocity<4,'progressive acceleration')
+tick(10);keys.KeyW=false
+const moving=ride.velocity
+keys.KeyS=true;tick();keys.KeyS=false
+check(ride.velocity>0&&ride.velocity<moving,'brake before reverse')
 check(z<31&&walkable(x,z),'drive')
 bunny.visible=true;bunny.position.set(x,feet,z-2.3)
 check(vehicleClear(fleet[3],x,z,0),'wildlife does not brake vehicle')
