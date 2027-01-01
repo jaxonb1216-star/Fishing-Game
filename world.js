@@ -443,16 +443,25 @@ function groveMeshes(tree,distant=false){
    const k=base+2*j
    if(j)idx.push(k-2,k-1,k,k,k-1,k+1)
   }
-  const scale=distant?.4+rand()*.13:.23+rand()*.14
+  // Each branch gets a different leaf pattern, roll and spread.
+  const scale=distant?.38+rand()*.1:.205+rand()*.12
+  const heading=rand()*PI
   for(let j=0;j<(distant?2:3);j++){
-   const angle=rand()*PI+j*PI/3,tilt=j===2?1.23:rand()*.7-.35
-   const n=foliage.length/3
-   for(const [u,v] of [[0,0],[1,0],[0,1],[1,1]]){
-    const dx=(u-.5)*scale,dy=(v-.5)*scale
-    foliage.push(tip.x+dx*cos(angle)-dy*sin(tilt)*sin(angle),tip.y+dy*cos(tilt),tip.z+dx*sin(angle)+dy*sin(tilt)*cos(angle))
-    uvs.push(u,v)
+   const angle=heading+j*PI/2,tilt=j===2?1.24:rand()*.95-.48
+   const n=foliage.length/3,tile=Math.floor(rand()*4),roll=rand()*PI*2
+   function vertex(u,v,lift){
+    const dx=((u-.5)*cos(roll)-(v-.5)*sin(roll))*scale
+    const dy=((u-.5)*sin(roll)+(v-.5)*cos(roll))*scale
+    const dz=dy*sin(tilt)+lift*cos(tilt)
+    foliage.push(tip.x+dx*cos(angle)-dz*sin(angle),tip.y+dy*cos(tilt)-lift*sin(tilt),tip.z+dx*sin(angle)+dz*cos(angle))
+    uvs.push((tile%2+.012+u*.976)*.5,((tile>>1)+.012+v*.976)*.5)
    }
-   leafIdx.push(n,n+1,n+2,n+2,n+1,n+3)
+   vertex(0,0,0);vertex(1,0,0);vertex(1,1,0);vertex(0,1,0)
+   if(distant)leafIdx.push(n,n+1,n+2,n,n+2,n+3)
+   else{
+    vertex(.5,.5,scale*.16)
+    for(let k=0;k<4;k++)leafIdx.push(n+k,n+(k+1)%4,n+4)
+   }
   }
  }
  function geo(p,t,f){
@@ -461,15 +470,24 @@ function groveMeshes(tree,distant=false){
   g.setIndex(f);g.computeVertexNormals();return g
  }
  const bark=fieldPool(geo(pts,uv,idx),new T.MeshLambertMaterial({map:maps.bark,side:T.DoubleSide}),capacity)
- const mat=new T.MeshLambertMaterial({map:maps.spray,side:T.DoubleSide,alphaTest:.32})
+ const cutoff=distant?.23:.36
+ const mat=new T.MeshLambertMaterial({map:maps.spray,side:T.DoubleSide,alphaTest:cutoff})
+ const geometry=geo(foliage,uvs,leafIdx)
+ // Smooth the lighting across each crown instead of lighting individual planes.
+ const {position,normal}=geometry.attributes
+ for(let i=0;i<position.count;i++){
+  const v=new V(position.getX(i),.27+position.getY(i)*.33,position.getZ(i)).normalize()
+  normal.setXYZ(i,v.x,v.y,v.z)
+ }
  mat.onBeforeCompile=s=>{
+  s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n normal*=faceDirection;')
   s.uniforms.breeze=uniforms.wind;s.uniforms.elapsed=uniforms.time
   s.vertexShader='uniform float breeze,elapsed;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed.x+=.003*breeze*sin(elapsed*1.4+instanceMatrix[3].x+position.z*5.)*position.y;')
  }
- const sprays=fieldPool(geo(foliage,uvs,leafIdx),mat,capacity)
+ const sprays=fieldPool(geometry,mat,capacity)
  sprays.userData.foliage=true
  bark.castShadow=bark.receiveShadow=sprays.castShadow=!distant
- sprays.customDepthMaterial=new T.MeshDepthMaterial({map:maps.spray,alphaTest:.32,depthPacking:T.RGBADepthPacking,side:T.DoubleSide})
+ sprays.customDepthMaterial=new T.MeshDepthMaterial({map:maps.spray,alphaTest:cutoff,depthPacking:T.RGBADepthPacking,side:T.DoubleSide})
  return [bark,sprays]
 }
 function createFields(){

@@ -41,4 +41,4 @@ The offline textures and meshes in foliage.js use these [Poly Haven CC0 assets](
 
 ## Close tree and ground assets
 
-The offline pack includes simplified trunk meshes and foliage placement derived from the CC0 Tree Small 02 and Island Tree 01 models linked above. The leaf spray uses Tree Small 02 leaf textures. The ground shader combines the existing rock and soil surfaces with [Leafy Grass](https://polyhaven.com/a/leafy_grass), [Sparse Grass](https://polyhaven.com/a/sparse_grass) and [Leaves Forest Ground](https://polyhaven.com/a/leaves_forest_ground) from Poly Haven under CC0.
+The offline pack includes simplified trunk meshes and foliage placement derived from the CC0 Tree Small 02 and Island Tree 01 models linked above. Four branch patterns use individual Island Tree 01 leaves. The ground shader combines the existing rock and soil surfaces with [Leafy Grass](https://polyhaven.com/a/leafy_grass), [Sparse Grass](https://polyhaven.com/a/sparse_grass) and [Leaves Forest Ground](https://polyhaven.com/a/leaves_forest_ground) from Poly Haven under CC0.
