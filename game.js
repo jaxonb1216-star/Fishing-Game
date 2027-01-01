@@ -1397,10 +1397,9 @@ function spotName(){
  if(Math.abs(x)>Math.abs(z+16)*.77)return x>0?'East Bank':'West Bank'
  return z<-16?'North Point':'South Shore'
 }
-function walkable(px,pz,driving=false){
+function walkable(px,pz){
  if(inCoast)return Math.abs(px)<110&&pz>=.95&&pz<17
  const r=radiusAt(px,pz)
- if(!driving&&rockRise(px,pz,true)>.09)return false
  if(houseBlocked(px,pz))return false
  const onPier=pierAt(px,pz,.18)||Math.abs(px)<=1.71&&pz>=-2.35&&pz<=6
  if(counterSolid(px,pz)||blockedField(px,pz))return false
